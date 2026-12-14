@@ -1,0 +1,45 @@
+{
+  "mode": "historical exploratory simulation",
+  "order_execution": false,
+  "train": 4562,
+  "threshold_validation": 1287,
+  "holdout": 278,
+  "holdout_utc": [
+    "2026-10-01T00:00:00+00:00",
+    "2026-10-19T13:00:00+00:00"
+  ],
+  "round_trip_extra_bps": 1.0,
+  "threshold": null,
+  "validation": null,
+  "test": {
+    "cases": 278,
+    "signals": 0,
+    "coverage_pct": 0.0,
+    "direction_accuracy_pct": 52.52,
+    "selected_accuracy_pct": null,
+    "selected_wilson_95_pct": null,
+    "profitable_after_costs_pct": null,
+    "net_bps": 0.0,
+    "max_drawdown_bps": 0.0,
+    "weekly_block_mean_net_bps_95": null,
+    "weeks": 0,
+    "comparable_baseline_pct": null
+  },
+  "baseline_all": {
+    "cases": 278,
+    "signals": 278,
+    "coverage_pct": 100.0,
+    "direction_accuracy_pct": 50.36,
+    "selected_accuracy_pct": 50.36,
+    "selected_wilson_95_pct": [
+      44.52,
+      56.19
+    ],
+    "profitable_after_costs_pct": 44.96,
+    "net_bps": -669.05,
+    "max_drawdown_bps": 746.75
+  },
+  "baseline_same_signals_pct": null,
+  "passes_numeric_gate": false,
+  "eligible_for_deployment": false
+}
