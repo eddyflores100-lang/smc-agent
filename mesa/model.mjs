@@ -1,3 +1,4 @@
+import {bayesTrial} from './bayes.mjs'
 import {learners,names} from './agents.mjs'
 // Observations use timestamps at the START of an hourly candle.
 export function forecast(raw, now = Date.now()/1000, onTrial) {
@@ -45,7 +46,8 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
     return {...e,weight,raw:e.p,p:.5+weight*(e.p-.5)}
   }
   let hits=0,brier=0,count=0,positives=0
-  const team=learners()
+  const team=learners(),probabilities=bayesTrial(bars)
+  let bayesHits=0,bayesError=0,bayesCount=0,weak=0
   for(let i=5;i<last;i++){
     if(!features[i]||!continuous(i+1))continue
     if(i<last-96){
@@ -56,7 +58,12 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
     if(!e) continue
     const y=Number(ret[i+1]>0)
     const candidate=team.predict(features[i],bars[i][0],e.p)
-    if(onTrial)onTrial({candidate:candidate.p,at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
+    const bayes=probabilities[i]?.p
+    if(Number.isFinite(bayes)){
+      bayesCount++;bayesHits+=Number((bayes>.5)===Boolean(y));bayesError+=(bayes-y)**2
+    }
+    if(Math.abs(e.p-.5)<.05-1e-12)weak++
+    if(onTrial)onTrial({bayes,raw:e.raw,candidate:candidate.p,at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
     team.update(candidate,y,true)
     xy+=(e.raw-.5)*(y-.5)
     xx+=(e.raw-.5)**2
@@ -73,7 +80,7 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
     prediction.agents=names.map((name,i)=>({name,p:next.votes[i],share:next.share[i]}))
     prediction.candidate=next.p
   }
-  return {closed,stale,price:bars[last][1],history:bars.slice(-64),n,
+  return {closed,stale,bayes:prediction?probabilities[last]:null,bayesTest:bayesCount?{count:bayesCount,hits:bayesHits,brier:bayesError/bayesCount}:null,weak,price:bars[last][1],history:bars.slice(-64),n,
     change:(bars[last][1]/bars[last-24][1]-1)*100,
     stats:count?{hits,count,brier:brier/count,rawBrier:rawBrier/count,coverage:coverage/count,positives}:null,
     estimate:prediction,experiment:team.summary()}

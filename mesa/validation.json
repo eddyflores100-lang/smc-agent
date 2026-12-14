@@ -1,0 +1,356 @@
+{
+  "cutoff": "2026-12-14T14:00:00.000Z",
+  "range": "3mo",
+  "interval": "1h",
+  "symbols": {
+    "BTCUSD": "BTC-USD",
+    "EURUSD": "EURUSD=X",
+    "GBPUSD": "GBPUSD=X",
+    "XAUUSD": "GC=F",
+    "NAS100": "NQ=F"
+  },
+  "total": {
+    "n": 6430,
+    "paired": 5539,
+    "flat": 114,
+    "neutral": 784,
+    "smc": {
+      "correct": 3319,
+      "rate": 51.62,
+      "pairedHits": 2826,
+      "brier": 0.250213,
+      "strong": 575,
+      "strongHits": 293,
+      "coverage": 8.94,
+      "strongAccuracy": 50.96
+    },
+    "bayes": {
+      "correct": 3343,
+      "rate": 51.99,
+      "pairedHits": 2844,
+      "brier": 0.249745,
+      "strong": 420,
+      "strongHits": 233,
+      "coverage": 6.53,
+      "strongAccuracy": 55.48
+    },
+    "adaptive": {
+      "correct": 3261,
+      "rate": 50.72,
+      "pairedHits": 2787,
+      "brier": 0.250066,
+      "strong": 124,
+      "strongHits": 69,
+      "coverage": 1.93,
+      "strongAccuracy": 55.65
+    },
+    "raw": {
+      "correct": 3319,
+      "rate": 51.62,
+      "pairedHits": 2826,
+      "brier": 0.255221,
+      "strong": 4141,
+      "strongHits": 2143,
+      "coverage": 64.4,
+      "strongAccuracy": 51.75
+    }
+  },
+  "deltaPoints": {
+    "days": 85,
+    "low": -0.81,
+    "high": 1.59
+  },
+  "byMarket": {
+    "BTCUSD": {
+      "bars": 2184,
+      "firstTest": "2026-09-21T14:00:00.000Z",
+      "lastTest": "2026-12-14T13:00:00.000Z",
+      "n": 2016,
+      "paired": 1742,
+      "flat": 0,
+      "neutral": 272,
+      "smc": {
+        "correct": 1026,
+        "rate": 50.89,
+        "pairedHits": 877,
+        "brier": 0.250795,
+        "strong": 106,
+        "strongHits": 51,
+        "coverage": 5.26,
+        "strongAccuracy": 48.11
+      },
+      "bayes": {
+        "correct": 1049,
+        "rate": 52.03,
+        "pairedHits": 913,
+        "brier": 0.250093,
+        "strong": 20,
+        "strongHits": 6,
+        "coverage": 0.99,
+        "strongAccuracy": 30
+      },
+      "adaptive": {
+        "correct": 1013,
+        "rate": 50.25,
+        "pairedHits": 876,
+        "brier": 0.250576,
+        "strong": 7,
+        "strongHits": 3,
+        "coverage": 0.35,
+        "strongAccuracy": 42.86
+      },
+      "raw": {
+        "correct": 1026,
+        "rate": 50.89,
+        "pairedHits": 877,
+        "brier": 0.256296,
+        "strong": 1208,
+        "strongHits": 610,
+        "coverage": 59.92,
+        "strongAccuracy": 50.5
+      }
+    },
+    "EURUSD": {
+      "bars": 1546,
+      "firstTest": "2026-09-25T00:00:00.000Z",
+      "lastTest": "2026-12-14T13:00:00.000Z",
+      "n": 1272,
+      "paired": 1085,
+      "flat": 97,
+      "neutral": 98,
+      "smc": {
+        "correct": 695,
+        "rate": 54.64,
+        "pairedHits": 565,
+        "brier": 0.248006,
+        "strong": 323,
+        "strongHits": 179,
+        "coverage": 25.39,
+        "strongAccuracy": 55.42
+      },
+      "bayes": {
+        "correct": 715,
+        "rate": 56.21,
+        "pairedHits": 571,
+        "brier": 0.247934,
+        "strong": 368,
+        "strongHits": 209,
+        "coverage": 28.93,
+        "strongAccuracy": 56.79
+      },
+      "adaptive": {
+        "correct": 683,
+        "rate": 53.69,
+        "pairedHits": 569,
+        "brier": 0.248287,
+        "strong": 104,
+        "strongHits": 61,
+        "coverage": 8.18,
+        "strongAccuracy": 58.65
+      },
+      "raw": {
+        "correct": 695,
+        "rate": 54.64,
+        "pairedHits": 565,
+        "brier": 0.250911,
+        "strong": 999,
+        "strongHits": 555,
+        "coverage": 78.54,
+        "strongAccuracy": 55.56
+      }
+    },
+    "GBPUSD": {
+      "bars": 1547,
+      "firstTest": "2026-09-25T01:00:00.000Z",
+      "lastTest": "2026-12-14T13:00:00.000Z",
+      "n": 1272,
+      "paired": 1092,
+      "flat": 11,
+      "neutral": 169,
+      "smc": {
+        "correct": 632,
+        "rate": 49.69,
+        "pairedHits": 550,
+        "brier": 0.25084,
+        "strong": 68,
+        "strongHits": 29,
+        "coverage": 5.35,
+        "strongAccuracy": 42.65
+      },
+      "bayes": {
+        "correct": 646,
+        "rate": 50.79,
+        "pairedHits": 548,
+        "brier": 0.250063,
+        "strong": 32,
+        "strongHits": 18,
+        "coverage": 2.52,
+        "strongAccuracy": 56.25
+      },
+      "adaptive": {
+        "correct": 636,
+        "rate": 50,
+        "pairedHits": 533,
+        "brier": 0.250363,
+        "strong": 5,
+        "strongHits": 2,
+        "coverage": 0.39,
+        "strongAccuracy": 40
+      },
+      "raw": {
+        "correct": 632,
+        "rate": 49.69,
+        "pairedHits": 550,
+        "brier": 0.255971,
+        "strong": 781,
+        "strongHits": 394,
+        "coverage": 61.4,
+        "strongAccuracy": 50.45
+      }
+    },
+    "XAUUSD": {
+      "bars": 1461,
+      "firstTest": "2026-09-25T18:00:00.000Z",
+      "lastTest": "2026-12-14T13:00:00.000Z",
+      "n": 941,
+      "paired": 809,
+      "flat": 2,
+      "neutral": 131,
+      "smc": {
+        "correct": 481,
+        "rate": 51.12,
+        "pairedHits": 418,
+        "brier": 0.250425,
+        "strong": 33,
+        "strongHits": 16,
+        "coverage": 3.51,
+        "strongAccuracy": 48.48
+      },
+      "bayes": {
+        "correct": 483,
+        "rate": 51.33,
+        "pairedHits": 420,
+        "brier": 0.250325,
+        "strong": 0,
+        "strongHits": 0,
+        "coverage": 0,
+        "strongAccuracy": null
+      },
+      "adaptive": {
+        "correct": 463,
+        "rate": 49.2,
+        "pairedHits": 401,
+        "brier": 0.250232,
+        "strong": 0,
+        "strongHits": 0,
+        "coverage": 0,
+        "strongAccuracy": null
+      },
+      "raw": {
+        "correct": 481,
+        "rate": 51.12,
+        "pairedHits": 418,
+        "brier": 0.255327,
+        "strong": 542,
+        "strongHits": 278,
+        "coverage": 57.6,
+        "strongAccuracy": 51.29
+      }
+    },
+    "NAS100": {
+      "bars": 1460,
+      "firstTest": "2026-09-25T18:00:00.000Z",
+      "lastTest": "2026-12-14T13:00:00.000Z",
+      "n": 929,
+      "paired": 811,
+      "flat": 4,
+      "neutral": 114,
+      "smc": {
+        "correct": 485,
+        "rate": 52.21,
+        "pairedHits": 416,
+        "brier": 0.250897,
+        "strong": 45,
+        "strongHits": 18,
+        "coverage": 4.84,
+        "strongAccuracy": 40
+      },
+      "bayes": {
+        "correct": 450,
+        "rate": 48.44,
+        "pairedHits": 392,
+        "brier": 0.250447,
+        "strong": 0,
+        "strongHits": 0,
+        "coverage": 0,
+        "strongAccuracy": null
+      },
+      "adaptive": {
+        "correct": 466,
+        "rate": 50.16,
+        "pairedHits": 408,
+        "brier": 0.250823,
+        "strong": 8,
+        "strongHits": 3,
+        "coverage": 0.86,
+        "strongAccuracy": 37.5
+      },
+      "raw": {
+        "correct": 485,
+        "rate": 52.21,
+        "pairedHits": 416,
+        "brier": 0.257655,
+        "strong": 611,
+        "strongHits": 306,
+        "coverage": 65.77,
+        "strongAccuracy": 50.08
+      }
+    }
+  },
+  "recent": {
+    "n": 420,
+    "paired": 358,
+    "flat": 7,
+    "neutral": 55,
+    "smc": {
+      "correct": 211,
+      "rate": 50.24,
+      "pairedHits": 174,
+      "brier": 0.250858,
+      "strong": 8,
+      "strongHits": 4,
+      "coverage": 1.9,
+      "strongAccuracy": 50
+    },
+    "bayes": {
+      "correct": 206,
+      "rate": 49.05,
+      "pairedHits": 171,
+      "brier": 0.250772,
+      "strong": 26,
+      "strongHits": 13,
+      "coverage": 6.19,
+      "strongAccuracy": 50
+    },
+    "adaptive": {
+      "correct": 180,
+      "rate": 42.86,
+      "pairedHits": 150,
+      "brier": 0.252035,
+      "strong": 0,
+      "strongHits": 0,
+      "coverage": 0,
+      "strongAccuracy": null
+    },
+    "raw": {
+      "correct": 211,
+      "rate": 50.24,
+      "pairedHits": 174,
+      "brier": 0.258506,
+      "strong": 261,
+      "strongHits": 126,
+      "coverage": 62.14,
+      "strongAccuracy": 48.28
+    }
+  }
+}

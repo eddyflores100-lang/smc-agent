@@ -1,3 +1,4 @@
+import {bayesRecord} from './bayes.mjs'
 import {adaptive,track,contextAgent} from './agents.mjs'
 import {generate,inputs} from './providers.mjs'
 import {forecast} from './model.mjs'
@@ -31,7 +32,7 @@ export async function observe(env,symbol){
   const live=m.closed===cutoff
   const line=supertrend(bars)
   const alignment=score(trials.map(t=>({...t,trend:line[t.i].dir})))
-  return {bars,live,experiment:m.experiment,alignment,closed:m.closed,price:m.price,stats:m.stats,estimate:live?m.estimate:null,trend:line.at(-1),line:line.map((x,i)=>[bars[i].time,x?.line,x?.dir]).slice(-120)}
+  return {bars,live,bayes:live?m.bayes:null,bayesTest:m.bayesTest,weak:m.weak,experiment:m.experiment,alignment,closed:m.closed,price:m.price,stats:m.stats,estimate:live?m.estimate:null,trend:line.at(-1),line:line.map((x,i)=>[bars[i].time,x?.line,x?.dir]).slice(-120)}
 }
 export function learn(old,obs,now,odds){
   const rows=old.map(row=>({...row}))
@@ -43,7 +44,7 @@ export function learn(old,obs,now,odds){
   adaptive(obs,rows)
   if(obs.live && obs.closed<=now && now-obs.closed<1200 && !rows.some(r=>r.at===obs.closed)){
     const e=obs.estimate
-    rows.push({v:3,base:e?.base??null,candidate:e?.candidate??null,active:e?.active??false,votes:e?.agents?.map(a=>a.p),at:obs.closed,recorded:now,price:obs.price,smc:obs.estimate?.p??null,trend:obs.trend.dir,
+    rows.push({v:3,...(Number.isFinite(obs.bayes?.p)&&Number.isFinite(e?.p)?{bayesV:1,bayes:obs.bayes.p}:{}),base:e?.base??null,candidate:e?.candidate??null,active:e?.active??false,votes:e?.agents?.map(a=>a.p),at:obs.closed,recorded:now,price:obs.price,smc:obs.estimate?.p??null,trend:obs.trend.dir,
       external:odds?.start===obs.closed?odds.probability:null})
   }
   return rows.slice(-360)
@@ -158,6 +159,7 @@ export async function comparison(env,symbol){
 
 async function scoreboard(env,symbol,stored){
   if(!stored)return null
+  const local={...track(stored.rows),bayes:bayesRecord(stored.rows)}
   try{
     const {results}=await env.HISTORY.prepare('SELECT symbol,payload FROM evaluations').all()
     const markets=results.filter(r=>assets.includes(r.symbol)).map(r=>{
@@ -166,6 +168,6 @@ async function scoreboard(env,symbol,stored){
     }).sort((a,b)=>assets.indexOf(a.symbol)-assets.indexOf(b.symbol))
     const total={}
     for(const field of ['count','hits','ref','pending','excluded','logged'])total[field]=markets.reduce((sum,r)=>sum+r[field],0)
-    return {total,markets,local:track(stored.rows)}
-  }catch{return {local:track(stored.rows)}}
+    return {total,markets,local}
+  }catch{return {local}}
 }

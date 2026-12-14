@@ -10,6 +10,12 @@ export function performancePanel(m,performance,full=false){
   if(local){
     html+='<div class="livePairs">'+metric('En vivo · '+(m.symbol||'activo'),ratio(local.hits,local.count))+metric('Aciertos',local.hits+' / '+local.count)+metric('Supertrend',ratio(local.ref,local.count))+'</div>'
     if(local.recent.length)html+='<div class="ticks" aria-label="Direcciones resueltas, de más antigua a más reciente">'+local.recent.map(([at,ok])=>'<i class="'+(ok?'hit':'miss')+'" title="'+new Date(1000*at).toLocaleString('es-EC',{timeZone:'America/Guayaquil'})+' · '+(ok?'Acierto':'Fallo')+'">'+(ok?'✓':'×')+'</i>').join('')+'</div>'
+    if(t?.count){
+      const rate=t.hits/t.count
+      const delta=(100*Math.abs(.7-rate)).toFixed(1).replace('.',',')
+      html+='<div class="targetLine"><span>Meta global <b>70 %</b></span><span>'+(rate<.70?'Faltan '+delta+' puntos':'En la meta o por encima')+'</span></div>'+
+        '<div class="targetTrack" aria-hidden="true"><i style="width:'+rate*100+'%"></i></div>'
+    }
     if(t)html+='<details id="liveLedger"'+initial+'><summary>Todos los mercados · '+ratio(t.hits,t.count)+' ('+t.hits+'/'+t.count+')</summary>'+
       table(['Mercado','Aciertos','SMC','Supertrend'],[...performance.markets,{...t,symbol:'Total'}].map(r=>[r.symbol,r.hits+'/'+r.count,ratio(r.hits,r.count),ratio(r.ref,r.count)]))+
       '<p>'+t.logged+' registros · '+t.pending+' pendientes · '+t.excluded+' excluidos por empate, falta de estimación o probabilidad del 50 %. Se comparan las mismas horas para ambos métodos.</p>'+
@@ -26,8 +32,20 @@ export function performancePanel(m,performance,full=false){
       note+'<p>'+g.count+' cierres comparables en vivo · Adaptativo '+g.wins+' aciertos · Base '+g.oldWins+' · Supertrend '+g.refWins+'. '+(g.n?'Error Brier en '+g.n+' casos · '+dec(g.brier)+' frente a '+dec(g.baseline)+'.':'')+'</p>'+
       '<p>El cambio automático exige 60 cierres comparables, más aciertos que la base y Supertrend, más del 50 % de aciertos y menor error que ambas referencias. No modifica las órdenes.</p></details>'
   }
+  const trial=m?.bayes,L=local?.bayes
+  if(trial&&e){
+    const side=trial.p===.5||e.p===.5?'Sin dirección común':(trial.p>.5)===(e.p>.5)?'Coinciden':'Difieren'
+    const weak=Math.abs(trial.p-.5)<.05&&Math.abs(e.p-.5)<.05
+    html+='<details id="bayesLab"'+initial+'><summary>Bayes–Markov · '+pct(trial.p)+' de subida</summary>'+
+      '<p>'+side+' · SMC estima '+pct(e.p)+' de subida. '+(weak?'Ambas probabilidades están cerca del 50 %. ':'')+'El modelo en prueba observa cómo cambia la dirección después de una o dos velas y según la posición relativa de las medias móviles.</p>'+
+      table(['Condición','Subidas','Prob. ajustada'],trial.parts.map((a,i)=>[['Última vela','Dos velas','Vela y EMA 9/21'][i],a.up+'/'+a.n,pct(a.p)]))+
+      '<p>Las tres muestras se solapan. Se combinan las probabilidades y se reduce la confianza según los errores anteriores.</p>'+
+      (L?'<p>'+(L.count?'Comparación en vivo · Bayes–Markov '+L.hits+'/'+L.count+' y SMC '+L.base+'/'+L.count+'.':'Aún no hay cierres comparables registrados en vivo.')+' El pronóstico principal no cambia.</p>':'')+
+      '<a class="researchLink" href="https://github.com/eddyflores100-lang/smc-agent/blob/main/mesa/VALIDACION.md" target="_blank" rel="noreferrer">Estudio de tres meses ↗</a></details>'
+  }
   if(s)html+='<details id="pastTest"'+initial+'><summary>Prueba histórica · base '+ratio(s.hits,s.count)+'</summary>'+
-    table(['Método','Aciertos','Tasa','Brier'],[s,x].filter(Boolean).map((r,i)=>[i?'Adaptativo¹':'Base',r.hits+'/'+r.count,ratio(r.hits,r.count),dec(r.brier)]))+
+    table(['Método','Aciertos','Tasa','Brier'],[s,x,m.bayesTest].filter(Boolean).map((r,i)=>[['Base','Adaptativo¹','Bayes–Markov'][i],r.hits+'/'+r.count,ratio(r.hits,r.count),dec(r.brier)]))+
+    '<p>'+m.weak+' de '+s.count+' estimaciones de la base estuvieron entre el 45 % y el 55 %. Esas señales tienen poca separación del 50 %.</p>'+
     '<p>¹ Simulación secuencial sin los ajustes del registro en vivo. Cada predicción usa solo información anterior al cierre evaluado. Aquí un 50 % y un cierre plano se clasifican como sin subida. Menor Brier es mejor. Una probabilidad fija del 50 % da 0,250.</p></details>'
   return html+'</div>'
 }
