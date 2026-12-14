@@ -58,3 +58,9 @@ Frankfurter, sin clave. Si el laboratorio tiene `COINGECKO_API_KEY`, también
 consulta PAXG y XAUT usando la API Demo con su cabecera de autenticación. Son
 tokens de oro, no una cotización ni spread de XAU/USD. Ninguna fuente se usa
 para un backtest de conocimiento histórico ni para operar.
+
+## SEC EDGAR
+`gold_radar.py --edgar` añade informes públicos de GLD e IAU con vínculo al
+documento y hora de aceptación SEC, sin cuenta ni clave. Son avisos regulatorios
+de fondos, no precios spot, flujos medidos ni órdenes. El recolector hace una
+consulta por fondo por ejecución, sin reintentos ante bloqueos.

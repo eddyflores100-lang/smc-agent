@@ -134,7 +134,7 @@ SOURCES={
  'gdelt_gold_news':(market_url(GDELT,{'query':'("gold price" OR "spot gold" OR XAUUSD) sourcelang:english','mode':'artlist','maxrecords':20,'timespan':'3d','format':'json'}),parse_news)
 }
 
-def run(asof=None,get=fetch,fred_cache=None,alfred_key=None,search=False,market_context=False):
+def run(asof=None,get=fetch,fred_cache=None,alfred_key=None,search=False,market_context=False,edgar=False):
     asof=asof or dt.datetime.now(UTC)
     def one(row):
         key,(url,parse)=row
@@ -168,8 +168,11 @@ def run(asof=None,get=fetch,fred_cache=None,alfred_key=None,search=False,market_
             fx=pool.submit(eur_usd, asof)
             cg=pool.submit(tokenized_gold, asof)
             sources.update(frankfurter_eurusd=fx.result(),coingecko_gold_tokens=cg.result())
+    if edgar:
+        from edgar_gold import collect as edgar_collect
+        sources.update(edgar_collect(asof))
     return {'schema':'smc-gold-radar/1','asset':'XAU/USD','collected_at':asof.isoformat(),'mode':'context_only','signals_enabled':False,'sources':sources}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--pretty',action='store_true')
-    p.add_argument('--fred-cache');p.add_argument('--search',action='store_true');p.add_argument('--market-context',action='store_true');x=p.parse_args();print(json.dumps(run(fred_cache=x.fred_cache,alfred_key=os.environ.get('FRED_API_KEY'),search=x.search,market_context=x.market_context),indent=2 if x.pretty else None,ensure_ascii=False))
+    p.add_argument('--fred-cache');p.add_argument('--search',action='store_true');p.add_argument('--market-context',action='store_true');p.add_argument('--edgar',action='store_true');x=p.parse_args();print(json.dumps(run(fred_cache=x.fred_cache,alfred_key=os.environ.get('FRED_API_KEY'),search=x.search,market_context=x.market_context,edgar=x.edgar),indent=2 if x.pretty else None,ensure_ascii=False))
