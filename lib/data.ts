@@ -149,7 +149,7 @@ export async function getCandles(symbolId: string, tfId: string, limit = 420): P
     const prev = candles[Math.max(0, candles.length - 97)].close;
     data = { candles, source: 'demo', price, changePct: ((price - prev) / prev) * 100, fetchedAt: now };
   }
-  cache.set(key, data);
+  cache.set(key, { ts: now, data });
   if (cache.size > 80) {
     const oldest = [...cache.entries()].sort((a, b) => a[1].ts - b[1].ts)[0];
     if (oldest) cache.delete(oldest[0]);

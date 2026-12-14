@@ -10,10 +10,12 @@ import CandleChart from '@/components/CandleChart';
 import AgentsPanel from '@/components/AgentsPanel';
 import ContextCard from '@/components/ContextCard';
 import GlossaryModal from '@/components/GlossaryModal';
+import VerdictBar from '@/components/VerdictBar';
+import DictamenCard from '@/components/DictamenCard';
 import { SYMBOLS, TIMEFRAMES } from '@/lib/symbols';
-import type { Candle, StructureSignal, OrderBlock, FVG, Liquidity, Setup } from '@/lib/smc';
+import type { Candle, StructureSignal, OrderBlock, FVG, Liquidity, Setup, DealingRange } from '@/lib/smc';
 import type { BotState } from '@/lib/bot-types';
-import type { AgentsResponse, MarketContextResponse } from '@/lib/agent-types';
+import type { AgentsResponse, MarketContextResponse, DictamenOutput, AgentResult } from '@/lib/agent-types';
 import { fmtPrice, fmtMoney, fmtPct, fmtTimeGq, fmtDateTimeGq } from '@/lib/format';
 
 interface PriceItem {
@@ -41,6 +43,7 @@ interface AnalyzeResponse {
   liquidity: Liquidity[];
   setups: Setup[];
   trend: 'alcista' | 'bajista' | 'lateral';
+  dealingRange: DealingRange | null;
   atr: number;
 }
 
@@ -56,6 +59,8 @@ export default function Home() {
   const [agents, setAgents] = useState<AgentsResponse | null>(null);
   const [agentsLoading, setAgentsLoading] = useState(false);
   const [ctx, setCtx] = useState<MarketContextResponse | null>(null);
+  const [dictamen, setDictamen] = useState<AgentResult<DictamenOutput> | null>(null);
+  const [dictamenLoading, setDictamenLoading] = useState(false);
   const [showGlossary, setShowGlossary] = useState(false);
   const anRef = useRef(an);
   anRef.current = an;
@@ -136,6 +141,27 @@ export default function Home() {
     const t = setInterval(() => loadAgents(true), 300000);
     return () => clearInterval(t);
   }, [loadAgents]);
+
+  const loadDictamen = useCallback(
+    async (refresh = false) => {
+      setDictamenLoading(true);
+      try {
+        const res = await fetch(`/api/agents?agent=dictamen&symbol=${symbol}&tf=${tf}${refresh ? '&refresh=1' : ''}`, { cache: 'no-store' });
+        if (res.ok) {
+          const j = await res.json();
+          setDictamen(j.dictamen ?? null);
+        }
+      } catch {
+        /* reintenta con el botón */
+      }
+      setDictamenLoading(false);
+    },
+    [symbol, tf]
+  );
+
+  useEffect(() => {
+    loadDictamen(false);
+  }, [loadDictamen]);
 
   useEffect(() => {
     loadContext();
@@ -228,6 +254,8 @@ export default function Home() {
         </div>
       </header>
 
+      <VerdictBar agents={agents} zone={an?.dealingRange ?? null} />
+
       <div className="main">
         {/* ---------- Columna del gráfico ---------- */}
         <div className="chart-col">
@@ -241,6 +269,14 @@ export default function Home() {
                 <span className={`chg ${an.changePct >= 0 ? 'up' : 'down'}`}>{fmtPct(an.changePct)}</span>
                 <span className={`trend-chip ${an.trend}`}>Tendencia {an.trend}</span>
               </>
+            )}
+            {an?.dealingRange && (
+              <span
+                className={`zone-chip ${an.dealingRange.zone}`}
+                title="Posición del precio en el rango operativo (dealing range)"
+              >
+                Zona {an.dealingRange.zone} · {an.dealingRange.positionPct.toFixed(0)}%
+              </span>
             )}
             {an && (
               <span className="source-chip">
@@ -262,6 +298,7 @@ export default function Home() {
               positions={positions}
               decimals={an.decimals}
               symbolId={symbol}
+              dealingRange={an.dealingRange}
             />
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, color: '#8b93a7', gap: 8 }}>
@@ -278,6 +315,9 @@ export default function Home() {
             <span className="lg-eql">Liquidez EQL</span>
             <span className="lg-ema50">EMA 50</span>
             <span className="lg-ema200">EMA 200</span>
+            <span className="lg-zone-prem">Premium</span>
+            <span className="lg-zone-disc">Descuento</span>
+            <span className="lg-zone-eq">50% equilibrio</span>
           </div>
         </div>
 
@@ -285,6 +325,9 @@ export default function Home() {
         <aside className="side">
           {/* Consejeros IA */}
           <AgentsPanel agents={agents} loading={agentsLoading} onRefresh={() => loadAgents(true)} />
+
+          {/* Dictamen del Comité (síntesis de los tres agentes) */}
+          <DictamenCard dictamen={dictamen} loading={dictamenLoading} onGenerate={() => loadDictamen(true)} />
 
           {/* Contexto de mercado */}
           <ContextCard ctx={ctx} />

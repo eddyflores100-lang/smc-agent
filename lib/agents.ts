@@ -15,9 +15,9 @@ import { getMarketContext } from './context';
 import { symbolById } from './symbols';
 import { getBot, botSetGuard } from './bot';
 import type { BotState } from './bot-types';
-import type { AdvisorOutput, RiskOutput, MacroOutput, AgentResult } from './agent-types';
+import type { AdvisorOutput, RiskOutput, MacroOutput, DictamenOutput, MtfBias, AgentResult } from './agent-types';
 
-export type { AdvisorOutput, RiskOutput, MacroOutput, AgentResult };
+export type { AdvisorOutput, RiskOutput, MacroOutput, DictamenOutput, MtfBias, AgentResult };
 
 const CACHE_TTL = 4 * 60000;
 const agentCache = new Map<string, { ts: number; result: AgentResult<unknown> }>();
@@ -26,8 +26,15 @@ const agentCache = new Map<string, { ts: number; result: AgentResult<unknown> }>
 
 async function buildContext(symbolId: string, tf = '15m') {
   const sym = symbolById(symbolId);
-  const [candleRes, ctx] = await Promise.all([getCandles(symbolId, tf, 420), getMarketContext(symbolId)]);
+  const [candleRes, c1h, c4h, ctx] = await Promise.all([
+    getCandles(symbolId, tf, 420),
+    getCandles(symbolId, '1h', 320),
+    getCandles(symbolId, '4h', 320),
+    getMarketContext(symbolId),
+  ]);
   const an = analyzeMarket(candleRes.candles, symbolId);
+  const an1h = analyzeMarket(c1h.candles, symbolId);
+  const an4h = analyzeMarket(c4h.candles, symbolId);
   const bot = getBot().state as BotState;
 
   const recentStructures = an.structures.slice(-4).map((s) => ({
@@ -92,6 +99,15 @@ async function buildContext(symbolId: string, tf = '15m') {
         (((Math.min(...[...bot.equityCurve.slice(-60).map((e) => e.e)]) - Math.max(...[...bot.equityCurve.slice(-60).map((e) => e.e)])) / 10000) * 100).toFixed(2)
       ),
     },
+    sesgo_multitemporal: { m1h: an1h.trend, m4h: an4h.trend },
+    zona_precio: an.dealingRange
+      ? { zona: an.dealingRange.zone, posicion_pct: Math.round(an.dealingRange.positionPct) }
+      : null,
+    eventos_alto_impacto: ctx.calendar.slice(0, 3).map((e) => ({
+      titulo: e.title,
+      moneda: e.currency,
+      en_horas: Math.max(0, Math.round(e.hoursUntil)),
+    })),
     contexto_mercado: {
       miedo_avaricia: ctx.fearGreed
         ? { valor: ctx.fearGreed.value, clasificacion: ctx.fearGreed.labelEs }
@@ -205,6 +221,14 @@ function heuristicRisk(ctx: Awaited<ReturnType<typeof buildContext>>): RiskOutpu
     score += 10;
     notas.push(`Sentimiento extremo del mercado (${fg.clasificacion})`);
   }
+  const ev = ctx.eventos_alto_impacto?.[0];
+  if (ev && ev.en_horas <= 6) {
+    score += 18;
+    notas.push(`Evento de alto impacto (${ev.moneda}) en ~${ev.en_horas}h: ${ev.titulo}`);
+  } else if (ev && ev.en_horas <= 24) {
+    score += 10;
+    notas.push(`Evento de alto impacto (${ev.moneda}) en ~${ev.en_horas}h: ${ev.titulo}`);
+  }
   if (ctx.bot.posiciones_activas >= ctx.bot.max_posiciones) {
     score += 10;
     notas.push('Cartera de posiciones al máximo');
@@ -234,12 +258,12 @@ function heuristicMacro(ctx: Awaited<ReturnType<typeof buildContext>>): MacroOut
   const puntos: string[] = [];
   let sesgo: MacroOutput['sesgo'] = 'NEUTRAL';
   if (ctx.activo.startsWith('XAU')) {
-    if (dxy && dxy.changePct < -0.2) {
+    if (dxy && dxy.cambio_pct < -0.2) {
       sesgo = 'ALCISTA';
-      puntos.push(`El dólar se debilita (DXY ${dxy.changePct.toFixed(2)}%): suele impulsar el oro.`);
-    } else if (dxy && dxy.changePct > 0.2) {
+      puntos.push(`El dólar se debilita (DXY ${dxy.cambio_pct.toFixed(2)}%): suele impulsar el oro.`);
+    } else if (dxy && dxy.cambio_pct > 0.2) {
       sesgo = 'BAJISTA';
-      puntos.push(`El dólar se fortalece (DXY ${dxy.changePct.toFixed(2)}%): presión sobre el oro.`);
+      puntos.push(`El dólar se fortalece (DXY ${dxy.cambio_pct.toFixed(2)}%): presión sobre el oro.`);
     }
   }
   if (vix) {
@@ -251,6 +275,10 @@ function heuristicMacro(ctx: Awaited<ReturnType<typeof buildContext>>): MacroOut
   }
   const fg = ctx.contexto_mercado.miedo_avaricia;
   if (fg) puntos.push(`Índice Miedo y Avaricia en ${fg.valor} (${fg.clasificacion}).`);
+  const mtf = ctx.sesgo_multitemporal;
+  if (mtf) puntos.push(`Sesgo multitemporal: 1h ${mtf.m1h} · 4h ${mtf.m4h}.`);
+  const ev = ctx.eventos_alto_impacto?.[0];
+  if (ev) puntos.push(`Próximo evento de alto impacto: ${ev.titulo} (${ev.moneda}) en ~${ev.en_horas}h.`);
   if (ctx.contexto_mercado.noticias.length) {
     puntos.push(`${ctx.contexto_mercado.noticias.length} titulares recientes cargados para ${ctx.activo}.`);
   }
@@ -338,10 +366,70 @@ async function runMacro(symbolId: string, tf: string): Promise<AgentResult<Macro
   return { agent: 'macro', symbol: symbolId, ok: true, fallback: true, updatedAt: Date.now(), data: heuristicMacro(ctx) };
 }
 
+// ---------- Dictamen del Comité (sintetizador) ----------
+
+async function runDictamen(symbolId: string, tf: string): Promise<AgentResult<DictamenOutput>> {
+  const ctx = await buildContext(symbolId, tf);
+  const [adv, risk, mac] = await Promise.all([
+    getAgent('advisor', symbolId, tf),
+    getAgent('risk', symbolId, tf),
+    getAgent('macro', symbolId, tf),
+  ]);
+  const advData = (adv.data ?? null) as AdvisorOutput | null;
+  const riskData = (risk.data ?? null) as RiskOutput | null;
+  const macData = (mac.data ?? null) as MacroOutput | null;
+  const sys =
+    'Eres el presidente del comité de trading de un sistema Smart Money Concepts. Recibes el contexto del mercado y los veredictos de tres agentes: Asesor Estructural (momento de operar), Gestor de Riesgo (nivel de riesgo de la cuenta) y Analista Macro (sesgo macro). Sintetiza UN dictamen final en español de 3 a 5 frases que incluya: la decisión clara (COMPRAR/VENDER/ESPERAR), si conviene entrar de inmediato o esperar confirmación, el tamaño de posición sugerido según el riesgo (tamaño completo / la mitad / mínimo / no operar) y qué invalidaría la idea. Responde EXCLUSIVAMENTE con JSON válido, sin markdown: {"decision":"COMPRAR|VENDER|ESPERAR","texto":"dictamen en español"}. Si el riesgo es EXTREMO o ALTO, sé conservador.';
+  const user = JSON.stringify({
+    contexto: ctx,
+    veredictos: { asesor_estructural: advData, gestor_riesgo: riskData, analista_macro: macData },
+  });
+  const out = await llmJson(sys, user);
+  if (out && out.texto) {
+    const decision = ['COMPRAR', 'VENDER', 'ESPERAR'].includes(String(out.decision))
+      ? (out.decision as DictamenOutput['decision'])
+      : 'ESPERAR';
+    return {
+      agent: 'dictamen',
+      symbol: symbolId,
+      ok: true,
+      fallback: false,
+      updatedAt: Date.now(),
+      data: { decision, texto: String(out.texto) },
+    };
+  }
+  // Respaldo determinista: sintetiza los tres veredictos sin LLM
+  const decision = advData?.momento ?? 'ESPERAR';
+  const tamano = !riskData
+    ? 'tamaño estándar'
+    : riskData.score >= 85
+      ? 'no operar; protege el capital'
+      : riskData.score >= 65
+        ? 'tamaño mínimo (0.5% de riesgo)'
+        : riskData.score >= 40
+          ? 'la mitad del tamaño habitual'
+          : 'tamaño completo';
+  const invalidacion = ctx.setups[0]
+    ? `un cierre más allá del stop (${ctx.setups[0].sl}) invalidaría el escenario`
+    : 'un BOS contrario en el marco de tiempo actual invalidaría el escenario';
+  const texto = [
+    decision === 'ESPERAR'
+      ? 'El comité recomienda mantenerse al margen hasta que aparezca confluencia clara entre estructura y riesgo.'
+      : `El comité apoya la idea de ${decision.toLowerCase()} con ${Math.round(advData?.confianza ?? 50)}% de confianza del Asesor Estructural.`,
+    riskData?.resumen ?? '',
+    `Gestión sugerida: ${tamano}.`,
+    macData?.resumen ?? '',
+    `Invalidación: ${invalidacion}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { agent: 'dictamen', symbol: symbolId, ok: true, fallback: true, updatedAt: Date.now(), data: { decision, texto } };
+}
+
 // ---------- API pública con caché ----------
 
 export async function getAgent(
-  agent: 'advisor' | 'risk' | 'macro',
+  agent: 'advisor' | 'risk' | 'macro' | 'dictamen',
   symbolId: string,
   tf = '15m',
   refresh = false
@@ -355,6 +443,7 @@ export async function getAgent(
   try {
     if (agent === 'advisor') result = await runAdvisor(symbolId, tf);
     else if (agent === 'risk') result = await runRisk(symbolId, tf);
+    else if (agent === 'dictamen') result = await runDictamen(symbolId, tf);
     else result = await runMacro(symbolId, tf);
   } catch (e) {
     result = {
@@ -377,5 +466,13 @@ export async function getAllAgents(symbolId: string, tf = '15m', refresh = false
     getAgent('risk', symbolId, tf, refresh),
     getAgent('macro', symbolId, tf, refresh),
   ]);
-  return { advisor, risk, macro };
+  // Sesgo multitemporal para la UI (1h y 4h)
+  let mtf: MtfBias | null = null;
+  try {
+    const [c1, c4] = await Promise.all([getCandles(symbolId, '1h', 320), getCandles(symbolId, '4h', 320)]);
+    mtf = { h1: analyzeMarket(c1.candles, symbolId).trend, h4: analyzeMarket(c4.candles, symbolId).trend };
+  } catch {
+    mtf = null;
+  }
+  return { advisor, risk, macro, mtf };
 }

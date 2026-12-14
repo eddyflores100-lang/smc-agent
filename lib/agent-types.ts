@@ -22,6 +22,16 @@ export interface MacroOutput {
   puntos: string[];
 }
 
+export interface DictamenOutput {
+  decision: 'COMPRAR' | 'VENDER' | 'ESPERAR';
+  texto: string;
+}
+
+export interface MtfBias {
+  h1: string;
+  h4: string;
+}
+
 export interface AgentResult<T> {
   agent: string;
   symbol: string;
@@ -36,7 +46,20 @@ export interface AgentsResponse {
   advisor: AgentResult<AdvisorOutput>;
   risk: AgentResult<RiskOutput>;
   macro: AgentResult<MacroOutput>;
+  mtf?: MtfBias | null;
   fetchedAt: number;
+}
+
+export interface DictamenResponse {
+  dictamen: AgentResult<DictamenOutput>;
+  fetchedAt: number;
+}
+
+export interface CalendarEvent {
+  title: string;
+  currency: string;
+  date: string;
+  hoursUntil: number;
 }
 
 export interface FearGreed {
@@ -63,5 +86,6 @@ export interface MarketContextResponse {
   fearGreed: FearGreed | null;
   macro: MacroQuote[];
   news: NewsItem[];
+  calendar: CalendarEvent[];
   fetchedAt: number;
 }

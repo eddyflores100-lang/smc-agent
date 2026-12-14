@@ -1,8 +1,10 @@
 // ============================================================
 // Capa de contexto de mercado — APIs 100% gratuitas y sin clave
 // - Índice Miedo y Avaricia (alternative.me) para cripto
-// - VIX, DXY (índice dólar) y bono USA 10Y vía Yahoo Finance
+// - VIX, DXY, tasas USA vía Yahoo Finance
 // - Titulares de noticias en español vía Google News RSS
+// - Calendario económico semanal de alto impacto (ForexFactory,
+//   mirror público nfs.faireconomy.media)
 // Todo con caché TTL para no saturar las fuentes.
 // ============================================================
 
@@ -109,6 +111,51 @@ export function getMacro(): Promise<MacroQuote[]> {
   });
 }
 
+// ---------- Calendario económico de alto impacto ----------
+
+export interface CalendarEvent {
+  title: string;
+  currency: string;
+  date: string; // ISO
+  hoursUntil: number;
+}
+
+export function getCalendar(): Promise<CalendarEvent[]> {
+  // A diferencia del resto de fuentes, aquí solo se cachea si hay datos:
+  // si el mirror responde 429 o falla, la próxima petición lo reintenta
+  // en lugar de servir un array vacío durante 15 minutos.
+  return (async () => {
+    const key = 'calendar';
+    const hit = cache.get(key) as { ts: number; data: CalendarEvent[] } | undefined;
+    if (hit && Date.now() - hit.ts < 15 * 60000) return hit.data;
+    let events: CalendarEvent[] = [];
+    try {
+      const txt = await fetchText('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+      const raw = JSON.parse(txt) as { title?: string; country?: string; date?: string; impact?: string }[];
+      const now = Date.now();
+      const RELEVANT = new Set(['USD', 'EUR', 'GBP', 'ALL']);
+      events = raw
+        .filter((e) => e.impact === 'High' && e.date && RELEVANT.has(String(e.country ?? '').toUpperCase()))
+        .map((e) => {
+          const t = new Date(e.date as string).getTime();
+          return {
+            title: String(e.title ?? 'Evento'),
+            currency: String(e.country ?? ''),
+            date: e.date as string,
+            hoursUntil: (t - now) / 3600000,
+          };
+        })
+        .filter((e) => e.hoursUntil > -1 && e.hoursUntil < 48)
+        .sort((a, b) => a.hoursUntil - b.hoursUntil)
+        .slice(0, 6);
+    } catch {
+      events = [];
+    }
+    if (events.length > 0) cache.set(key, { ts: Date.now(), data: events });
+    return events;
+  })();
+}
+
 // ---------- Noticias (Google News RSS, español) ----------
 
 export interface NewsItem {
@@ -163,16 +210,18 @@ export interface MarketContext {
   fearGreed: FearGreed | null;
   macro: MacroQuote[];
   news: NewsItem[];
+  calendar: CalendarEvent[];
   fetchedAt: number;
 }
 
 export function getMarketContext(symbolId: string): Promise<MarketContext> {
   return cached(`ctx:${symbolId}`, 5 * 60000, async () => {
-    const [fearGreed, macro, news] = await Promise.all([
+    const [fearGreed, macro, news, calendar] = await Promise.all([
       getFearGreed(),
       getMacro(),
       getNews(symbolId),
+      getCalendar(),
     ]);
-    return { fearGreed, macro, news, fetchedAt: Date.now() };
+    return { fearGreed, macro, news, calendar, fetchedAt: Date.now() };
   });
 }

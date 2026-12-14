@@ -7,7 +7,7 @@
 // ============================================================
 
 import { useEffect, useRef, useState } from 'react';
-import type { Candle, StructureSignal, OrderBlock, FVG, Liquidity, Setup } from '@/lib/smc';
+import type { Candle, StructureSignal, OrderBlock, FVG, Liquidity, Setup, DealingRange } from '@/lib/smc';
 import type { Position } from '@/lib/bot-types';
 import { fmtPrice, fmtDateTimeGq, fmtMoney } from '@/lib/format';
 
@@ -25,6 +25,7 @@ interface Props {
   positions: Position[];
   decimals: number;
   symbolId: string;
+  dealingRange: DealingRange | null;
 }
 
 interface Hover {
@@ -34,7 +35,7 @@ interface Hover {
 }
 
 export default function CandleChart(props: Props) {
-  const { candles, ema50, ema200, structures, orderBlocks, fvgs, liquidity, setups, positions, decimals, symbolId } = props;
+  const { candles, ema50, ema200, structures, orderBlocks, fvgs, liquidity, setups, positions, decimals, symbolId, dealingRange } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
@@ -136,6 +137,33 @@ export default function CandleChart(props: Props) {
         ctx.rect(0, padT, cw, ch);
         ctx.clip();
       };
+
+      // ---------- Zonas premium / descuento (rango operativo) ----------
+      if (dealingRange) {
+        const yHi = yOf(dealingRange.high);
+        const yEq = yOf(dealingRange.equilibrium);
+        const yLo = yOf(dealingRange.low);
+        ctx.fillStyle = 'rgba(242, 54, 69, 0.05)';
+        ctx.fillRect(0, yHi, cw, Math.max(0, yEq - yHi));
+        ctx.fillStyle = 'rgba(8, 153, 129, 0.05)';
+        ctx.fillRect(0, yEq, cw, Math.max(0, yLo - yEq));
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = 'rgba(213, 219, 230, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, yEq);
+        ctx.lineTo(cw, yEq);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '9px -apple-system, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(242, 54, 69, 0.8)';
+        ctx.fillText('PREMIUM', 6, yHi + 10);
+        ctx.fillStyle = 'rgba(213, 219, 230, 0.7)';
+        ctx.fillText('50% equilibrio', 6, yEq - 6);
+        ctx.fillStyle = 'rgba(8, 153, 129, 0.8)';
+        ctx.fillText('DESCUENTO', 6, yLo - 6);
+      }
 
       // ---------- Order Blocks ----------
       clipZones();
@@ -323,7 +351,7 @@ export default function CandleChart(props: Props) {
     const ro = new ResizeObserver(draw);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, [candles, ema50, ema200, structures, orderBlocks, fvgs, liquidity, setups, positions, decimals, symbolId]);
+  }, [candles, ema50, ema200, structures, orderBlocks, fvgs, liquidity, setups, positions, decimals, symbolId, dealingRange]);
 
   const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const geom = geomRef.current;

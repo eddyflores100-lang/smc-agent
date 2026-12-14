@@ -62,6 +62,14 @@ export interface Liquidity {
   sweptAt: number | null;
 }
 
+export interface DealingRange {
+  high: number;
+  low: number;
+  equilibrium: number;
+  positionPct: number;
+  zone: 'premium' | 'descuento' | 'equilibrio';
+}
+
 export type SetupStatus = 'esperando_retest' | 'en_zona' | 'expirada';
 
 export interface Setup {
@@ -97,6 +105,7 @@ export interface Analysis {
   liquidity: Liquidity[];
   setups: Setup[];
   trend: 'alcista' | 'bajista' | 'lateral';
+  dealingRange: DealingRange | null;
   atr: number;
   price: number;
   lastIndex: number;
@@ -387,6 +396,25 @@ export function analyzeMarket(candles: Candle[], symbol = '', swingLb = 3): Anal
     else if (diff < -0.0005) trendLabel = 'bajista';
   }
 
+  // ----- Rango operativo: zonas premium / descuento (dealing range) -----
+  // Se construye con el último swing alto y el último swing bajo confirmados;
+  // el 50% del rango es el equilibrio. Comprar en descuento y vender en
+  // premium es una confluencia SMC clásica.
+  const lastHighSwing = [...swings].reverse().find((s) => s.type === 'high');
+  const lastLowSwing = [...swings].reverse().find((s) => s.type === 'low');
+  let dealingRange: DealingRange | null = null;
+  if (lastHighSwing && lastLowSwing && lastHighSwing.price > lastLowSwing.price) {
+    const span = lastHighSwing.price - lastLowSwing.price;
+    const pos = ((price - lastLowSwing.price) / span) * 100;
+    dealingRange = {
+      high: lastHighSwing.price,
+      low: lastLowSwing.price,
+      equilibrium: lastLowSwing.price + span / 2,
+      positionPct: Math.max(0, Math.min(100, pos)),
+      zone: pos > 55 ? 'premium' : pos < 45 ? 'descuento' : 'equilibrio',
+    };
+  }
+
   // ----- Setups (señales) -----
   const sessions = marketSessions(candles[n - 1].time);
   const setups: Setup[] = [];
@@ -492,6 +520,17 @@ export function analyzeMarket(candles: Candle[], symbol = '', swingLb = 3): Anal
       score += 1;
     }
 
+    if (dealingRange) {
+      const posTxt = `${dealingRange.positionPct.toFixed(0)}% del rango operativo`;
+      if (bullish && dealingRange.zone === 'descuento') {
+        confluences.push(`Precio en descuento del rango operativo (${posTxt})`);
+        score += 1;
+      } else if (!bullish && dealingRange.zone === 'premium') {
+        confluences.push(`Precio en premium del rango operativo (${posTxt})`);
+        score += 1;
+      }
+    }
+
     const grade: Setup['grade'] = score >= 6.5 ? 'A+' : score >= 5 ? 'A' : score >= 3.5 ? 'B' : 'C';
 
     const zoneTxt = `${ob.bottom.toLocaleString('es-EC', { maximumFractionDigits: 2 })} – ${ob.top.toLocaleString('es-EC', { maximumFractionDigits: 2 })}`;
@@ -531,6 +570,7 @@ export function analyzeMarket(candles: Candle[], symbol = '', swingLb = 3): Anal
     liquidity: recentLiquidity,
     setups,
     trend: trendLabel,
+    dealingRange,
     atr: atrVal,
     price,
     lastIndex: n - 1,

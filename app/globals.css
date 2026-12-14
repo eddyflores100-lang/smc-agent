@@ -920,3 +920,192 @@ table.hist td {
   line-height: 1.55;
   color: var(--text);
 }
+
+/* ================= Barra de veredicto IA ================= */
+.verdict-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  background: rgba(22, 27, 38, 0.55);
+  border-bottom: 1px solid var(--border);
+}
+.vb-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-dim);
+  font-weight: 700;
+  margin-right: 4px;
+}
+.vb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.vb-big {
+  font-size: 13px;
+  padding: 5px 14px;
+  letter-spacing: 0.4px;
+}
+.vb-buy {
+  background: rgba(8, 153, 129, 0.16);
+  color: #0abf9e;
+  border-color: rgba(8, 153, 129, 0.45);
+}
+.vb-sell {
+  background: rgba(242, 54, 69, 0.16);
+  color: #ff6b76;
+  border-color: rgba(242, 54, 69, 0.45);
+}
+.vb-wait {
+  background: rgba(139, 147, 167, 0.14);
+  color: #b7bfce;
+  border-color: rgba(139, 147, 167, 0.4);
+}
+.vb-risk-low {
+  background: rgba(8, 153, 129, 0.14);
+  color: #0abf9e;
+  border-color: rgba(8, 153, 129, 0.4);
+}
+.vb-risk-med {
+  background: rgba(240, 185, 11, 0.14);
+  color: #f0b90b;
+  border-color: rgba(240, 185, 11, 0.4);
+}
+.vb-risk-high {
+  background: rgba(255, 152, 0, 0.16);
+  color: #ffa940;
+  border-color: rgba(255, 152, 0, 0.45);
+}
+.vb-risk-ext {
+  background: rgba(242, 54, 69, 0.2);
+  color: #ff6b76;
+  border-color: rgba(242, 54, 69, 0.55);
+}
+.vb-zone-prem {
+  background: rgba(242, 54, 69, 0.12);
+  color: #ff6b76;
+  border-color: rgba(242, 54, 69, 0.35);
+}
+.vb-zone-disc {
+  background: rgba(8, 153, 129, 0.12);
+  color: #0abf9e;
+  border-color: rgba(8, 153, 129, 0.35);
+}
+.vb-mtf b {
+  font-weight: 700;
+}
+.vb-trend-up {
+  color: #0abf9e;
+}
+.vb-trend-down {
+  color: #ff6b76;
+}
+.vb-trend-flat {
+  color: #b7bfce;
+}
+.vb-brake {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+  animation: vb-pulse 1.2s infinite;
+}
+@keyframes vb-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ================= Zona del rango operativo ================= */
+.zone-chip {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-weight: 600;
+}
+.zone-chip.premium {
+  color: #ff6b76;
+  border-color: rgba(242, 54, 69, 0.5);
+  background: rgba(242, 54, 69, 0.12);
+}
+.zone-chip.descuento {
+  color: #0abf9e;
+  border-color: rgba(8, 153, 129, 0.5);
+  background: rgba(8, 153, 129, 0.12);
+}
+.zone-chip.equilibrio {
+  color: #b7bfce;
+  border-color: rgba(139, 147, 167, 0.45);
+  background: rgba(139, 147, 167, 0.12);
+}
+.lg-zone-prem::before {
+  background: rgba(242, 54, 69, 0.55);
+}
+.lg-zone-disc::before {
+  background: rgba(8, 153, 129, 0.55);
+}
+.lg-zone-eq::before {
+  background: rgba(213, 219, 230, 0.55);
+}
+
+/* ================= Dictamen del Comité ================= */
+.dictamen-text {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 8px 2px 6px;
+  white-space: pre-wrap;
+}
+
+/* ================= Calendario económico ================= */
+.cal-list {
+  margin-top: 10px;
+}
+.cal-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.cal-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px dashed rgba(42, 50, 69, 0.6);
+  font-size: 12px;
+}
+.cal-event:first-of-type {
+  border-top: none;
+}
+.cal-cur {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+.cal-name {
+  flex: 1;
+  color: var(--text);
+  line-height: 1.3;
+}
+.cal-time {
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}

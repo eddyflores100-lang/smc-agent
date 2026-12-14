@@ -12,6 +12,7 @@ export default function ContextCard({ ctx }: { ctx: MarketContextResponse | null
   const fg = ctx?.fearGreed;
   const fgClass = fg ? (fg.value <= 25 ? 'fg-fear' : fg.value >= 75 ? 'fg-greed' : 'fg-neutral') : '';
   const news = ctx?.news?.slice(0, 4) ?? [];
+  const events = (ctx?.calendar ?? []).slice(0, 4);
 
   return (
     <div className="card">
@@ -33,6 +34,18 @@ export default function ContextCard({ ctx }: { ctx: MarketContextResponse | null
           {news.map((n, i) => (
             <div className="news-item" key={i}>
               <span className="news-dot" /> {n.title}
+            </div>
+          ))}
+        </div>
+      )}
+      {events.length > 0 && (
+        <div className="cal-list">
+          <div className="cal-title">Eventos de alto impacto · próximas 48h</div>
+          {events.map((e, i) => (
+            <div className="cal-event" key={i}>
+              <span className="cal-cur">{e.currency}</span>
+              <span className="cal-name">{e.title}</span>
+              <span className="cal-time">{e.hoursUntil <= 0 ? 'ahora' : `en ${Math.max(1, Math.round(e.hoursUntil))}h`}</span>
             </div>
           ))}
         </div>

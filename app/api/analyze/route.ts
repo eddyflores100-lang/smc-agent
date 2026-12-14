@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
       liquidity: an.liquidity,
       setups: an.setups,
       trend: an.trend,
+      dealingRange: an.dealingRange,
       atr: an.atr,
       lastIndex: an.lastIndex,
     });
