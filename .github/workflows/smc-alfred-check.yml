@@ -1,0 +1,45 @@
+name: SMC ALFRED connection check
+on:
+  push:
+    branches: [research/xauusd-transformer]
+    paths: ['.github/workflows/smc-alfred-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  validate:
+    if: github.repository == 'eddyflores100-lang/smc-agent' && github.ref == 'refs/heads/research/xauusd-transformer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: smc-lab
+    steps:
+      - name: Read two vintage series from ALFRED
+        shell: bash
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, math, os, urllib.request
+          from datetime import datetime, timedelta
+          from urllib.parse import urlencode
+          from zoneinfo import ZoneInfo
+          key = os.environ.get("FRED_API_KEY")
+          if not key:
+              raise SystemExit("FRED credential unavailable")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *a, **kw):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          day = (datetime.now(ZoneInfo("America/New_York")).date() - timedelta(days=1)).isoformat()
+          for series in ("DFII10", "DTWEXBGS"):
+              q = urlencode(dict(series_id=series, api_key=key, file_type="json", realtime_start=day,
+                                 realtime_end=day, observation_end=day, sort_order="desc", limit=12))
+              try:
+                  with opener.open("https://api.stlouisfed.org/fred/series/observations?" + q, timeout=12) as res:
+                      rows = json.loads(res.read(100001))["observations"]
+                  valid = [r for r in rows if r["date"] <= day and r["value"] != "." and math.isfinite(float(r["value"]))]
+                  if not valid:
+                      raise ValueError
+              except Exception as err:
+                  raise SystemExit(f"{series}: verification failed ({type(err).__name__})") from None
+              print(f"{series}: authenticated vintage {day}, {len(valid)} numeric observations")
+          PY
