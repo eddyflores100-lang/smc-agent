@@ -118,6 +118,7 @@ def replay(p,x,tech):
     months=p.index.to_period('M')
     start=570
     errors=[]
+    past=[]
     direction=np.zeros(X.shape[1]+1)
     rows=[]
     bias=0.
@@ -154,7 +155,15 @@ def replay(p,x,tech):
             estimate=raw+.2*bias
             interval=np.quantile(np.array(errors[-252:])[:,-1] if len(errors)>60 else y,[.1,.9])
             z=np.r_[1.,np.clip((X[t]-center)/sd,-3.,3.)]
-            prob=1/(1+np.exp(-np.clip(direction@z,-6,6)))
+            trial=1/(1+np.exp(-np.clip(direction@z,-6,6)))
+            # Compare online estimates before using the current target. Include a fair coin and a smoothed prior.
+            prior=(float(np.count_nonzero(y>0))+25)/(50+np.count_nonzero(y))
+            options=np.array([.5,prior,trial,.8*prior+.2*trial])
+            importance=np.array([.25,.35,.10,.30])
+            if len(past)>=100:
+                score=np.mean(np.array(past[-504:]),axis=0)
+                importance*=np.exp(-np.minimum(16,450*(score-score.min())))
+            prob=float(importance@options/importance.sum())
             if t==len(p)-1:
                 return pd.DataFrame(rows).set_index('day'),dict(origin=str(p.index[t].date()),base=prices[t],
                     price=prices[t]*(1+estimate/1e4),low=prices[t]*(1+(estimate+interval[0])/1e4),
@@ -165,7 +174,9 @@ def replay(p,x,tech):
             rows.append(dict(day=p.index[t+1],origin=p.index[t],base=prices[t],actual=prices[t+1],
                 pUp=prob,predicted=prices[t]*(1+estimate/1e4),bp=estimate,move=actual,lo=estimate+interval[0],
                 hi=estimate+interval[1],raw=raw,technical=a,multi=b,forest=trees[t-i],drift=y.mean(),risk=x.iloc[t].get('risk',0),shock=x.iloc[t].get('shock',0)))
-            if actual!=0:direction=.999*direction+.006*(float(actual>0)-prob)*z
+            if actual!=0:
+                past.append((options-float(actual>0))**2)
+                direction=.999*direction+.006*(float(actual>0)-trial)*z
             errors.append([*(actual-cand),residual])
             bias=.97*bias+.03*np.clip(actual-raw,-cap,cap)
         i=j
@@ -192,7 +203,7 @@ def build(s,data):
     p=data[s]
     assert p is not None and (TODAY-p.index[-1]).days<=7
     x,tech,coverage=predictors(s,data)
-    assert len(coverage)>=2
+    assert len(coverage)>=5 and 'GPR' in coverage and coverage['GPR']>len(p)*.85
     df,future=replay(p,x,tech)
     assert (df.origin<df.index).all() and df.index.is_unique and len(df)>400
     # A different future must not change historical forecasts.
@@ -202,13 +213,14 @@ def build(s,data):
         xx,mm,_=predictors(s,truncated)
         dd,f=replay(truncated[s],xx,mm)
         assert np.allclose(dd.predicted,df.loc[dd.index].predicted,rtol=1e-10,atol=1e-10)
+        assert np.allclose(dd.pUp,df.loc[dd.index].pUp,rtol=1e-10)
         assert np.isclose(f['price'],df.loc[p.index[cutoff+1]].predicted,rtol=1e-10)
         print('future truncation parity',len(dd)+1)
     years={}
     for year,d in df.groupby(df.index.year):
         years[str(year)]=stats(d)
         # Archive forecast returns, realized residuals and calibrated limits in basis points.
-        write(s+'-'+str(year),[[str(t.date()),str(r.origin.date()),*[round(float(r[k]),6) for k in ['bp','move','lo','hi','technical','multi','raw','pUp']]] for t,r in d.iterrows()])
+        write(s+'-'+str(year),[[str(t.date()),str(r.origin.date()),*[round(float(r[k]),6) for k in ['bp','move','lo','hi','technical','multi','raw','pUp']],round(r.predicted,8),round(r.predicted-r.actual,8)] for t,r in d.iterrows()])
     events=[]
     for day,label in EVENTS.items():
         after=df[df.origin>=pd.Timestamp(day)+pd.Timedelta(days=1)]
@@ -219,6 +231,7 @@ def build(s,data):
     old=json.loads(prev.read_text()) if prev.is_file() else {}
     # Keep each published forecast immutable and resolve only the first later session.
     live=old.get('forward',[])
+    if old.get('bars'):assert len(p)>=old['bars']*.98 and old['end']<=future['origin']
     for item in live:
         if 'actual' in item:continue
         nextp=p[p.index>pd.Timestamp(item['origin'])]
@@ -226,8 +239,8 @@ def build(s,data):
         item.update(day=str(nextp.index[0].date()),actual=float(nextp.iloc[0]),error=item['price']-float(nextp.iloc[0]))
         if (item['day']==item['issuedDay'] and item['issued']%86400>=4*3600) or item['day']<item['issuedDay'] or (nextp.index[0]-pd.Timestamp(item['origin'])).days>5:item['late']=True
     if NOW%86400<4*3600 and (not live or live[-1]['origin']<future['origin']):
-        live.append(dict(origin=future['origin'],price=future['price'],base=future['base'],issued=NOW,issuedDay=str(TODAY.date())))
-    report=dict(schema=1,asset=s,ticker=MARKETS[s][0],created=NOW,first=str(p.index[0].date()),bars=len(p),
+        live.append(dict(origin=future['origin'],price=future['price'],base=future['base'],issued=NOW,issuedDay=str(TODAY.date()),pUp=future['pUp'],version=3))
+    report=dict(schema=1,version=3,asset=s,ticker=MARKETS[s][0],created=NOW,first=str(p.index[0].date()),bars=len(p),
         start=str(df.index[0].date()),end=str(df.index[-1].date()),sources=coverage,years=years,
         all=stats(df),recent=stats(df.tail(252)),risk=stats(df[df.risk==1]) if df.risk.sum()>20 else None,
         shock=stats(df[df.shock==1]) if df.shock.sum()>20 else None,january=jan,events=events,latest=example(df.iloc[-1]),next=future,forward=live)
