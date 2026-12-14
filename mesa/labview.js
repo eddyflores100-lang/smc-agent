@@ -11,8 +11,13 @@ function grid(headers,rows){
 }
 export function labPanel(g,full=false){
   if(!g)return ''
+  const spot=!g.results&&String(g.reason).includes('Oro spot')
+  if(typeof document!=='undefined'){
+    const link=document.getElementById('simLink')
+    if(link)link.href='/mesa/simulador.html?s='+(spot?'XAUUSD':encodeURIComponent(g.replay?.asset||'XAUUSD'))
+  }
   const header='<div class="ogName"><strong>OpenGravity</strong><small>EN PRUEBA</small></div>'
-  if(!g.results)return '<section class="og">'+header+'<p>'+esc(g.reason)+'</p>'+dailyTest(g.replay,full)+'</section>'
+  if(!g.results)return '<section class="og">'+header+'<p>'+esc(g.reason)+'</p>'+(spot?'<gold-study></gold-study>':dailyTest(g.replay,full))+'</section>'
   const {prediction:q,weights:w,results:r,market:m,daily,technical:t,mc,live}=g
   const base=r.pool
   const models=['XGBoost','LightGBM','CatBoost','LSTM']
@@ -109,7 +114,7 @@ function comparePrice(row,s){
     (Number.isFinite(row.unadjusted)?list('Antes de corregir el sesgo',val(row.unadjusted)):'')+
     list('Regresión técnica',val(row.withoutMacro))+list('Con contexto',val(row.withMacro))+'</div>'
 }
-function dailyTest(d,full){
+export function dailyTest(d,full){
   if(!d)return '<p>Histórico diario pendiente de verificación.</p>'
   const s=d.asset,f=v=>fmt(v,decimals(s)),a=d.all,b=d.recent,n=d.next
   const accepted=d.fresh&&a.mae<a.baseline&&b.mae<b.baseline
@@ -156,3 +161,41 @@ if(typeof document!=='undefined')document.addEventListener('submit',async event=
     status.innerHTML=comparePrice(r,s)
   }catch{status.textContent='No se pudo consultar el histórico. Intenta de nuevo.'}
 })
+
+export function goldStudy(o){
+  const source='https://github.com/eddyflores100-lang/smc-agent/blob/6f0d3aca18aa7883f7c9a80cf790eb68738ffda3/mesa/lab/gold/MARKET_REPLAY_2023_2026.md'
+  let h='<p><b>Al contado · cuatro horas</b></p><p>1.703 pronósticos entre junio de 2023 y septiembre de 2026. La estrategia perdió después de costes en los cuatro periodos.</p>'
+  h+=grid(['Año','Casos','Acierto','Error USD'],[['2023*',297,'54,88 %','5,84'],[2024,513,'49,12 %','7,96'],[2025,511,'48,14 %','13,93'],['2026*',382,'52,88 %','26,64']])
+  h+='<p>* Años parciales · <a href="'+source+'">Estudio original de AliceLabs</a></p>'
+  if(!o)return h
+  const a=o.all
+  let daily='<p>Oro al contado · precio medio entre compra y venta al final de la sesión de Nueva York. Datos de Dukascopy del '+esc(o.first)+' al '+esc(o.last)+'.</p>'
+  daily+=list('Minutos emparejados',fmt(o.minutes,0))+list('Pronósticos diarios',fmt(a.n,0))+
+    list('Dirección del precio',rate(a.hits,a.calls))+list('Siempre al alza',rate(a.up,a.calls))+
+    list('Error medio absoluto · USD',fmt(a.mae,2))+list('Repetir el cierre · USD',fmt(a.baseline,2))
+  daily+=comparePrice(o.sample,'XAUUSD')
+  if(o.live){
+    daily+='<p><b>Prueba prospectiva · Gold API</b></p><p>Modelo reducido entrenado con cinco variaciones diarias y volatilidad. La fuente y el cierre difieren del estudio histórico. Se evalúa por separado.</p>'
+    daily+=list('Cierres resueltos',o.live.n)+list('Error medio · USD',fmt(o.live.mae,2))+list('Referencia sin cambio',fmt(o.live.reference,2))
+    if(o.live.pending)daily+=list('Estimación pendiente',fmt(o.live.pending.price,2))+'<p>Registrada el '+stamp(o.live.pending.issued)+' de Quito.</p>'
+    else daily+='<p>Sin pronóstico pendiente. Solo se aceptan cierres confirmados y una estimación temprana por sesión.</p>'
+  }
+  daily+='<p>El índice GPR de <a href="https://www.matteoiacoviello.com/gpr.htm">Caldara e Iacoviello (2022)</a> se usa con rezago. Se excluyen horarios abreviados o sin suficientes cotizaciones.</p>'
+  daily+=part('spotYears','Resultados por año',grid(['Año','Aciertos','Tasa','Error'],Object.entries(o.years).reverse().map(([year,r])=>[esc(year),r.hits+'/'+r.calls,rate(r.hits,r.calls),fmt(r.mae,2)])),false)
+  daily+=part('spotEvents','Sesiones tras conflictos',o.events.map(r=>'<p>'+esc(r.event)+' · '+esc(r.label)+'</p>'+comparePrice(r,'XAUUSD')).join('')+'<p>Los acontecimientos sirven de referencia temporal. La comparación no demuestra causalidad.</p>',false)
+  return daily+part('spotFour','Estudio anterior · cuatro horas',h,false)
+}
+if(typeof customElements!=='undefined'&&!customElements.get('gold-study')){
+  let cached
+  customElements.define('gold-study',class extends HTMLElement{
+    async connectedCallback(){
+      this.innerHTML='<a class="ogGo" href="/mesa/simulador.html?s=XAUUSD">Simulador de oro · contado y futuros ↗</a>'
+      try{
+        cached??=fetch('/mesa/daily?s=XAUUSD').then(r=>{if(!r.ok)throw Error();return r.json()})
+        const {daily,spot}=await cached
+        if(!this.isConnected)return
+        this.insertAdjacentHTML('beforeend',part('ogSpot','Estudios de oro al contado',goldStudy(spot),false)+'<p><b>Laboratorio separado · futuros GC=F</b></p>'+dailyTest(daily,false))
+      }catch{cached=null}
+    }
+  })
+}

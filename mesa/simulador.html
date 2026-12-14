@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulador histórico · AliceLabs</title>
+<link rel="icon" href="/mesa/mark.svg"><link rel="stylesheet" href="/mesa/style.css"><link rel="stylesheet" href="/mesa/mobile.css">
+<style>
+body{--blue:#8ebaff;--soft:#172d46;font:15px/1.55 system-ui,sans-serif}main{width:min(100% - 30px,930px);margin:24px auto 72px}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:var(--blue)}.topline b{font-size:11px;letter-spacing:1.8px}
+h1{font-size:clamp(29px,5.6vw,48px);margin:26px 0 3px;letter-spacing:-.045em;line-height:1.1}
+.sub{color:var(--muted);margin:9px 0 20px}
+#markets{display:flex;gap:7px;flex-wrap:wrap}#markets a{font-size:13px;padding:9px 13px;color:var(--muted);border:1px solid var(--line);border-radius:24px;text-decoration:none}
+#markets a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.columns{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));align-items:start}
+.research .og{margin:18px 0 0;padding:clamp(13px,3vw,23px);min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.research .og>details{border:none;margin-top:0}.research .og summary{font-size:15px;min-height:42px}
+.research .og h2{margin:0;font-size:20px}.research .og .ogLine{font-size:13px}
+.research .og :is(p,td,th){font-variant-numeric:tabular-nums}.research .og p{font-size:13px}
+.summary{font-size:12px;letter-spacing:1.1px;font-weight:700;color:var(--gold);margin-bottom:4px}
+@media(max-width:365px){.research .og .ogLine{font-size:12px}#markets a{padding:8px 10px}}
+</style><script type="module" src="/mesa/simulador.js"></script></head>
+<body><main class="research"><div class="topline"><b>ALICELABS · SMC</b><a id="back" href="/mesa/inicio?s=XAUUSD">Volver al gráfico</a></div>
+<h1>Simulador histórico</h1><p class="sub">Compara el precio estimado con el cierre real de cada sesión.</p>
+<nav id="markets" aria-label="Mercados"></nav><div id="results" class="audit columns" aria-live="polite">Verificando datos…</div>
+<p class="sub">Estudio retrospectivo. Las series pueden incluir revisiones. Las pruebas diarias no representan operaciones reales ni descuentan comisiones.</p></main></body></html>

@@ -30,3 +30,13 @@ assert.equal((await replayData(env,'XAUUSD',closed)).fresh,true)
 assert.equal(await replayData(env,'BTCUSD',closed),null)
 assert.ok(labPanel({reason:'<offline>'}).includes('&#60;offline&#62;'))
 console.log('Market sampling, abstention, timing, retention and escaping passed')
+
+import {spotTrial} from './spot.mjs'
+const history=Array.from({length:6},(_,i)=>({day:i*86400,price:2100+i}))
+const prices={bias:1,mean:Array(6).fill(0),scale:Array(6).fill(1),coef:Array(6).fill(.1)}
+const trial=spotTrial(prices,history,[],[.1])
+assert.ok(trial.prediction>2105)
+assert.equal(spotTrial(prices,history.slice(1),[],[.1]),null)
+const prior={status:'resolved',target:4*86400,issued:3*86400,actual:2050,raw:2100,prediction:2100,base:2100,context:'{"vector":[0.1]}'}
+assert.ok(spotTrial(prices,history,[prior],[.1]).prediction<trial.prediction)
+assert.equal(spotTrial(prices,history,[{...prior,target:6*86400}],[.1]).prediction,trial.prediction)

@@ -1,4 +1,5 @@
-import {findSession} from './streams.mjs'
+import {spotRecord,spotStats} from './spot.mjs'
+import {findSession,replayData} from './streams.mjs'
 import {widget} from './tv.mjs'
 import {comparison,recordAll,ensureHour,attachReading} from './compare.mjs'
 import {assets,report} from './feeds.mjs'
@@ -10,11 +11,19 @@ const security={'Cache-Control':'private, no-store, no-transform','X-Content-Typ
   'Content-Security-Policy':"default-src 'none'; base-uri 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://smc-insights.eddyflores100.workers.dev; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'"}
 const json=(object,status=200)=>Response.json(object,{status,headers:security})
 export default {
-  async scheduled(event,env){await recordAll(env)},
+  async scheduled(event,env){await Promise.all([recordAll(env),spotRecord(env).catch(()=>console.error('Spot snapshot unavailable'))])},
   async fetch(req,env,ctx){
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/daily'&&req.method==='GET'){
+      const s=u.searchParams.get('s')
+      if(!assets.includes(s))return json({error:'Mercado fuera de cobertura'},400)
+      const [daily,spot]=await Promise.all([replayData(env,s,Math.floor(Date.now()/1000)),
+        s==='XAUUSD'?env.HISTORY.prepare("SELECT payload FROM gravity_cache WHERE asset='spot-study'").first().catch(()=>null):null])
+      if(!daily)return json({error:'Histórico pendiente de verificación'},503)
+      return json({daily,spot:spot?{...JSON.parse(spot.payload),live:await spotStats(env).catch(()=>null)}:null})
+    }
     if(path==='/mesa/session'&&req.method==='GET'){
       try{
         const r=await findSession(env,u.searchParams.get('s'),u.searchParams.get('day'))
