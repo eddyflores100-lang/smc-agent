@@ -1,4 +1,51 @@
-# SMC Agent — Bot de trading Smart Money Concepts con IA
+# SMC Agent · Mesa de análisis y cuenta
+
+[Panel principal](https://smc.utalabs.tech/) · [Informes y conexión de cuenta](https://smc.utalabs.tech/mesa)
+
+La [mesa](./mesa) se ejecuta en el Worker `smc-insights`. El Worker existente `smc-agent` proporciona los gráficos y la serie pública de precios. La versión de Next.js en la raíz de este repositorio es anterior a la que se encuentra en producción. No reemplazar el Worker principal con ese código. Los dos servicios mantienen separados la simulación del tablero y el acceso al bróker.
+
+## Qué mide el informe
+
+Para EURUSD, GBPUSD, BTCUSD, XAUUSD y NAS100 se omiten las velas abiertas y las series de demostración. El oro y el Nasdaq usan futuros GC y NQ en el gráfico. El oro al contado se muestra por separado. El informe se puede imprimir, guardar como PDF o descargar en JSON sin datos de cuenta.
+
+Se buscan 36 ventanas históricas de volatilidad y retornos similares. Para cada uno de los últimos 96 intervalos candidatos, se usan solo resultados conocidos al comienzo de ese intervalo. Se omiten ventanas discontinuas. El Brier mide el error cuadrático medio del pronóstico de subida. Asignar un 50 % constante produce 0,25. Es una prueba temporal de dirección sobre precios históricos, sin costos de negociación. No mide ganancias ni garantiza resultados futuros.
+
+Las referencias externas aportan contexto a la lectura, sin votos artificiales en el modelo. Cada una tiene su propio plazo de actualización. Las cuotas y la disponibilidad pueden cambiar.
+
+| Proveedor | Serie |
+| --- | --- |
+| [U.S. Treasury](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed) | Rendimientos a 2 y 10 años y diferencia en puntos básicos |
+| [Frankfurter](https://frankfurter.dev/) | Referencias diarias del BCE |
+| [Gold API](https://gold-api.com/) | Oro al contado |
+| [Coinbase](https://api.exchange.coinbase.com/products/BTC-USD/ticker) | Precio de BTC en USD |
+| [Kraken](https://api.kraken.com/0/public/Ticker?pair=XBTUSD) | Contraste de BTC en USD |
+| [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Sentimiento cripto diario |
+
+## Cuenta externa
+
+El panel acepta un [token de OANDA v20](https://developer.oanda.com/rest-live-v20/authentication/) y permite seleccionar una subcuenta compatible. El token puede acceder a varias subcuentas. Solo se envía en el cuerpo de la petición HTTPS del navegador al Worker y en la autorización del Worker a OANDA. No se persiste en el navegador, KV ni en el código. No se comparte con los modelos de IA. Mantener deshabilitados los registros de cuerpos y cabeceras privadas.
+
+- Al cerrar el panel, desconectar o finalizar la sesión se elimina la referencia al token. Desconectar no revoca el acceso en OANDA ni cancela órdenes enviadas.
+- **Práctica** admite una entrada automática por activación en EUR/USD o GBP/USD. Requiere una cuenta de práctica en USD sin operaciones ni órdenes pendientes, con patrimonio y margen disponible de al menos 100 USD. Se revisa cada cinco minutos mientras el panel sigue abierto, durante un máximo de una hora. El navegador puede suspender pestañas en segundo plano. Evitar varias sesiones simultáneas.
+- El agente de práctica usa velas y precios de OANDA. Filtra por calidad del historial, spread, antigüedad del precio y estado de la cuenta. Tamaño fijo de 100 unidades, stop a 20 pips y objetivo a 40 desde la cotización. No reintenta automáticamente un envío incierto.
+- **Real** permite consultar la cuenta y añadir un stop GTC a una operación sin protección en EUR/USD o GBP/USD. El usuario elige distancia y confirma el precio de cada stop. El servidor verifica el estado y la cotización de nuevo. No abre posiciones reales. Un stop puede cerrar con pérdidas y no garantiza el precio de ejecución.
+- La simulación histórica del panel principal tiene estado compartido. No introducir credenciales allí. El agente externo funciona de manera independiente.
+
+## Comprobar y desplegar solo la mesa
+
+Desde `mesa/`, con Node 22+ y acceso a la cuenta correcta de Cloudflare:
+
+```sh
+node tests.mjs
+node build.mjs
+npx wrangler deploy
+```
+
+Las pruebas usan un bróker simulado sin llamadas a cuentas. El despliegue requiere el servicio `smc-agent` ya existente y su dominio personalizado. La ruta raíz inserta el enlace a la mesa y las rutas `/mesa*` sirven el nuevo panel. Los archivos cliente se empaquetan durante la compilación. No incluir credenciales en el repositorio.
+
+---
+
+## Panel de simulación original · Next.js
 
 Dashboard web profesional de análisis **Smart Money Concepts (SMC)** en español, con un **agente de auto-ejecución** en cuenta de simulación, **tres consejeros de IA** que aconsejan el momento de comprar/vender y lo arriesgada que se pone la situación, y un **cuarto agente sintetizador** que redacta el dictamen final del comité.
 

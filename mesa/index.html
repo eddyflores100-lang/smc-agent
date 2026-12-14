@@ -1,0 +1,31 @@
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#091119"><title>Mesa de análisis · SMC Agent</title>
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mesa/style.css">
+<script type="module" src="/mesa/client.js"></script></head>
+<body><header><div class="row wrap"><a class="brand" href="/"><b>SM</b> SMC Agent</a><a class="back" href="/">← Gráficos</a>
+<button id="connect" class="primary">Conectar cuenta</button></div></header>
+<main class="wrap"><div class="row top"><div><small>INVESTIGACIÓN &nbsp; / &nbsp; 1 H</small><h1>Mesa de análisis</h1></div>
+<nav><button id="reload">Actualizar</button><button id="pdf">Imprimir / PDF</button><button id="json">JSON</button></nav></div>
+<div id="symbols" class="row"></div>
+<div id="notice" role="status"></div>
+<div id="content"></div>
+<footer>SMC Agent · Horas de Quito (UTC−5). Las frecuencias históricas pueden cambiar. Las órdenes pueden ejecutarse a un precio distinto del solicitado.</footer></main>
+<dialog id="dialog" aria-labelledby="title"><div class="row"><h2 id="title">Cuenta OANDA v20</h2><button id="close" aria-label="Cerrar">Cerrar</button></div>
+<form id="login" autocomplete="off"><p>Conecta tu cuenta para revisar el saldo, el margen y las posiciones. El agente puede proteger operaciones existentes en EUR/USD y GBP/USD.</p>
+<label>Entorno<select id="mode"><option value="practice">Práctica · fondos virtuales</option><option value="live">Real · confirmar cada stop</option></select></label>
+<label>Token personal de OANDA<input id="token" type="password" autocomplete="new-password" required maxlength="220" placeholder="Pega el token aquí"></label>
+<p>El token permite acceso a tus subcuentas. Se envía por HTTPS al servidor de SMC y a OANDA en cada consulta. Solo se mantiene en memoria durante esta sesión. Nunca lo envíes por chat.</p>
+<div class="row"><a target="_blank" rel="noreferrer" href="https://developer.oanda.com/rest-live-v20/authentication/">Cómo obtenerlo ↗</a><button class="primary">Ver cuentas</button></div></form>
+<section id="linked" hidden><div class="row"><strong id="environment"></strong><button id="logout">Desconectar</button></div>
+<label>Subcuenta<select id="accounts"></select></label><div id="summary"></div>
+<div id="risk" hidden><h3>Añadir stop de protección</h3><p>Solo para posiciones sin stop. Se calcula desde la cotización actual, no desde tu entrada. Puede cerrar la posición con pérdidas.</p>
+<label>Distancia en pips<input id="pips" type="number" min="10" max="250" step="1" value="20"></label><div id="trades"></div><div id="approval"></div></div>
+<div id="practice" hidden><h3>Agente de práctica</h3>
+<p>Busca una señal cada 5 minutos durante 1 hora con la ventana abierta. Puede enviar una sola orden de 100 unidades con stop a 20 pips y objetivo a 40. Requiere una cuenta USD vacía con margen libre de al menos 100 USD.</p>
+<label>Par<select id="pair"><option>EUR_USD</option><option>GBP_USD</option></select></label>
+<p>Exige 50 pruebas, más del 50 % de aciertos, Brier inferior a 0,25 y al menos 65 % de casos en una dirección con velas de OANDA.</p>
+<button id="arm" class="primary">Activar una entrada de práctica</button></div>
+<p id="live" hidden>En real se consulta la cuenta y solo se envía un stop después de confirmar el precio. Las entradas automáticas están deshabilitadas.</p>
+<p>Sesión de hasta 1 hora. Cerrar este panel o desconectar borra el token y detiene el seguimiento. El cierre no cancela solicitudes en curso ni órdenes ya enviadas a OANDA.</p>
+<button id="sync">Actualizar cuenta</button></section><p class="status" role="status" id="status"></p></dialog></body></html>

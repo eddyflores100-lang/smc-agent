@@ -1,0 +1,54 @@
+// Observations use timestamps at the START of an hourly candle.
+export function forecast(raw, now = Date.now()/1000) {
+  const clean = new Map()
+  for(const {time,close} of raw){
+    if(Number.isInteger(time) && time>0 && time+3600<=now && Number.isFinite(close) && close>0)
+      clean.set(time, close)
+  }
+  const bars = [...clean].sort((a,b)=>a[0]-b[0]).slice(-500)
+  const n=bars.length, last=n-1
+  if(n<100) throw Error('Faltan velas cerradas')
+  const ret=bars.map((b,i)=>i?Math.log(b[1]/bars[i-1][1]):0)
+  const continuous=i=>i>0 && bars[i][0]-bars[i-1][0]===3600
+  // Require the full lookback to be intraday and continuous.
+  const features=bars.map((_,i)=>{
+    if(i<5 || bars[i][0]-bars[i-5][0]!==18000) return null
+    const r=ret.slice(i-4,i+1)
+    if(r.some((_,k)=>!continuous(i-4+k))) return null
+    const vol=Math.sqrt(r.reduce((a,x)=>a+x*x,0)/5)
+    if(vol<1e-8) return null
+    return [ret[i]/vol, r.slice(-3).reduce((a,x)=>a+x,0)/vol/Math.sqrt(3),
+      r.reduce((a,x)=>a+x,0)/vol/Math.sqrt(5), Math.log(vol)]
+  })
+  function estimate(i){
+    const x=features[i], pool=[]
+    if(!x) return null
+    for(let j=8;j<i;j++){
+      const y=features[j]
+      if(!y || !continuous(j+1)) continue
+      let d=0
+      for(let k=0;k<4;k++) d+=(x[k]-y[k])**2
+      pool.push({d,r:ret[j+1]})
+    }
+    if(pool.length<50) return null
+    const sample=pool.sort((a,b)=>a.d-b.d).slice(0,36).map(t=>t.r).sort((a,b)=>a-b)
+    const up=sample.filter(r=>r>0).length
+    return {up,total:sample.length,p:up/sample.length,low:bars[i][1]*Math.exp(sample[3]),
+      high:bars[i][1]*Math.exp(sample[32]),median:bars[i][1]*Math.exp((sample[17]+sample[18])/2)}
+  }
+  let hits=0,brier=0,count=0,positives=0
+  for(let i=Math.max(0,last-96);i<last;i++){
+    if(!continuous(i+1)) continue
+    const e=estimate(i)
+    if(!e) continue
+    const y=Number(ret[i+1]>0)
+    count++; positives+=y
+    hits+=Number((e.p>0.5)===Boolean(y)); brier+=(e.p-y)**2
+  }
+  const closed=bars[last][0]+3600
+  const stale=now-closed>4500
+  return {closed,stale,price:bars[last][1],history:bars.slice(-64),n,
+    change:(bars[last][1]/bars[last-24][1]-1)*100,
+    stats:count?{hits,count,brier:brier/count,positives}:null,
+    estimate:stale?null:estimate(last)}
+}

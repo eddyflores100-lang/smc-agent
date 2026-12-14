@@ -131,6 +131,8 @@ async function cycle(rt: BotRuntime) {
         continue;
       }
       st.dataSources[symId] = data.source;
+      // Never open or settle a paper position using generated fallback candles.
+      if (data.source !== 'yahoo') continue;
       const an = analyzeMarket(data.candles, symId);
       const last = data.candles[data.candles.length - 1];
 
