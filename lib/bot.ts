@@ -284,7 +284,11 @@ export function getBot(): BotRuntime {
     globalThis.__smcBot = rt;
     if (st.running) ensureTimer(rt);
   }
-  return globalThis.__smcBot;
+  const rt = globalThis.__smcBot!;
+  // normalización de campos añadidos en versiones posteriores
+  rt.state.guardActive = rt.state.guardActive ?? false;
+  rt.state.guardReason = rt.state.guardReason ?? null;
+  return rt;
 }
 
 export function botStart(): BotState {
