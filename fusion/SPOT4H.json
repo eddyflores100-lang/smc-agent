@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "name": "SPOT4H",
+  "sha": "9e78d0ed10508145f8269ae58eee2c82c77d3df4",
+  "made": 1797279297,
+  "first": "2024-01-02",
+  "last": "2026-09-30",
+  "sources": {
+    "USD": 4206,
+    "WTI": 4206,
+    "SP": 4206,
+    "VIX": 4206,
+    "TNX": 4206,
+    "IRX": 4202,
+    "DFII10": 4206,
+    "T10Y2Y": 4206,
+    "DGS10": 4206,
+    "COTXAUUSD": 4206,
+    "GPR": 4206
+  },
+  "training": 14459,
+  "horizon": "4h",
+  "rows": 2837,
+  "missing": 3,
+  "flat": 0,
+  "all": {
+    "n": 2837,
+    "hits": 1458,
+    "up": 1501,
+    "rate": 0.5139232,
+    "brier": 0.2501771,
+    "majority": 1501,
+    "oldPrice": null,
+    "oldProb": null
+  },
+  "price": {
+    "mae": 12.8870336,
+    "same": 12.8821789,
+    "old": null
+  },
+  "interval": [
+    0.493479,
+    0.5333098
+  ],
+  "liftVsUp": [
+    -0.034896,
+    0.0024674
+  ],
+  "selected": {
+    "n": 902,
+    "hits": 473,
+    "up": 477,
+    "rate": 0.5243902,
+    "brier": 0.250119,
+    "majority": 477,
+    "oldPrice": null,
+    "oldProb": null
+  },
+  "threshold": 0.0258692,
+  "over70": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "rate": null
+  },
+  "drifts": 0,
+  "annual": {
+    "2024": {
+      "all": {
+        "n": 1036,
+        "hits": 516,
+        "up": 553,
+        "rate": 0.4980695,
+        "brier": 0.2509376,
+        "majority": 553,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "selected": {
+        "n": 90,
+        "hits": 39,
+        "up": 43,
+        "rate": 0.4333333,
+        "brier": 0.2555492,
+        "majority": 43,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "price": {
+        "mae": 6.6583293,
+        "same": 6.6524735,
+        "old": null
+      }
+    },
+    "2025": {
+      "all": {
+        "n": 1032,
+        "hits": 561,
+        "up": 573,
+        "rate": 0.5436047,
+        "brier": 0.2482501,
+        "majority": 573,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "selected": {
+        "n": 510,
+        "hits": 286,
+        "up": 286,
+        "rate": 0.5607843,
+        "brier": 0.2473942,
+        "majority": 286,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "price": {
+        "mae": 11.8298802,
+        "same": 11.8572437,
+        "old": null
+      }
+    },
+    "2026": {
+      "all": {
+        "n": 769,
+        "hits": 381,
+        "up": 375,
+        "rate": 0.4954486,
+        "brier": 0.2517387,
+        "majority": 375,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "selected": {
+        "n": 302,
+        "hits": 148,
+        "up": 148,
+        "rate": 0.4900662,
+        "brier": 0.2531021,
+        "majority": 148,
+        "oldPrice": null,
+        "oldProb": null
+      },
+      "price": {
+        "mae": 22.6970725,
+        "same": 22.6503296,
+        "old": null
+      }
+    }
+  },
+  "experts": {
+    "CatBoost": {
+      "hits": 1443,
+      "brier": 0.2498097,
+      "weight": 0.1988715
+    },
+    "MiniRocket": {
+      "hits": 1449,
+      "brier": 0.2516217,
+      "weight": 0.1037288
+    },
+    "ExtraTrees": {
+      "hits": 1476,
+      "brier": 0.2498116,
+      "weight": 0.2041179
+    },
+    "Logit": {
+      "hits": 1446,
+      "brier": 0.2507299,
+      "weight": 0.1450893
+    },
+    "KNN": {
+      "hits": 1446,
+      "brier": 0.2519784,
+      "weight": 0.1281572
+    },
+    "Prior": {
+      "hits": 1501,
+      "brier": 0.2495308,
+      "weight": 0.2200353
+    },
+    "pool": {
+      "hits": 1462,
+      "brier": 0.2498439,
+      "weight": null
+    },
+    "stack": {
+      "hits": 1457,
+      "brier": 0.2509802,
+      "weight": null
+    }
+  },
+  "simulation": {
+    "n": 902,
+    "win": 444,
+    "sumBP": -2683.6612066,
+    "averageBP": -2.9752342
+  },
+  "traceHash": "c9a65451a6030db90b4d2b48fcc4338efaef0d65ede3b42db57b2ea28ca8dd9a"
+}

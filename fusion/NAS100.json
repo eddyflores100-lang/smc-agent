@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "name": "NAS100",
+  "sha": "9e78d0ed10508145f8269ae58eee2c82c77d3df4",
+  "made": 1797279274,
+  "first": "2024-01-02",
+  "last": "2026-09-30",
+  "sources": {
+    "USD": 6623,
+    "WTI": 6624,
+    "SP": 6623,
+    "VIX": 6623,
+    "TNX": 6623,
+    "IRX": 6619,
+    "DFII10": 6043,
+    "T10Y2Y": 6624,
+    "DGS10": 6624,
+    "COTNAS100": 6624,
+    "GPR": 6624
+  },
+  "training": 5882,
+  "horizon": "1d",
+  "rows": 691,
+  "missing": 0,
+  "flat": 0,
+  "all": {
+    "n": 691,
+    "hits": 391,
+    "up": 391,
+    "rate": 0.5658466,
+    "brier": 0.2463966,
+    "majority": 391,
+    "oldPrice": 383,
+    "oldProb": 391
+  },
+  "price": {
+    "mae": 210.0098776,
+    "same": 211.2272239,
+    "old": 210.5496319
+  },
+  "interval": [
+    0.5311143,
+    0.5991317
+  ],
+  "liftVsUp": [
+    0.0,
+    0.0
+  ],
+  "selected": {
+    "n": 6,
+    "hits": 2,
+    "up": 2,
+    "rate": 0.3333333,
+    "brier": 0.2866034,
+    "majority": 2,
+    "oldPrice": 2,
+    "oldProb": 2
+  },
+  "threshold": 0.0822607,
+  "over70": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "rate": null
+  },
+  "drifts": 0,
+  "annual": {
+    "2024": {
+      "all": {
+        "n": 252,
+        "hits": 145,
+        "up": 145,
+        "rate": 0.5753968,
+        "brier": 0.2449777,
+        "majority": 145,
+        "oldPrice": 141,
+        "oldProb": 145
+      },
+      "selected": {
+        "n": 2,
+        "hits": 1,
+        "up": 1,
+        "rate": 0.5,
+        "brier": 0.2585304,
+        "majority": 1,
+        "oldPrice": 1,
+        "oldProb": 1
+      },
+      "price": {
+        "mae": 164.8465357,
+        "same": 166.1247675,
+        "old": 165.4101128
+      }
+    },
+    "2025": {
+      "all": {
+        "n": 252,
+        "hits": 143,
+        "up": 143,
+        "rate": 0.5674603,
+        "brier": 0.2460516,
+        "majority": 143,
+        "oldPrice": 140,
+        "oldProb": 143
+      },
+      "selected": {
+        "n": 4,
+        "hits": 1,
+        "up": 1,
+        "rate": 0.25,
+        "brier": 0.3006399,
+        "majority": 1,
+        "oldPrice": 1,
+        "oldProb": 1
+      },
+      "price": {
+        "mae": 207.0662735,
+        "same": 208.9747179,
+        "old": 208.2845099
+      }
+    },
+    "2026": {
+      "all": {
+        "n": 187,
+        "hits": 103,
+        "up": 103,
+        "rate": 0.5508021,
+        "brier": 0.2487735,
+        "majority": 103,
+        "oldPrice": 102,
+        "oldProb": 103
+      },
+      "selected": {
+        "n": 0,
+        "hits": 0,
+        "up": 0,
+        "rate": null
+      },
+      "price": {
+        "mae": 274.8384893,
+        "same": 275.0424674,
+        "old": 274.4318222
+      }
+    }
+  },
+  "experts": {
+    "CatBoost": {
+      "hits": 391,
+      "brier": 0.2462313,
+      "weight": 0.1782311
+    },
+    "MiniRocket": {
+      "hits": 387,
+      "brier": 0.2474203,
+      "weight": 0.1830319
+    },
+    "ExtraTrees": {
+      "hits": 389,
+      "brier": 0.2470132,
+      "weight": 0.165827
+    },
+    "Logit": {
+      "hits": 385,
+      "brier": 0.2467814,
+      "weight": 0.143023
+    },
+    "KNN": {
+      "hits": 367,
+      "brier": 0.2484087,
+      "weight": 0.0818249
+    },
+    "Prior": {
+      "hits": 391,
+      "brier": 0.2458088,
+      "weight": 0.248062
+    },
+    "pool": {
+      "hits": 391,
+      "brier": 0.2462485,
+      "weight": null
+    },
+    "stack": {
+      "hits": 391,
+      "brier": 0.2467027,
+      "weight": null
+    }
+  },
+  "example": {
+    "origin": "2024-01-26",
+    "day": "2024-01-29",
+    "p": 0.5517878,
+    "forecast": 17540.0760245,
+    "actual": 17706.0,
+    "previous": 17537.5271042,
+    "selected": false
+  },
+  "extension": {
+    "all": {
+      "n": 51,
+      "hits": 24,
+      "up": 24,
+      "rate": 0.4705882,
+      "brier": 0.2543991,
+      "majority": 24,
+      "oldPrice": 30,
+      "oldProb": 24
+    },
+    "selected": {
+      "n": 0,
+      "hits": 0,
+      "up": 0,
+      "rate": null
+    },
+    "last": "2026-12-11"
+  },
+  "traceHash": "bd8892faabb35c723851953b159d4282f11c96662d6c5399d209ad5333eb8e49"
+}

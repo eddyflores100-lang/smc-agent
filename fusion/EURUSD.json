@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "name": "EURUSD",
+  "sha": "9e78d0ed10508145f8269ae58eee2c82c77d3df4",
+  "made": 1797279205,
+  "first": "2024-01-01",
+  "last": "2026-09-30",
+  "sources": {
+    "USD": 5976,
+    "WTI": 5976,
+    "SP": 5976,
+    "VIX": 5976,
+    "TNX": 5976,
+    "IRX": 5972,
+    "DFII10": 5976,
+    "T10Y2Y": 5976,
+    "DGS10": 5976,
+    "COTEURUSD": 5976,
+    "GPR": 5976
+  },
+  "training": 5211,
+  "horizon": "1d",
+  "rows": 713,
+  "missing": 0,
+  "flat": 2,
+  "all": {
+    "n": 711,
+    "hits": 379,
+    "up": 330,
+    "rate": 0.533052,
+    "brier": 0.2494043,
+    "majority": 381,
+    "oldPrice": 335,
+    "oldProb": 358
+  },
+  "price": {
+    "mae": 0.003418,
+    "same": 0.0034247,
+    "old": 0.0034324
+  },
+  "interval": [
+    0.4936709,
+    0.5738397
+  ],
+  "liftVsUp": [
+    0.006294,
+    0.1322082
+  ],
+  "selected": {
+    "n": 187,
+    "hits": 102,
+    "up": 83,
+    "rate": 0.5454545,
+    "brier": 0.2489043,
+    "majority": 104,
+    "oldPrice": 90,
+    "oldProb": 100
+  },
+  "threshold": 0.0272436,
+  "over70": {
+    "n": 0,
+    "hits": 0,
+    "up": 0,
+    "rate": null
+  },
+  "drifts": 0,
+  "annual": {
+    "2024": {
+      "all": {
+        "n": 260,
+        "hits": 133,
+        "up": 119,
+        "rate": 0.5115385,
+        "brier": 0.2515629,
+        "majority": 141,
+        "oldPrice": 121,
+        "oldProb": 127
+      },
+      "selected": {
+        "n": 57,
+        "hits": 28,
+        "up": 27,
+        "rate": 0.4912281,
+        "brier": 0.2539833,
+        "majority": 30,
+        "oldPrice": 27,
+        "oldProb": 26
+      },
+      "price": {
+        "mae": 0.0029566,
+        "same": 0.0029512,
+        "old": 0.0029643
+      }
+    },
+    "2025": {
+      "all": {
+        "n": 257,
+        "hits": 135,
+        "up": 126,
+        "rate": 0.5252918,
+        "brier": 0.2488687,
+        "majority": 131,
+        "oldPrice": 129,
+        "oldProb": 129
+      },
+      "selected": {
+        "n": 62,
+        "hits": 34,
+        "up": 28,
+        "rate": 0.5483871,
+        "brier": 0.2483376,
+        "majority": 34,
+        "oldPrice": 32,
+        "oldProb": 35
+      },
+      "price": {
+        "mae": 0.0040755,
+        "same": 0.0040847,
+        "old": 0.0040881
+      }
+    },
+    "2026": {
+      "all": {
+        "n": 194,
+        "hits": 111,
+        "up": 85,
+        "rate": 0.5721649,
+        "brier": 0.2472209,
+        "majority": 109,
+        "oldPrice": 85,
+        "oldProb": 102
+      },
+      "selected": {
+        "n": 68,
+        "hits": 40,
+        "up": 28,
+        "rate": 0.5882353,
+        "brier": 0.2451636,
+        "majority": 40,
+        "oldPrice": 31,
+        "oldProb": 39
+      },
+      "price": {
+        "mae": 0.0031701,
+        "same": 0.0031896,
+        "old": 0.0031959
+      }
+    }
+  },
+  "experts": {
+    "CatBoost": {
+      "hits": 357,
+      "brier": 0.2497694,
+      "weight": 0.1472032
+    },
+    "MiniRocket": {
+      "hits": 367,
+      "brier": 0.2516174,
+      "weight": 0.0897605
+    },
+    "ExtraTrees": {
+      "hits": 371,
+      "brier": 0.2498817,
+      "weight": 0.1874456
+    },
+    "Logit": {
+      "hits": 379,
+      "brier": 0.2489499,
+      "weight": 0.2041833
+    },
+    "KNN": {
+      "hits": 369,
+      "brier": 0.2500301,
+      "weight": 0.1816497
+    },
+    "Prior": {
+      "hits": 381,
+      "brier": 0.2496053,
+      "weight": 0.1897578
+    },
+    "pool": {
+      "hits": 380,
+      "brier": 0.2494196,
+      "weight": null
+    },
+    "stack": {
+      "hits": 372,
+      "brier": 0.2496295,
+      "weight": null
+    }
+  },
+  "example": {
+    "origin": "2024-01-26",
+    "day": "2024-01-29",
+    "p": 0.50782,
+    "forecast": 1.0847536,
+    "actual": 1.0843518,
+    "previous": 1.0847577,
+    "selected": false
+  },
+  "extension": {
+    "all": {
+      "n": 52,
+      "hits": 29,
+      "up": 21,
+      "rate": 0.5576923,
+      "brier": 0.2465687,
+      "majority": 31,
+      "oldPrice": 31,
+      "oldProb": 31
+    },
+    "selected": {
+      "n": 9,
+      "hits": 7,
+      "up": 2,
+      "rate": 0.7777778,
+      "brier": 0.2315466,
+      "majority": 7,
+      "oldPrice": 7,
+      "oldProb": 7
+    },
+    "last": "2026-12-11"
+  },
+  "traceHash": "334655552e1bb7e19ce705cab1aaa278c79c167a07e8bba362f68f2f4ebfba46"
+}
