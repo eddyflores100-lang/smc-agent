@@ -1,17 +1,29 @@
+import {widget} from './tv.mjs'
+import {comparison,recordAll} from './compare.mjs'
 import {assets,report} from './feeds.mjs'
 import {Guard,broker} from './broker.mjs'
 import files from './bundle.mjs'
 const origin='https://smc.utalabs.tech'
 const security={'Cache-Control':'private, no-store, no-transform','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
   'Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin',
-  'Content-Security-Policy':"default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'"}
+  'Content-Security-Policy':"default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://smc-insights.eddyflores100.workers.dev; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'"}
 const json=(object,status=200)=>Response.json(object,{status,headers:security})
 export default {
+  async scheduled(event,env){await recordAll(env)},
   async fetch(req,env){
     const u=new URL(req.url),path=u.pathname
+    if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'))
     if(u.origin!==origin)return new Response('Not found',{status:404})
-    if(path==='/' && req.method==='GET' && !req.headers.has('rsc')){
-      const r=await env.SMC.fetch(req)
+    if(path==='/mesa/compare'&&req.method==='GET'){
+      const s=new URL(req.url).searchParams.get('s')
+      if(!assets.includes(s))return json({error:'Activo no válido'},400)
+      try{return json(await comparison(env,s))}catch{return json({error:'Serie sin verificar'},503)}
+    }
+    if(['GET','HEAD'].includes(req.method)&&(path==='/'||path==='/mesa/inicio')){
+      return new Response(files['home.html'],{headers:{...security,'Content-Type':'text/html; charset=utf-8'}})
+    }
+    if(req.method==='GET'&&path==='/mesa/terminal'){
+      const r=await env.SMC.fetch(origin+'/')
       if(!r.ok||!r.headers.get('Content-Type')?.includes('text/html'))return r
       const out=new HTMLRewriter().on('body',{element(el){
         el.append('<script type="module" src="/mesa/launch.js"></script>',{html:true})

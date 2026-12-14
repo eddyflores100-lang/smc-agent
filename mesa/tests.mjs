@@ -63,3 +63,40 @@ assert.equal(orders[1].order.stopLossOnFill.price,'1.08800')
 assert.equal(orders[1].order.takeProfitOnFill.price,'1.09400')
 assert(orders[1].url.startsWith('https://api-fxpractice.oanda.com/'))
 console.log('OK: forecast, data gaps, live guards, risk protection and practice. Broker mocked.')
+
+import {score,learn,supertrend,recordAll} from './compare.mjs'
+import {assets} from './feeds.mjs'
+const series=bars.map(b=>({...b,open:b.close,low:b.close-.001,high:b.close+.001}))
+const bands=supertrend(series)
+assert.equal(bands[8],null)
+assert.equal(bands.at(-1).dir,1)
+assert.deepEqual(supertrend(series.slice(0,150)),bands.slice(0,150))
+const obs={live:true,closed:now,price:100,estimate:{p:.7},trend:{dir:-1},bars:[]}
+const first=learn([],obs,now+360,{start:now,probability:.6})
+assert.equal(first.length,1)
+assert.deepEqual(learn(first,obs,now+361),first)
+assert.equal(learn([],obs,now+1800).length,0)
+assert.equal(score(first).count,0)
+const next={...obs,live:false,bars:[{time:now,close:101}]}
+assert.equal(score(learn(first,next,now+3599)).count,0)
+const result=score(learn(first,next,now+3600))
+assert.equal(result.count,1)
+assert.equal(result.extHits,1)
+assert.equal(result.smc,1)
+assert.equal(result.ref,0)
+assert.equal(result.leader,null)
+assert.equal(score(Array.from({length:30},()=>({result:1,trend:1,smc:.25}))).leader,'Supertrend')
+const db=new Map()
+const mockEnv={
+  SMC:{fetch:async url=>Response.json({symbol:new URL(url).searchParams.get('symbol'),source:'yahoo',candles:series})},
+  HISTORY:{prepare:()=>({bind:(k,val)=>({first:async()=>db.get(k),run:async()=>db.set(k,{payload:val})})})},
+  AI:{run:async()=>{throw Error('Quota')}}
+}
+const originalFetch=globalThis.fetch
+try{
+  globalThis.fetch=async()=>{throw Error('Offline')}
+  await recordAll(mockEnv)
+  assert.equal(db.size,assets.length)
+  assert.equal(JSON.parse(db.get('BTCUSD').payload).note,null)
+}finally{globalThis.fetch=originalFetch}
+console.log('OK: trend, timestamps, no duplicate forecasts, delayed scoring, D1 and AI fallback')

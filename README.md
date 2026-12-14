@@ -4,6 +4,15 @@
 
 La [mesa](./mesa) se ejecuta en el Worker `smc-insights`. El Worker existente `smc-agent` proporciona los gráficos y la serie pública de precios. La versión de Next.js en la raíz de este repositorio es anterior a la que se encuentra en producción. No reemplazar el Worker principal con ese código. Los dos servicios mantienen separados la simulación del tablero y el acceso al bróker.
 
+## Gráfico y comparativa
+
+La portada usa un gráfico interactivo de velas o línea, desplazamiento, zoom, vista ampliada y menú inferior en móvil. En una hora se superponen la mediana estimada por SMC y Supertrend (ATR de Wilder de 10 períodos, multiplicador 3). La línea violeta se calcula aquí a partir de precios de Yahoo. No es una predicción de TradingView. El valor de la banda es un umbral de tendencia y no un objetivo de precio. El [terminal clásico](https://smc.utalabs.tech/mesa/terminal) conserva el escáner, consejeros y simulador. Para enlazar directamente a otro activo usar [la vista del instrumento](https://smc.utalabs.tech/mesa/inicio?s=EURUSD).
+
+- El widget oficial de [TradingView](https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/) se abre bajo demanda en un origen independiente, sin acceso al formulario de cuenta. El Worker no extrae sus valoraciones.
+- En Bitcoin, la probabilidad implícita de Polymarket se contrasta con la frecuencia de subida de SMC. El contrato usa su propia fuente y se negocia durante la hora. La comparación no equivale a un resultado oficial de liquidación.
+- En el minuto 6 de cada hora UTC el Worker guarda observaciones en D1, comprueba los cierres previos y conserva hasta 360 registros por instrumento. Se omiten empates y cierres ausentes. Para destacar una referencia exige 30 discrepancias resueltas y una diferencia de 10 puntos porcentuales. El historial en vivo se muestra separado del análisis retrospectivo.
+- Workers AI solo redacta comentarios a partir de datos públicos. Si falta cuota, el panel explica el contraste a partir de cifras observadas. Nunca se reentrenan pesos ni se modifican permisos o reglas de ejecución con estos resultados.
+
 ## Qué mide el informe
 
 Para EURUSD, GBPUSD, BTCUSD, XAUUSD y NAS100 se omiten las velas abiertas y las series de demostración. El oro y el Nasdaq usan futuros GC y NQ en el gráfico. El oro al contado se muestra por separado. El informe se puede imprimir, guardar como PDF o descargar en JSON sin datos de cuenta.
@@ -20,6 +29,9 @@ Las referencias externas aportan contexto a la lectura, sin votos artificiales e
 | [Coinbase](https://api.exchange.coinbase.com/products/BTC-USD/ticker) | Precio de BTC en USD |
 | [Kraken](https://api.kraken.com/0/public/Ticker?pair=XBTUSD) | Contraste de BTC en USD |
 | [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Sentimiento cripto diario |
+| [Banco de Canadá](https://www.bankofcanada.ca/valet/) | Cruces diarios del euro y libra vía CAD |
+| [Reserva Federal de Nueva York](https://www.newyorkfed.org/markets/reference-rates/sofr) | SOFR y variación en puntos básicos |
+| [Polymarket](https://polymarket.com/) | Expectativas de BTC de la hora en curso |
 
 ## Cuenta externa
 
@@ -38,10 +50,11 @@ Desde `mesa/`, con Node 22+ y acceso a la cuenta correcta de Cloudflare:
 ```sh
 node tests.mjs
 node build.mjs
+npx wrangler d1 execute smc-insights-eval --remote --file=schema.sql
 npx wrangler deploy
 ```
 
-Las pruebas usan un bróker simulado sin llamadas a cuentas. El despliegue requiere el servicio `smc-agent` ya existente y su dominio personalizado. La ruta raíz inserta el enlace a la mesa y las rutas `/mesa*` sirven el nuevo panel. Los archivos cliente se empaquetan durante la compilación. No incluir credenciales en el repositorio.
+Las pruebas usan un bróker simulado sin llamadas a cuentas. El despliegue requiere el servicio `smc-agent` ya existente y su dominio personalizado. La ruta raíz sirve la portada y las rutas `/mesa*` sirven el nuevo panel. Los archivos cliente se empaquetan durante la compilación. No incluir credenciales en el repositorio.
 
 ---
 

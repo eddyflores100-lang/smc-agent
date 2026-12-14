@@ -6,7 +6,7 @@ const date=(x,day=false)=>new Date(x).toLocaleString('es-EC',{timeZone:day?'UTC'
 const signed=x=>(x>0?'+':'')+fmt(x)
 const stats=items=>'<div class="stats">'+items.map(([name,value])=>'<div><small>'+name+'</small><b>'+value+'</b></div>').join('')+'</div>'
 const requested=new URLSearchParams(location.search).get('s')
-let symbol=Object.hasOwn(assets,requested)?requested:'EURUSD',data,seq=0
+let symbol=Object.hasOwn(assets,requested)?requested:'BTCUSD',data,seq=0
 function chart(history){
   const values=history.map(h=>h[1]),min=Math.min(...values),max=Math.max(...values)
   const points=values.map((v,i)=>[i*600/(values.length-1),174-160*(v-min)/(max-min||1)])
@@ -30,11 +30,13 @@ function view(d){
   if(s)result+=stats([['Aciertos',s.hits+' / '+s.count],['Dirección',fmt(100*s.hits/s.count,1)+' %'],['Brier',fmt(s.brier,3)]])
   let summary=!e?'Se suspende la estimación de la próxima hora.':strong?'Hay una inclinación histórica '+(e.p>.5?'alcista':'bajista')+' en esta muestra.':'La evidencia es insuficiente para activar una señal.'
   if(s)summary+=' '+(s.brier<.25?'El error probabilístico fue menor que':'El error probabilístico fue igual o mayor que')+' el de asignar siempre 50 % a una subida (Brier 0,250).'
-  const {fx,treasury:t,bitcoin:b,kraken:k,mood:r,gold:g}=d
+  const {fx,treasury:t,bitcoin:b,kraken:k,mood:r,gold:g,sofr,canada,odds}=d
   if(d.symbol==='BTCUSD'&&k&&b)summary+=' La diferencia entre Kraken y Coinbase es de '+fmt(Math.abs(k.value/b.value-1)*100,3)+' %.'
   if(d.symbol==='XAUUSD'&&g)summary+=' El oro al contado cotiza a '+fmt(g.value)+' USD. El gráfico usa futuros, que pueden tener otra fecha de entrega y otro precio.'
   if(d.symbol==='NAS100')summary+=' Los futuros de Nasdaq y el índice al contado pueden diferir.'
   if(dp===5&&fx&&m)summary+=' El último cierre se sitúa un '+signed((m.price/(d.symbol==='EURUSD'?fx.eur:fx.gbp)-1)*100)+' % frente a la referencia diaria del BCE.'
+  if(sofr)summary+=' La tasa SOFR varió '+(sofr.change>0?'+':'')+sofr.change+' puntos básicos frente al día previo.'
+  if(d.symbol==='BTCUSD'&&odds&&e&&odds.start===m.closed)summary+=' La probabilidad implícita de subida en Polymarket difiere en '+fmt(Math.abs(odds.probability-e.p)*100,1)+' puntos de la frecuencia de SMC. La hora está en curso y las reglas de precio difieren.'
   if(t)summary+=' El rendimiento a 10 años está '+Math.abs(t.spread)+' puntos básicos '+(t.spread>=0?'por encima':'por debajo')+' del de 2 años.'
   const feed=(name,url,o,value,note,daily=false)=>{
     const old=o&&Date.now()-Date.parse(o.date)>(daily?5*86400000:900000)
@@ -50,9 +52,13 @@ function view(d){
     feed('Coinbase','https://api.exchange.coinbase.com/products/BTC-USD/ticker',b,b&&fmt(b.value)+' USD','BTC/USD · última transacción')+
     feed('Kraken','https://api.kraken.com/0/public/Ticker?pair=XBTUSD',k,k&&fmt(k.value)+' USD','BTC/USD · hora de consulta')+
     feed('Alternative.me','https://alternative.me/crypto/fear-and-greed-index/',r,r&&r.value+' / 100','Sentimiento cripto · de miedo a codicia',true)+
-    '</div><details><summary>Cómo se evalúa el informe</summary><p>Se comparan los retornos de 1, 3 y 5 horas ajustados por volatilidad y el logaritmo de la volatilidad de 5 horas. Cada prueba usa los 36 vecinos más cercanos disponibles hasta entonces. Se evalúan hasta 96 intervalos previos sin saltos en las ventanas. P10 y P90 son percentiles empíricos, sin garantía de cobertura.</p><p>Una subida exige un cierre superior al anterior. El Brier es el promedio del error cuadrático de la probabilidad. Menor es mejor. Una señal exige 50 pruebas, más de 50 % de aciertos, Brier inferior a 0,25 y 65 % en una dirección. Este análisis no estima rentabilidad ni descuenta costos. Las seis fuentes complementarias dan contexto y no intervienen en las órdenes. La práctica utiliza exclusivamente cotizaciones y velas del bróker.</p></details></article>'
+    feed('Banco de Canadá','https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/',canada,canada&&'EUR '+fmt(canada.eur,5)+' · GBP '+fmt(canada.gbp,5),'USD por unidad · cruces vía CAD',true)+
+    feed('Reserva Federal de Nueva York','https://www.newyorkfed.org/markets/reference-rates/sofr',sofr,sofr&&fmt(sofr.value)+' %','SOFR · financiación garantizada',true)+
+    feed('Polymarket · BTC',odds?'https://polymarket.com/event/'+odds.slug:'https://polymarket.com/',odds,odds&&fmt(odds.probability*100,1)+' % de subida','Precio implícito · hora en curso')+
+    '</div><details><summary>Cómo se evalúa el informe</summary><p>Se comparan los retornos de 1, 3 y 5 horas ajustados por volatilidad y el logaritmo de la volatilidad de 5 horas. Cada prueba usa los 36 vecinos más cercanos disponibles hasta entonces. Se evalúan hasta 96 intervalos previos sin saltos en las ventanas. P10 y P90 son percentiles empíricos, sin garantía de cobertura.</p><p>Una subida exige un cierre superior al anterior. El Brier es el promedio del error cuadrático de la probabilidad. Menor es mejor. Una señal exige 50 pruebas, más de 50 % de aciertos, Brier inferior a 0,25 y 65 % en una dirección. Este análisis no estima rentabilidad ni descuenta costos. Las nueve fuentes complementarias dan contexto y no intervienen en las órdenes. La práctica utiliza exclusivamente cotizaciones y velas del bróker.</p></details></article>'
 }
 async function refresh(){
+  document.querySelector('.back').href='/mesa/inicio?s='+symbol
   const id=++seq
   data=null
   $('symbols').replaceChildren(...Object.keys(assets).map(s=>{
@@ -71,7 +77,7 @@ async function refresh(){
     if(!response.ok||d.symbol!==symbol)throw Error()
     $('content').innerHTML=view(d)
     data=d
-    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood].filter(Boolean).length+' de 6 fuentes complementarias'
+    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood,d.canada,d.sofr,d.odds].filter(Boolean).length+' de 9 fuentes complementarias'
     $('pdf').disabled=$('json').disabled=false
   }catch{if(seq===id)$('notice').textContent='No se pudo generar el informe. Vuelve a actualizar.'}
   finally{if(seq===id)$('reload').disabled=false}

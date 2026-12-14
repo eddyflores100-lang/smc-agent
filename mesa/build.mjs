@@ -1,6 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises'
 const files={}
-for(const file of ['index.html','style.css','client.js','account.js','launch.js']){
+for(const file of ["index.html","style.css","client.js","account.js","launch.js","home.html","home.css","home.js","chart.js"]){
   files[file]=await readFile(new URL(file,import.meta.url),'utf8')
 }
+files['home.html']=files['home.html'].replace('{{DIALOG}}',files['index.html'].match(/<dialog[\s\S]*?<\/dialog>/)[0])
 await writeFile(new URL('bundle.mjs',import.meta.url),'export default '+JSON.stringify(files))

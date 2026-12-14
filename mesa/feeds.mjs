@@ -11,10 +11,30 @@ const urls={
 const number=x=>{const v=Number(x);if(x==null || x==='' || !Number.isFinite(v))throw Error();return v}
 const price=x=>{const v=number(x);if(v<=0)throw Error();return v}
 const date=s=>new Date(s).toISOString()
-async function external(url,ttl=60,xml=false){
+export async function external(url,ttl=60,xml=false){
   const r=await fetch(url,{cf:{cacheEverything:true,cacheTtl:ttl},signal:AbortSignal.timeout(5500),redirect:'manual'})
   if(!r.ok)throw Error()
   return xml?r.text():r.json()
+}
+async function canada(){
+  const data=await external('https://www.bankofcanada.ca/valet/observations/FXUSDCAD,FXEURCAD,FXGBPCAD/json?recent=1',3600)
+  const row=data.observations.at(-1)
+  return {date:date(row.d),eur:price(row.FXEURCAD.v)/price(row.FXUSDCAD.v),gbp:price(row.FXGBPCAD.v)/price(row.FXUSDCAD.v)}
+}
+async function sofr(){
+  const {refRates:[a,b]}=await external('https://markets.newyorkfed.org/api/rates/secured/sofr/last/2.json',3600)
+  return {date:date(a.effectiveDate),value:number(a.percentRate),change:Math.round((number(a.percentRate)-number(b.percentRate))*100)}
+}
+export async function marketOdds(now=Date.now()){
+  const start=Math.floor(now/3600000)*3600,slug='btc-updown-1h-'+start
+  const d=await external('https://gamma-api.polymarket.com/markets/slug/'+slug,60)
+  const labels=JSON.parse(d.outcomes),values=JSON.parse(d.outcomePrices).map(number)
+  const probability=values[labels.indexOf('Up')]
+  const age=now-Date.parse(d.updatedAt)
+  if(d.slug!==slug||!d.active||d.closed||Date.parse(d.endDate)!==(start+3600)*1000||
+    !(age>=-60000&&age<=1200000)||!(probability>=0&&probability<=1)||!labels.includes('Down')||
+    values.length!==2||Math.abs(values[0]+values[1]-1)>.01)throw Error()
+  return {date:date(d.updatedAt),slug,probability,start,twap:/chainlink/i.test(d.description)&&/TWAP/.test(d.description)}
 }
 async function treasury(){
   const now=new Date()
@@ -54,7 +74,7 @@ async function mood(){
 }
 export const assets=['EURUSD','GBPUSD','BTCUSD','XAUUSD','NAS100']
 export async function report(symbol,env){
-  const feeds={treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
+  const feeds={canada,sofr,odds:marketOdds,treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
     const r=await env.SMC.fetch('https://smc.utalabs.tech/api/analyze?symbol='+symbol+'&tf=1h',{signal:AbortSignal.timeout(9500)})
     if(!r.ok)throw Error()
     const data=await r.json()

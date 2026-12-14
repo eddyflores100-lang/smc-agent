@@ -1,0 +1,34 @@
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e17"><title>SMC Agent · Mercados</title>
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mesa/style.css"><link rel="stylesheet" href="/mesa/home.css"><script type="module" src="/mesa/home.js"></script></head>
+<body>
+<header><div class="shell bar">
+<a class="wordmark" href="/" aria-label="SMC Agent, inicio"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#59e6c2"/><path d="M9 23v-8m6 13V9m6 15V12m6 6V7" stroke="#06221d" stroke-width="3.5" stroke-linecap="round"/></svg>SMC<span>Agent</span></a>
+<nav class="desk"><a href="#grafico">Mercados</a><a href="#comparar">Comparativa</a><a id="reportTop" href="/mesa">Informes</a><a href="/mesa/terminal">Terminal clásico</a></nav>
+<button class="primary" id="connect">Conectar cuenta</button></div></header>
+<main class="shell layout">
+<aside id="activos" class="box"><div class="heading"><h2>Mercados</h2><button class="icon" id="refresh" aria-label="Actualizar cotizaciones" title="Actualizar"></button></div>
+<div id="list"></div><div class="rail"><h3>Herramientas</h3><a href="/mesa/terminal">Escáner y consejeros <span>↗</span></a><a href="/mesa/terminal">Bot de simulación <span>↗</span></a><a id="reportSide" href="/mesa">Informe en PDF o JSON <span>↗</span></a></div>
+</aside>
+<section id="grafico" class="box">
+<div class="hero"><div><div class="pair"><span id="badge"></span><h1 id="name">Bitcoin</h1><span id="ticker"></span></div>
+<div class="quote"><b id="price">—</b><span id="delta"></span></div></div><button class="icon" id="expand" aria-label="Ampliar gráfico" title="Ampliar o reducir el gráfico"></button></div>
+<div class="tools"><div id="times"></div><div class="modes"><button class="icon" id="candles" aria-label="Velas" title="Velas"></button><button class="icon" id="area" aria-label="Línea" title="Línea"></button></div></div>
+<div class="plot" id="plot"><canvas tabindex="0" id="chart" aria-label="Gráfico de precios. Usa las flechas para explorar los cierres."></canvas><div id="tip" hidden></div><div id="blank" role="status">Cargando precios…</div></div>
+<div class="legend"><button id="trend" aria-pressed="true"><i></i>Supertrend</button><button id="projection" aria-pressed="true"><i></i>Mediana SMC</button>
+<div><button id="minus" title="Alejar" aria-label="Alejar">−</button><button id="plus" title="Acercar" aria-label="Acercar">+</button><button id="reset" title="Volver al presente" aria-label="Volver al presente">↺</button></div></div>
+<div id="time"></div>
+</section>
+<section id="comparar" class="box"><div class="heading"><h2>SMC vs. mercado</h2><span class="chip">1 hora</span></div>
+<div id="comparison">Cargando referencias…</div>
+<div id="explain"></div><details id="details"><summary>Historial de aciertos</summary><div id="history"></div></details>
+</section>
+<section id="more" class="box"><div class="heading"><h2>Competencia</h2><span class="chip">Análisis técnico</span></div>
+<p id="context"></p><button id="embed">Ver señal de TradingView</button>
+<div id="tv"></div><a id="outside" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Abrir en TradingView ↗</a></section>
+<section id="tools" class="box"><h2>Más análisis</h2><a id="report" href="/mesa">Informe, fuentes y exportación <span>↗</span></a><a href="/mesa/terminal">Terminal clásico · Bot, IA y escáner <span>↗</span></a></section>
+</main>
+<footer class="shell">Hora de Quito · Precios indicativos, sujetos a retrasos. Las estimaciones no garantizan resultados. El seguimiento de modelos es independiente de la ejecución.</footer>
+<nav id="mobile"><a href="#grafico">Gráfico</a><a href="#activos">Activos</a><a href="#comparar">Comparar</a><a id="reportMobile" href="/mesa">Informe</a><a href="/mesa/terminal">Terminal</a></nav>
+{{DIALOG}}</body></html>

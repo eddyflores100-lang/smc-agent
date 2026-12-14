@@ -1,5 +1,5 @@
 // Observations use timestamps at the START of an hourly candle.
-export function forecast(raw, now = Date.now()/1000) {
+export function forecast(raw, now = Date.now()/1000, onTrial) {
   const clean = new Map()
   for(const {time,close} of raw){
     if(Number.isInteger(time) && time>0 && time+3600<=now && Number.isFinite(close) && close>0)
@@ -42,6 +42,7 @@ export function forecast(raw, now = Date.now()/1000) {
     const e=estimate(i)
     if(!e) continue
     const y=Number(ret[i+1]>0)
+    if(onTrial)onTrial({at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
     count++; positives+=y
     hits+=Number((e.p>0.5)===Boolean(y)); brier+=(e.p-y)**2
   }

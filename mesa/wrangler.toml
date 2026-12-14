@@ -1,7 +1,7 @@
 name = "smc-insights"
 main = "worker.mjs"
 compatibility_date = "2025-09-01"
-workers_dev = false
+workers_dev = true
 preview_urls = false
 routes = [
   { pattern = "smc.utalabs.tech/", zone_name = "utalabs.tech" },
@@ -14,3 +14,14 @@ binding = "SMC"
 service = "smc-agent"
 [observability]
 enabled = false
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "HISTORY"
+database_name = "smc-insights-eval"
+database_id = "04efa949-de81-40d8-a464-4b5283cb5c9c"
+
+[triggers]
+crons = ["6 * * * *"]

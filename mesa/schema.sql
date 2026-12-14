@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS evaluations (symbol TEXT PRIMARY KEY, payload TEXT NOT NULL);
