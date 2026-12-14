@@ -8,3 +8,4 @@ catboost==1.2.8
 hmmlearn==0.3.3
 transformers==4.57.3
 safetensors>=0.5.3
+defusedxml==0.7.1

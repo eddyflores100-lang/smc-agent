@@ -1,0 +1,104 @@
+"""Market context: do not publish headline text, model weights from HF, or any credentials."""
+import datetime as dt, time, json, re, os, requests, traceback
+from pathlib import Path
+from email.utils import parsedate_to_datetime
+from defusedxml import ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote
+from collections import Counter
+
+now=int(time.time())
+terms={'BTCUSD':'Bitcoin','EURUSD':'Euro ECB','GBPUSD':'Pound Bank of England','XAUUSD':'Gold futures','NAS100':'Nasdaq 100'}
+patterns={'BTCUSD':r'\b(bitcoin|btc|crypto)\b','EURUSD':r'\b(ecb|euro|eurozone)\b','GBPUSD':r'\b(gbp|boe|bank of england|sterling|british pound)\b','XAUUSD':r'\b(gold|bullion)\b','NAS100':r'\b(nasdaq|tech stocks|nvidia|apple stock)\b'}
+politics=r'\b(war|strike|sanctions|ceasefire|tariffs?|conflict|election|invasion|embargo|blockade|missile|geopolitical)\b'
+def get(url,params=None):
+    r=requests.get(url,params=params,timeout=14,headers={'User-Agent':'AliceLabsSMC/1.0 research'})
+    r.raise_for_status()
+    return r
+def attempt(tag,fn,default=None):
+    try:return fn()
+    except Exception as e:
+        print(tag,type(e).__name__,str(e)[:160] if 'Finnhub' not in tag else '')
+        return default
+
+def rss(q):
+    root=ET.fromstring(get('https://news.google.com/rss/search',{'q':q+' when:1d','hl':'en-US','gl':'US','ceid':'US:en'}).content)
+    data=[]
+    for node in root.findall('.//item'):
+        t=parsedate_to_datetime(node.findtext('pubDate')).timestamp()
+        if 0<=now-t<86400:
+            data.append((node.findtext('title','').rsplit(' - ',1)[0][:280],int(t),'RSS'))
+    return data[:26]
+
+def gdelt():
+    a=get('https://api.gdeltproject.org/api/v2/doc/doc',{'query':'(bitcoin OR Nasdaq OR "gold prices" OR "Bank of England" OR ECB) sourcelang:english','format':'json','mode':'artlist','maxrecords':220,'timespan':'24h','sort':'datedesc'}).json()['articles']
+    out=[]
+    for x in a:
+        t=int(dt.datetime.strptime(x['seendate'],'%Y%m%dT%H%M%SZ').replace(tzinfo=dt.timezone.utc).timestamp())
+        if 0<=now-t<86400:out.append((x['title'][:280],t,'GDELT'))
+    return out
+def trends():
+    x=ET.fromstring(get('https://trends.google.com/trending/rss?geo=US').content)
+    return [e.findtext('title','') for e in x.findall('.//item') if 0<=now-parsedate_to_datetime(e.findtext('pubDate')).timestamp()<86400]
+def fred():
+    raw=get('https://fred.stlouisfed.org/graph/fredgraph.csv',{'id':'T10Y2Y'}).text
+    for line in reversed(raw.strip().splitlines()):
+        date,spread=line.split(',')
+        if spread and spread!='.':return {'day':date,'value':float(spread)}
+def cftc():
+    # CFTC Legacy Futures Only. Report dates are not publication dates.
+    ids={'BTCUSD':'133741','GBPUSD':'096742','EURUSD':'099741','XAUUSD':'088691','NAS100':'209742'}
+    data=get('https://publicreporting.cftc.gov/resource/6dca-aqww.json',{'$where':"cftc_contract_market_code in ("+','.join("'"+i+"'" for i in ids.values())+")",'$order':'report_date_as_yyyy_mm_dd DESC','$limit':'40'}).json()
+    if data:print('COT fields',[k for k in data[0] if 'noncomm' in k][:6])
+    out={}
+    for s,code in ids.items():
+        items=[r for r in data if r.get('cftc_contract_market_code')==code]
+        if items:
+            a=items[0]
+            n=int(a['open_interest_all'])
+            if n>0:out[s]={'day':a['report_date_as_yyyy_mm_dd'][:10],'net':(int(a['noncomm_positions_long_all'])-int(a['noncomm_positions_short_all']))/n}
+    return out
+
+def sentiment(headlines):
+    import torch
+    from transformers import AutoTokenizer,AutoModelForSequenceClassification
+    torch.set_num_threads(2)
+    name='mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis'
+    cfg=get('https://huggingface.co/api/models/'+name).json()
+    ref=cfg['sha']
+    if cfg.get('cardData',{}).get('license')!='apache-2.0':raise RuntimeError('verify model license')
+    print('Sentiment',name,ref)
+    tokenizer=AutoTokenizer.from_pretrained(name,revision=ref,trust_remote_code=False)
+    model=AutoModelForSequenceClassification.from_pretrained(name,revision=ref,trust_remote_code=False,weights_only=True).eval()
+    mapping={v.lower():int(k) for k,v in model.config.id2label.items()}
+    print('labels',mapping)
+    pos,neg=mapping['positive'],mapping['negative']
+    results={}
+    for s,news in headlines.items():
+        if len(news)<3:continue
+        with torch.inference_mode():
+            enc=tokenizer([r[0] for r in news],padding=True,truncation=True,max_length=96,return_tensors='pt')
+            p=model(**enc).logits.softmax(-1)
+        results[s]=round(float((p[:,pos]-p[:,neg]).mean()),5)
+    return results
+
+if __name__=='__main__':
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        jobs={k:pool.submit(attempt,k,fn) for k,fn in [('FRED',fred),('CFTC',cftc),('Trends',trends),('GDELT',gdelt)]}
+        news={s:pool.submit(attempt,s,lambda q=q:rss(q),[]) for s,q in terms.items()}
+    trend=jobs['Trends'].result() or []
+    articles=jobs['GDELT'].result() or []
+    feed={}
+    for s,pattern in patterns.items():
+        unique={}
+        for item in articles+news[s].result():
+            if re.search(pattern,item[0],re.I):unique.setdefault(re.sub(r'\W+','',item[0].lower())[:75],item)
+        feed[s]=sorted(unique.values(),key=lambda v:-v[1])[:32]
+    tone=attempt('DistilRoBERTa',lambda:sentiment(feed),{}) if any(feed.values()) else {}
+    data={'created':now,'cot':jobs['CFTC'].result() or {},'fred':jobs['FRED'].result(),'markets':{}}
+    for s,items in feed.items():
+        data['markets'][s]={'sources':dict(Counter(v[2] for v in items)),'n':len(items),'sentiment':tone.get(s),
+          'geopolitics':sum(bool(re.search(politics,x[0],re.I)) for x in items),
+          'trends':sum(bool(re.search(patterns[s],x,re.I)) for x in trend) if trend else None}
+    print(json.dumps(data))
+    Path('output/context.json').write_text(json.dumps(data,allow_nan=False))

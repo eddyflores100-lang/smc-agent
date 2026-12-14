@@ -138,7 +138,7 @@ def train(s,hour,day):
         lgb=[l_tree(t['tree_structure']) for t in lgb.booster_.dump_model()['tree_info']],
         cat=[scale,bias,cm],hmm=hmm,lstm=[v.detach().numpy().tolist() for v in list(rnn.parameters())+list(head.parameters())])
     Path('output/'+s+'.json').write_text(json.dumps(obj,allow_nan=False,separators=(',',':')))
-    Path('probe-'+s+'.json').write_text(json.dumps([dict(x=seq[n+j].tolist(),pred={k:float(v[j]) for k,v in preds.items()}) for j in [0,13,27,-1]]))
+    Path('probe-'+s+'.json').write_text(json.dumps([dict(x=seq[n+j].tolist(),bars=[{'time':int(t),'close':float(c)} for t,c in hour[idx[n+j]-31:idx[n+j]+1]],pred={k:float(v[j]) for k,v in preds.items()}) for j in [0,13,27,len(y)-n-1]]))
     print(s,json.dumps(obj['results']['pool']),flush=True)
 
 if __name__=='__main__':
