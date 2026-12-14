@@ -43,3 +43,11 @@ Ninguno sustituye un flujo bid/ask de XAU/USD.
 - El archivo oficial histórico de Dukascopy no respondió al ensayo en la nube.
   Un widget público rechazó el acceso automatizado. Este cambio no activa
   ninguna alimentación en vivo ni sustituye XAU/USD por futuros.
+
+## Búsquedas de noticias opcionales
+`gold_radar.py --search` consulta [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+y [SerpApi Google News](https://serpapi.com/google-news-api) una vez por ejecución,
+solo si existen `TAVILY_API_KEY` y `SERPAPI_API_KEY` respectivamente. Usa búsqueda
+básica y registros de procedencia, sin inferir una hora de publicación faltante.
+No queda programado ni está unido al modelo de precio. Usa solo claves de planes
+gratuitos para evitar costes; el script no puede verificar el plan de la cuenta.

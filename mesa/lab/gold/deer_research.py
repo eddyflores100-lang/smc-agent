@@ -12,13 +12,13 @@ from urllib.parse import urlsplit
 ALLOWED = {
     "fred_real_yield", "fred_dollar", "alfred_DFII10", "alfred_DTWEXBGS",
     "bls_cpi", "bls_payroll", "bls_releases", "bls_headlines", "fed_meetings",
-    "cftc_gold_positioning", "gdelt_gold_news",
+    "cftc_gold_positioning", "gdelt_gold_news", "tavily_gold_news", "serpapi_gold_news",
 }
 PUBLIC_FIELDS = set("""vintage observations date value series period title url
     event_utc published_calendar_observed_at meeting_end_date_eastern
     exact_time_not_in_calendar period_date managed_money_net_contracts not_spot_gold
     period_date_not_release_time observed_by_gdelt_at not_original_publication_time
-    published_at vintage_date""".split())
+    published_at observed_at vintage_date""".split())
 
 def public_value(x):
     if isinstance(x, dict):
