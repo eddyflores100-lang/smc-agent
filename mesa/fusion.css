@@ -1,0 +1,31 @@
+#fusion{--accent:var(--blue);padding:clamp(14px,3vw,26px);border:1px solid var(--line);background:var(--panel);border-radius:16px;margin-top:22px;font-variant-numeric:tabular-nums}
+#fusion h2{margin:0;font-size:clamp(20px,4.5vw,26px);font-weight:680;letter-spacing:-.025em}
+#fusion .ft-head,#fusion .ft-top,#fusion .ft-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+#fusion .ft-tag{font-size:11px;color:var(--gold);letter-spacing:1px;font-weight:700}
+#fusion .ft-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px;margin:14px 0}
+#fusion button{font:600 13px/1.35 system-ui,sans-serif;min-height:42px;padding:7px 12px;white-space:normal;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#fusion button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+#fusion button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#fusion .ft-result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(14px,4vw,36px);margin:14px 0}
+#fusion .ft-score{display:block;font-size:clamp(37px,7vw,56px);font-weight:650;letter-spacing:-.045em;line-height:1.18;margin:4px 0}
+#fusion p,#fusion .ft-small{font-size:13px;line-height:1.5;color:var(--muted);margin:5px 0}
+#fusion .ft-row{font-size:13px;margin-bottom:6px}
+#fusion .ft-track{height:7px;border-radius:5px;overflow:hidden;background:var(--line);position:relative;margin-bottom:11px}
+#fusion .ft-track i{display:block;height:100%;background:var(--muted);border-radius:inherit}
+#fusion .ft-track i.main{background:var(--accent)}
+#fusion .ft-track::after{content:'';position:absolute;top:0;bottom:0;left:70%;border-left:2px solid var(--gold)}
+#fusion details{border-top:1px solid var(--line);padding:0}
+#fusion details[open]{padding:0 0 14px}
+#fusion summary{cursor:pointer;padding:13px 0;font-size:14px;font-weight:600}
+#fusion table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}
+#fusion td,#fusion th{text-align:right;padding:6px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:normal}
+#fusion th{font-size:12px;color:var(--muted);font-weight:500}
+#fusion :is(td,th):first-child{text-align:left}
+#fusion .ft-source{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;border-top:1px solid var(--line);padding-top:15px}
+@media(max-width:590px){
+ #fusion .ft-result{grid-template-columns:1fr}
+ #fusion .ft-tabs button{flex:1 1 40%;padding:7px 3px;font-size:12px}
+ #fusion table{font-size:12px}
+ #fusion .ft-tabs{gap:4px}
+ #fusion :is(td,th){padding:7px 2px}
+}

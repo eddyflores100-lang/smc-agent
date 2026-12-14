@@ -13,6 +13,7 @@ for(const [id,name] of Object.entries(assets)){
  if(key===id)a.setAttribute('aria-current','page')
  byId('markets').append(a)
 }
+import('./fusion-ui.js').then(m=>m.renderFusion(byId('fusion'),key)).catch(()=>{byId('fusion').hidden=true})
 const box=byId('results')
 try{
  const res=await fetch('/mesa/daily?s='+key)
