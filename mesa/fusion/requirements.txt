@@ -1,0 +1,9 @@
+numpy==1.26.4
+scipy==1.15.3
+pandas==2.2.3
+scikit-learn==1.6.1
+requests==2.32.5
+numba==0.61.2
+aeon==1.1.0
+river==0.22.0
+catboost==1.2.8
