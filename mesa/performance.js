@@ -1,3 +1,4 @@
+import {labPanel} from './labview.js'
 const pct=x=>(100*x).toLocaleString('es-EC',{minimumFractionDigits:1,maximumFractionDigits:1})+' %'
 const dec=x=>x.toFixed(3).replace('.',',')
 const ratio=(n,k)=>k?pct(n/k):'—'
@@ -22,6 +23,8 @@ export function performancePanel(m,performance,full=false){
       '<p>Se registra tras el inicio de la hora y se compara el cierre con el anterior. Las observaciones pueden estar relacionadas. Los aciertos miden dirección, no rentabilidad.</p></details>'
     if(local.count<60)html+='<p class="sample">Muestra pequeña · resultados provisionales</p>'
   }else html+='<p>Registro en vivo no disponible.</p>'
+  if(full)html+=labPanel(m?.gravity,true)
+  else if(m?.gravity)html+='<a class="ogGo" href="#gravity"><b>OpenGravity</b><span>'+(m.gravity.p!=null?pct(m.gravity.p)+' · ':'')+'Ver modelos ↓</span></a>'
   if(e?.agents&&g){
     const c=m.context
     const note=c?'<p>Agente de contexto · '+(c.p===null?'aprendizaje inicial, '+c.n+' de 24 cierres.':'estimación experimental de subida '+pct(c.p)+'. Aciertos '+c.hits+' de '+c.count+'.')+' Evalúa '+c.peers+' mercados adicionales'+(c.depth!=null?', profundidad de Coinbase y Kraken':'')+(c.odds!=null?' y Polymarket':'')+'. Se mide por separado.</p>':''

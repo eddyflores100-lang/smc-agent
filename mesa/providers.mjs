@@ -10,6 +10,7 @@ export function inputs(entries){
     modelo:obs.estimate?.active?'adaptativo':'analogías',
     agentes:obs.estimate?.agents?.filter(a=>a.name!=='Neutral').map(a=>[a.name,a.p>.5?'alza':a.p<.5?'sin alza':'neutral']),
     contexto:obs.context?{balanceOtrosMercados:obs.context.breadth,librosBTC:obs.context.depth,polymarket:obs.context.odds,cambioEFFRpb:obs.rate}:null,
+    experimento:obs.gravity?.p!=null?{alza:obs.gravity.p,volatilidadAlta:obs.gravity.stress>.85,coinciden:obs.gravity.agreement,filtros:obs.gravity.filters,tono:obs.gravity.market.news?.sentiment}:null,
     pruebaEnVivo:obs.duel?{cierres:obs.duel.count,aciertosCandidato:obs.duel.wins,aciertosBase:obs.duel.oldWins}:null,
     aciertos:obs.stats?.hits,pruebas:obs.stats?.count,brier:obs.stats?Number(obs.stats.brier.toFixed(3)):null
   }))

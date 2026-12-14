@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import {features} from './inference.mjs'
+import {assess,liveStats} from './gravity.mjs'
+import {tape,replayData} from './streams.mjs'
+import {peers} from './cross.mjs'
+import {labPanel} from './labview.js'
+const bars=Array.from({length:64},(_,i)=>({close:100+i*.01+Math.cos(i),time:i*3600,high:103,low:98,open:100}))
+const closed=64*3600
+assert.equal(features(bars).length,8)
+assert.equal(features(bars.slice(0,-1).concat({...bars.at(-1),time:closed})).length,0)
+assert.throws(()=>tape(Array.from({length:30},()=>({time:0,usd:1e6,side:1})),closed))
+assert.equal(tape(Array.from({length:30},()=>({time:closed-5,usd:1e6,side:-1})),closed).flow,-1)
+const obs={bars,live:true,closed,price:bars.at(-1).close,estimate:{p:.6}}
+assert.equal(peers({symbol:'A',obs},[{symbol:'B',obs}])[0].r,1)
+assert.equal(peers({symbol:'A',obs},[{symbol:'B',obs:{...obs,closed:0}}]).length,0)
+const pool={n:200,hits:124,brier:.232,selected:100,netReturn:-.01}
+const m={created:0,up:105,fee:4,xgb:[.4],lgb:[.4],cat:[1,.4,[]],
+  lstm:[Array(4).fill(Array(10).fill(0)),Array(4).fill([0]),Array(4).fill(0),Array(4).fill(0),[[0]],[.4]],
+  results:{pool},hmm:{start:[.5,.5],trans:[[.5,.5],[.5,.5]],means:[[0],[0]],variance:[[1],[1]],quiet:0}}
+const g=assess('XAUUSD',obs,[],m,{},closed+60)
+assert.ok(g.p>.5 && g.filters.includes('Simulación neta negativa'))
+assert.equal(g.signal,0)
+assert.equal(assess('XAUUSD',{...obs,live:false},[],m,{},closed).record,undefined)
+const row={at:closed,gravity:g.record,result:1,price:100,exit:101,smc:.55}
+assert.equal(liveStats([row]).hits,1)
+assert.equal(liveStats([{...row,gravity:{...g.record,recorded:closed+1200}}]).logged,0)
+assert.equal(assess('XAUUSD',obs,[row],m,{},closed).earlier,0)
+const env={HISTORY:{prepare:()=>({bind:()=>({first:async()=>({payload:JSON.stringify({schema:1,created:closed,asset:'XAUUSD',forward:[],end:'1970-01-03'})})})})}}
+assert.equal((await replayData(env,'XAUUSD',closed)).fresh,true)
+assert.equal(await replayData(env,'BTCUSD',closed),null)
+assert.ok(labPanel({reason:'<offline>'}).includes('&#60;offline&#62;'))
+console.log('Market sampling, abstention, timing, retention and escaping passed')

@@ -129,7 +129,9 @@ export async function report(symbol,env){
     if(!r.ok)throw Error()
     const data=await r.json()
     if(data.symbol!==symbol||data.source!=='yahoo')throw Error()
-    return forecast(data.candles)
+    const m=forecast(data.candles)
+    const byTime=new Map(data.candles.map(b=>[b.time,b]))
+    return {...m,candles:m.history.map(([t])=>byTime.get(t))}
   }}
   const entries=await Promise.all(Object.entries(feeds).map(async([key,fn])=>{
     try{return [key,await fn()]}catch{return [key,null]}

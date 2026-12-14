@@ -1,3 +1,7 @@
+import {replayData} from './streams.mjs'
+import {peers} from './cross.mjs'
+import {loadLab,liveStats} from './gravity.mjs'
+import {sources} from './streams.mjs'
 import {bayesRecord} from './bayes.mjs'
 import {adaptive,track,contextAgent} from './agents.mjs'
 import {generate,inputs} from './providers.mjs'
@@ -39,7 +43,7 @@ export function learn(old,obs,now,odds){
   for(const row of rows){
     if(row.result!==undefined||row.at+3600>now)continue
     const bar=obs.bars.find(b=>b.time===row.at)
-    if(bar)row.result=bar.close>row.price?1:bar.close<row.price?-1:0
+    if(bar){row.result=bar.close>row.price?1:bar.close<row.price?-1:0;row.exit=bar.close}
   }
   adaptive(obs,rows)
   if(obs.live && obs.closed<=now && now-obs.closed<1200 && !rows.some(r=>r.at===obs.closed)){
@@ -75,6 +79,7 @@ export async function recordAll(env,ms=Date.now()){
   const key=hourKey(ms)
   const lock=await env.HISTORY.prepare("INSERT INTO ai_runs(slot,started,status) VALUES(?,?,'started') ON CONFLICT(slot) DO UPDATE SET status='retrying',started=excluded.started WHERE ai_runs.status='started' AND ai_runs.started<excluded.started-90000").bind(key,ms).run()
   if(!lock.meta.changes)return
+  const context=sources(env,true,Math.floor(ms/1000)).catch(()=>({}))
   const [odds,cb,kr,rate]=await Promise.all([marketOdds(),depth('cb'),depth('kr'),effr()].map(p=>p.catch(()=>null)))
   const batch=await Promise.allSettled(assets.map(async symbol=>{
     const [obs,previous]=await Promise.all([observe(env,symbol),history(env,symbol)])
@@ -85,9 +90,28 @@ export async function recordAll(env,ms=Date.now()){
   const entries=batch.filter(r=>r.status==='fulfilled').map(r=>r.value)
   for(const entry of entries){
     contextAgent(entry,entries,[cb,kr])
+    entry.obs.peers=peers(entry,entries)
     if(rate&&ms-Date.parse(rate.date)<5*86400000)entry.obs.rate=rate.change
-    await save(env,entry.symbol,entry.snapshot)
   }
+  await Promise.all(entries.map(async entry=>{
+    const {symbol,obs,snapshot}=entry
+    const row=snapshot.rows.find(r=>r.at===obs.closed)
+    const lab=await loadLab(env,symbol,obs,snapshot.rows,context)
+    if(row&&!row.gravity&&lab.record&&lab.record.recorded<row.at+1200&&lab.record.recorded>=row.at){
+      row.gravity=lab.record
+      snapshot.gravity={...lab,live:liveStats(snapshot.rows),replay:undefined,record:undefined}
+    }
+    obs.gravity=lab
+    await save(env,symbol,snapshot)
+  }))
+  try{
+    await env.HISTORY.prepare(`INSERT INTO prediction_history(symbol,at,snapshot,outcome,exit_price)
+SELECT symbol,json_extract(j.value,'$.at'),json_remove(j.value,'$.result','$.exit'),json_extract(j.value,'$.result'),json_extract(j.value,'$.exit')
+FROM evaluations,json_each(payload,'$.rows') j
+WHERE json_extract(j.value,'$.at') IS NOT NULL
+ON CONFLICT(symbol,at) DO UPDATE SET outcome=excluded.outcome,exit_price=excluded.exit_price
+WHERE prediction_history.outcome IS NULL AND excluded.outcome IS NOT NULL`).run()
+  }catch{console.error('Could not extend prediction_history')}
   const prompts=inputs(entries)
   const {notes,attempts}=await generate(env,prompts,['OpenRouter','Groq','Cloudflare','Qwen'])
   for(const {symbol,snapshot} of entries){
@@ -95,7 +119,7 @@ export async function recordAll(env,ms=Date.now()){
   }
   const status=!entries.length?'no_data':!prompts.length?'closed':
     Object.keys(notes).length===prompts.length?'ok':Object.keys(notes).length?'partial':'statistical'
-  const details=JSON.stringify({observed:entries.length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
+  const details=JSON.stringify({observed:entries.length,gravity:entries.filter(e=>e.snapshot.gravity).length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
   await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
   await env.HISTORY.prepare("DELETE FROM ai_runs WHERE slot LIKE 'hour:%' AND started<?").bind(ms-30*86400000).run()
 }
@@ -141,6 +165,9 @@ export async function attachReading(env,report){
   if(report.model){
     adaptive(report.model,stored?.rows)
     report.model.context=stored?.rows.find(r=>r.at===report.model.closed)?.context
+    const obs={...report.model,bars:report.model.candles,live:report.model.closed===Math.floor(Date.now()/3600000)*3600}
+    delete report.model.candles
+    report.model.gravity=await labView(env,report.symbol,obs,stored)
   }
   report.performance=await scoreboard(env,report.symbol,stored)
   report.ai=reading(stored,report.model?.closed,report.model?.estimate?.p,report.model?.estimate?.raw)
@@ -152,6 +179,7 @@ export async function comparison(env,symbol){
   adaptive(obs,stored?.rows)
   const performance=await scoreboard(env,symbol,stored)
   obs.context=stored?.rows.find(r=>r.at===obs.closed)?.context
+  obs.gravity=await labView(env,symbol,obs,stored)
   const {bars,...snapshot}=obs
   const ai=stored?.dir===obs.trend.dir?reading(stored,obs.closed,obs.estimate?.p,obs.estimate?.raw):null
   return {...snapshot,symbol,performance,odds,ai,note:ai?.note??null,run:stored?.run,score:score(stored?.rows||[])}
@@ -170,4 +198,14 @@ async function scoreboard(env,symbol,stored){
     for(const field of ['count','hits','ref','pending','excluded','logged'])total[field]=markets.reduce((sum,r)=>sum+r[field],0)
     return {total,markets,local}
   }catch{return {local}}
+}
+
+async function labView(env,s,obs,stored){
+  if(stored?.gravity?.p!=null&&stored.closed===obs.closed&&obs.live){
+    const row=stored.rows.find(r=>r.at===obs.closed)
+    if(row?.gravity&&row.price===obs.price)return {...stored.gravity,live:liveStats(stored.rows),replay:await replayData(env,s,Math.floor(Date.now()/1000)),loggedAt:row.gravity.recorded}
+  }
+  const lab=await loadLab(env,s,obs,stored?.rows||[])
+  delete lab.record
+  return lab
 }

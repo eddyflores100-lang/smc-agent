@@ -114,3 +114,53 @@ body:has(#terminalTools) #installation{margin:auto;background:var(--panel);color
 .targetTrack:after{content:"";position:absolute;top:-3px;left:70%;width:2px;height:11px;background:var(--ink);border-radius:2px}
 .researchLink{display:inline-block;font-size:13px;padding:5px 0 12px;color:var(--blue,var(--teal))}
 @media(max-width:360px){.audit #bayesLab table{font-size:11px}.audit #bayesLab th{font-size:10px}}
+
+.og{padding-top:13px;margin:12px 0;border-top:1px solid var(--line);min-width:0}
+.ogName,.ogLine{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ogName strong{font-size:17px;letter-spacing:-.6px}
+.ogName small{font-size:10px;background:var(--soft,#12344b);color:var(--blue,#99ccff);padding:3px 7px;border-radius:6px;letter-spacing:.6px}
+.ogScore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:11px 0 8px;gap:6px}
+.ogScore span{font-size:11px;color:var(--muted)}
+.ogScore b{display:block;font-size:16px;line-height:1.4}
+.ogScore div:last-child{text-align:right}
+.ogScore div:nth-child(2){text-align:center}
+.ogBar{height:5px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}
+.ogBar i{height:100%;background:var(--blue,var(--teal));display:block}
+.ogBar:after{position:absolute;left:50%;top:0;height:100%;width:2px;background:var(--panel);content:''}
+.og p.ogStatus{font-size:12px;color:var(--gold);margin:9px 0 0}
+.og .ogLine{padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}
+.ogLine span{color:var(--muted);overflow-wrap:anywhere}
+.ogLine b{text-align:right;max-width:56%;font-weight:600;overflow-wrap:anywhere}
+.og ul{padding-left:18px;font-size:13px;margin:6px 0}
+.audit .og details[open]{padding-bottom:8px}
+@media(max-width:360px){.audit .og table{font-size:11px}.ogScore span{font-size:10px}}
+
+.ogGo{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0;padding:12px;background:var(--soft);border-radius:10px;color:var(--blue);font-size:13px}
+#gravity{grid-column:1/-1;margin:0;align-self:start}
+#gravity .og{padding:0;margin:0;border:none}
+#gravity .ogName strong{font-size:20px}
+#gravity .ogScore{max-width:560px;gap:8px}
+#gravity .ogScore b{font-size:clamp(17px,3vw,24px);letter-spacing:-.5px}
+#gravity .ogScore span{font-size:12px}
+#gravity .ogBar{max-width:560px}
+#gravity .og details summary{font-size:14px;min-height:44px}
+#gravity .og .ogLine{font-size:13px;padding-block:8px}
+@media(min-width:940px){
+ #gravity .og{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(320px,1fr);column-gap:40px;align-items:start}
+ #gravity .ogHero{position:sticky;top:20px}
+ #gravity .ogTables{min-width:0}
+}
+@media(max-width:1260px){nav.desk{gap:14px}}
+@media(max-width:1160px){nav.desk{display:none}}
+@media(max-width:365px){#gravity{padding:14px}#gravity .ogScore span{font-size:11px}#gravity .og .ogLine{font-size:12px}.ogGo{font-size:12px}}
+
+.replayPick{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-block:16px 6px}
+.replayPick label{font-size:12px;color:var(--muted);flex:1 1 145px;min-width:0}
+.replayPick input,.replayPick button{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;border-radius:9px;padding:9px 10px;border:1px solid var(--line);background:var(--panel);font-size:16px;color:inherit;min-height:44px;margin-top:6px}
+.replayPick button{flex:1 1 90px;width:auto;background:var(--blue,#2261d4);color:white;font-size:13px;font-weight:bold;cursor:pointer}
+.dayExample{background:var(--soft);padding:4px 12px 10px;border-radius:12px;margin-block:10px}
+.og #ogDaily details{border:0;border-top:1px solid var(--line);margin:4px 0;padding:0}
+.og #ogDaily table{width:100%;white-space:normal;overflow-wrap:anywhere;table-layout:auto;font-variant-numeric:tabular-nums}
+.og #ogDaily th,.og #ogDaily td{padding:7px 3px}
+.og #ogDaily p{overflow-wrap:anywhere}
+.og #ogDaily a{color:var(--blue)}

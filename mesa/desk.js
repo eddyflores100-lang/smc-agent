@@ -1,3 +1,4 @@
+import {labPanel} from './labview.js'
 import {performancePanel} from './performance.js'
 import {summarize} from './indicators.mjs'
 const $=id=>document.getElementById(id)
@@ -62,13 +63,18 @@ export function technical(data,tf,format){
 }
 export function panel(d,fmt,pct,clock){
   const elem=$('pred')
+  const lab=$('gravity')
+  const state=[...lab.querySelectorAll('details[open]')].map(x=>x.id)
+  lab.hidden=!d?.gravity
+  lab.innerHTML=labPanel(d?.gravity)
+  for(const id of state)if($(id))$(id).open=true
   $('fastStats').textContent='Pronóstico de 1 h · esperando datos'
   if(!d){elem.innerHTML='<p>Esperando datos verificados.</p>';return}
   const {estimate:e,stats:s}=d
   const open=[...elem.querySelectorAll('details[open]')].map(x=>x.id)
   const local=d.performance?.local
   $('fastStats').innerHTML='<span>1 h · Subida <b class="pos">'+(e?pct(e.p):'En pausa')+'</b></span><span>En vivo <b>'+(local?.count?pct(local.hits/local.count):'—')+'</b> ↓</span>'
-  const valid=e&&local?.count>=60&&local.brier<.25&&local.hits>local.ref&&local.hits/local.count>.5&&Math.abs(e.p-.5)>=.15
+  const valid=e&&d.gravity?.signal===Math.sign(e.p-.5)&&d.gravity.signal!==0&&local?.count>=60&&local.brier<.25&&local.hits>local.ref&&local.hits/local.count>.5&&Math.abs(e.p-.5)>=.15
   let html='<div class="symbolLine">'+d.symbol+' · '+clock(d.closed*1000)+' – '+clock((d.closed+3600)*1000)+' Quito</div>'
   if(e){
     const delta=e.p-.5

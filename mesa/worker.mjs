@@ -1,3 +1,4 @@
+import {findSession} from './streams.mjs'
 import {widget} from './tv.mjs'
 import {comparison,recordAll,ensureHour,attachReading} from './compare.mjs'
 import {assets,report} from './feeds.mjs'
@@ -14,6 +15,12 @@ export default {
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/session'&&req.method==='GET'){
+      try{
+        const r=await findSession(env,u.searchParams.get('s'),u.searchParams.get('day'))
+        return r?json(r):json({error:'Fecha fuera de cobertura'},404)
+      }catch{return json({error:'Archivo temporalmente no disponible'},503)}
+    }
     if(path==='/mesa/compare'&&req.method==='GET'){
       const s=new URL(req.url).searchParams.get('s')
       if(!assets.includes(s))return json({error:'Activo no válido'},400)

@@ -19,7 +19,7 @@ function view(d){
   const f=x=>fmt(x,dp),tag=assets[d.symbol]
   const live=d.performance?.local
   const good=live?.count>=60&&live.brier<.25&&live.hits>live.ref&&live.hits/live.count>.5
-  const strong=good&&e&&Math.abs(e.p-.5)>=.15
+  const strong=good&&e&&m?.gravity?.signal===Math.sign(e.p-.5)&&Math.abs(e.p-.5)>=.15
   let chartHTML='<p class="warn">Sin serie verificable. Se excluyeron los datos simulados.</p>'
   if(m)chartHTML='<div class="row"><span class="value">'+f(m.price)+'</span><span class="pill '+(m.change>=0?'pos':'neg')+'">'+signed(m.change)+' % · 24 velas</span></div>'+
     chart(m.history)+'<div class="row"><small>'+date(m.history[0][0]*1000+3600000)+'</small><small>'+date(m.closed*1000)+'</small></div>'+

@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/mesa/mobile.css"><script src="/mesa/mobile.js"></script></head>
 <body>
 <header><div class="shell bar"><a class="wordmark" href="/"><img width="36" height="36" src="/mesa/mark.svg" alt="">AliceLabs <span>SMC</span></a>
-<nav class="desk"><a href="#grafico">Gráficos</a><a href="#tecnica">Indicadores</a><a href="#comparar">Comparativa</a><a id="reportTop" href="/mesa">Informes</a><a href="/mesa/terminal">Terminal</a></nav>
+<nav class="desk"><a href="#grafico">Gráficos</a><a href="#gravity">OpenGravity</a><a href="#tecnica">Indicadores</a><a href="#comparar">Comparativa</a><a id="reportTop" href="/mesa">Informes</a><a href="/mesa/terminal">Terminal</a></nav>
 <div class="account"><div class="prefs"><details id="preferences"><summary aria-label="Apariencia e instalación" title="Apariencia e instalación"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/></svg></summary><div class="pop"><strong>Apariencia</strong><div role="group" aria-label="Apariencia"><button id="lightMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Claro</button><button id="darkMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9 7 7 0 0 0 9 9Z"/></svg>Oscuro</button></div><button id="installApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Instalar aplicación</button></div></details></div><button class="primary" id="connect">Conectar cuenta</button></div></div></header>
 <main class="shell layout">
 <section id="activos"><div class="watchTitle"><h2>Mercados</h2><div><span id="stamp"></span><button class="icon" id="refresh" aria-label="Actualizar cotizaciones" title="Actualizar"></button></div></div><div id="list"></div></section>
@@ -24,6 +24,7 @@
 <div id="time"></div></section>
 <aside id="forecast" class="box"><div class="heading"><h2>Pronóstico SMC</h2><span class="chip">1 hora</span></div>
 <div id="pred">Esperando velas cerradas…</div><a class="reportLink" id="reportSide" href="/mesa">Ver informe completo <span>↗</span></a></aside>
+<section class="box audit" id="gravity" aria-label="OpenGravity Markets" hidden></section>
 <section class="box" id="tecnica"><div class="heading"><h2>Señales técnicas</h2><span class="chip" id="tfLabel">1 h</span></div>
 <div id="metrics"></div>
 <div class="heading"><h3>Comparación por intervalo</h3><button class="icon" id="syncTF" aria-label="Actualizar intervalos"></button></div>
