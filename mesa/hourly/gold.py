@@ -103,7 +103,7 @@ def meta(x,d,models):
     top=make_pipeline(StandardScaler(),LogisticRegression(C=.01,max_iter=150))
     top.fit(models[meta_tr],y[meta_tr])
     d['p']=.65*top.predict_proba(models)[:,1]+.35*models.mean(axis=1)
-    d['estimate']=(2*d.p-1)*d.move.abs().shift(1).rolling(504).median()
+    d['estimate']=(2*d.p-1)*d.move.abs().shift(1).rolling(504,min_periods=400).median()
     d['correct']=(d.p>.5)==(y==1)
     r=x[['hour','weekday','volRatio','jump','nonzero','spreadRatio','spread','vol60','upSweep','downSweep']].copy()
     r['confidence']=(d.p-.5).abs()
@@ -127,6 +127,7 @@ def summary(t):
     return dict(n=len(z),hits=int(z.correct.sum()),rate=float(z.correct.mean()),up=int((z.move>0).sum()),
         brier=float(((z.p-(z.move>0).astype(float))**2).mean()))
 def price(z):
+    assert np.isfinite(z[['base','estimate','move']].to_numpy()).all()
     return dict(mae=float(((z.estimate-z.move)*z.base/1e4).abs().mean()),
                 same=float((z.move*z.base/1e4).abs().mean()))
 def main():
@@ -164,11 +165,13 @@ def main():
       interval=a.tolist(),liftVsUp=b.tolist(),selected=summary(sel),threshold=threshold,
       over70=summary(test[(test.p-.5).abs()>=.2]),
       simulation=dict(n=len(net),win=int((net>0).sum()),sumBP=float(net.sum()),averageBP=float(net.mean()) if len(net) else None),
-      annual={str(year):dict(all=summary(g),selected=summary(g[g.selected]),price=price(g)) for year,g in complete.groupby(complete.index.year)},
+      annual={str(year):dict(count=len(g),all=summary(g),selected=summary(g[g.selected]),price=price(g)) for year,g in complete.groupby(complete.index.year)},
       experts={},traceHash=hashlib.sha256(complete[['p','estimate','move']].round(7).to_csv().encode()).hexdigest())
     for col in models:
         v=models.loc[test.index,col]
         out['experts'][col]=dict(hits=int(((v>.5)==(test.move>0)).sum()),brier=float(((v-(test.move>0).astype(float))**2).mean()))
+    for k in ['mae','same']:
+        assert np.isclose(sum(v['count']*v['price'][k] for v in out['annual'].values())/len(complete),out['price'][k])
     print('RESULT',out['all'],out['selected'],out['simulation'])
     (OUT/'SPOT1H.json').write_text(json.dumps(out,allow_nan=False,indent=2))
 if __name__=='__main__':main()
