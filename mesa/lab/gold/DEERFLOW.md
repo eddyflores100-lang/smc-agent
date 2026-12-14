@@ -51,3 +51,10 @@ solo si existen `TAVILY_API_KEY` y `SERPAPI_API_KEY` respectivamente. Usa búsqu
 básica y registros de procedencia, sin inferir una hora de publicación faltante.
 No queda programado ni está unido al modelo de precio. Usa solo claves de planes
 gratuitos para evitar costes; el script no puede verificar el plan de la cuenta.
+
+## Contexto macro y tokens de oro
+`gold_radar.py --market-context` consulta la referencia diaria pública EUR/USD de
+Frankfurter, sin clave. Si el laboratorio tiene `COINGECKO_API_KEY`, también
+consulta PAXG y XAUT usando la API Demo con su cabecera de autenticación. Son
+tokens de oro, no una cotización ni spread de XAU/USD. Ninguna fuente se usa
+para un backtest de conocimiento histórico ni para operar.
