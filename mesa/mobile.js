@@ -17,7 +17,17 @@
     $('darkMode')?.setAttribute('aria-pressed',String(!light))
     window.dispatchEvent(new Event('theme-update'))
   }
+  function closeMenu(focus=false){
+    const menu=$('preferences')
+    if(!menu?.open)return
+    menu.open=false
+    if(focus)menu.querySelector('summary').focus()
+  }
+  document.addEventListener('pointerdown',e=>{if(!$('preferences')?.contains(e.target))closeMenu()})
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu(true)})
+  document.addEventListener('focusin',e=>{if(!$('preferences')?.contains(e.target))closeMenu()})
   function choose(mode){
+    closeMenu(true)
     preference=mode
     try{localStorage.setItem('smc.style',mode)}catch{}
     apply()
@@ -29,6 +39,7 @@
     if($('nativeInstall'))$('nativeInstall').hidden=!installEvent
   }
   async function install(){
+    closeMenu(true)
     const prompt=installEvent
     if(prompt){
       installEvent=null

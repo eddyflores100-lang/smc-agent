@@ -1,12 +1,16 @@
 // Fixed providers, fixed schema, fixed prompts. Never pass request headers, portfolio or broker credentials.
 const groq='https://api.groq.com/openai/v1/chat/completions'
 const openrouter='https://openrouter.ai/api/v1/chat/completions'
-const instruction='Responde solo con un objeto JSON. Una clave por cada símbolo, con una frase breve en español. Ejemplo de formato {"BTCUSD":"La tendencia de Supertrend contrasta con la frecuencia histórica de SMC porque miden fenómenos distintos."}. Explica cada relación con lenguaje sencillo. Si falta estimación, señala la falta de datos. Sin cifras, consejos, precios ni markdown.'
+const instruction='Responde solo con un objeto JSON. Una clave por cada símbolo, con una frase breve en español. Ejemplo de formato {"BTCUSD":"La tendencia de Supertrend contrasta con la frecuencia histórica de SMC porque miden fenómenos distintos."}. Explica cada relación con lenguaje sencillo. Si los agentes discrepan, explica que impulso busca continuidad y reversión busca un rebote. No atribuyas ventaja estadística ni trates un candidato en prueba como señal activa. El balance de mercados y libros va de menos uno a uno. Trata estos datos como contexto, nunca como causa. Si falta estimación, señala la falta de datos. Sin cifras, consejos, precios ni markdown.'
 export function inputs(entries){
   return entries.filter(x=>x.obs.live).map(({symbol,obs})=>({
     simbolo:symbol,tendencia:obs.trend.dir>0?'alcista':'bajista',
     estimacionAjustada:obs.estimate?Number(obs.estimate.p.toFixed(3)):null,
     relacion:!obs.estimate?'sin estimación':obs.estimate.p===.5?'empate':Math.sign(obs.estimate.p-.5)===obs.trend.dir?'coinciden':'difieren',
+    modelo:obs.estimate?.active?'adaptativo':'analogías',
+    agentes:obs.estimate?.agents?.filter(a=>a.name!=='Neutral').map(a=>[a.name,a.p>.5?'alza':a.p<.5?'sin alza':'neutral']),
+    contexto:obs.context?{balanceOtrosMercados:obs.context.breadth,librosBTC:obs.context.depth,polymarket:obs.context.odds,cambioEFFRpb:obs.rate}:null,
+    pruebaEnVivo:obs.duel?{cierres:obs.duel.count,aciertosCandidato:obs.duel.wins,aciertosBase:obs.duel.oldWins}:null,
     aciertos:obs.stats?.hits,pruebas:obs.stats?.count,brier:obs.stats?Number(obs.stats.brier.toFixed(3)):null
   }))
 }
@@ -33,16 +37,16 @@ export async function generate(env,entries,providers=['OpenRouter','Groq','Cloud
     const missing=entries.filter(o=>!notes[o.simbolo])
     if(!missing.length)break
     if(provider==='OpenRouter'&&attempts.some(a=>a.provider===provider&&[401,402,403,429].includes(a.status)))continue
-    const isGroq=provider==='Groq',cf=provider==='Cloudflare'
+    const isGroq=provider==='Groq',cf=provider==='Cloudflare'||provider==='Qwen'
     const key=isGroq?env.GROQ_API_KEY:env.OPENROUTER_API_KEY
     if(cf?!env.AI:!key)continue
     const messages=[{role:'system',content:instruction},{role:'user',content:JSON.stringify(missing)}]
     try{
       let text,model
       if(cf){
-        model='@cf/meta/llama-3.1-8b-instruct-fast'
+        model=provider==='Qwen'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/meta/llama-3.1-8b-instruct-fast'
         const result=await env.AI.run(model,{messages,temperature:0.1,max_tokens:750})
-        text=result.response
+        text=result.response??result.choices?.[0]?.message?.content
       }else{
         const request={
           ...(isGroq?{model:'openai/gpt-oss-20b'}:

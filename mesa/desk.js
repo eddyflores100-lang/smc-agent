@@ -1,3 +1,4 @@
+import {performancePanel} from './performance.js'
 import {summarize} from './indicators.mjs'
 const $=id=>document.getElementById(id)
 const icon=path=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
@@ -64,8 +65,10 @@ export function panel(d,fmt,pct,clock){
   $('fastStats').textContent='Pronóstico de 1 h · esperando datos'
   if(!d){elem.innerHTML='<p>Esperando datos verificados.</p>';return}
   const {estimate:e,stats:s}=d
-  $('fastStats').innerHTML='<span>1 h · Subida <b class="pos">'+(e?pct(e.p):'En pausa')+'</b></span><span>Aciertos <b>'+(s?pct(s.hits/s.count):'—')+'</b> ↓</span>'
-  const valid=e&&s&&s.count>=50&&s.brier<.25&&s.hits/s.count>.5&&Math.abs(e.p-.5)>=.15
+  const open=[...elem.querySelectorAll('details[open]')].map(x=>x.id)
+  const local=d.performance?.local
+  $('fastStats').innerHTML='<span>1 h · Subida <b class="pos">'+(e?pct(e.p):'En pausa')+'</b></span><span>En vivo <b>'+(local?.count?pct(local.hits/local.count):'—')+'</b> ↓</span>'
+  const valid=e&&local?.count>=60&&local.brier<.25&&local.hits>local.ref&&local.hits/local.count>.5&&Math.abs(e.p-.5)>=.15
   let html='<div class="symbolLine">'+d.symbol+' · '+clock(d.closed*1000)+' – '+clock((d.closed+3600)*1000)+' Quito</div>'
   if(e){
     const delta=e.p-.5
@@ -75,7 +78,8 @@ export function panel(d,fmt,pct,clock){
     '<div class="priceRange"><span>P10<b>'+fmt(e.low)+'</b></span><span>Mediana<b>'+fmt(e.median)+'</b></span><span>P90<b>'+fmt(e.high)+'</b></span></div>'+
     '<p class="desc">'+e.up+' de 36 casos subieron ('+pct(e.raw)+'). La estimación ajustada reduce los extremos según los errores previos.</p>'
   }else html+='<p class="warn">Pronóstico en pausa. Faltan datos recientes o intervalos continuos.</p>'
-  if(s)html+='<div class="evidence"><div><span>Aciertos históricos</span><b>'+pct(s.hits/s.count)+'</b></div><div><span>Cierres evaluados</span><b>'+s.hits+' de '+s.count+'</b></div><div><span>Error Brier · antes / ahora</span><b>'+number(s.rawBrier,3)+' / '+number(s.brier,3)+'</b></div></div><p class="desc">Menor error es mejor. Una estimación fija del 50 % da 0,250. Los empates cuentan como cierres sin subida.</p>'
+  html+=performancePanel(d,d.performance)
   html+='<a href="#comparar" class="why">Ver explicación y contraste ↓</a>'
   elem.innerHTML=html
+  for(const id of open)if($(id))$(id).open=true
 }

@@ -1,6 +1,7 @@
+import {adaptive,track,contextAgent} from './agents.mjs'
 import {generate,inputs} from './providers.mjs'
 import {forecast} from './model.mjs'
-import {assets,marketOdds} from './feeds.mjs'
+import {assets,marketOdds,depth,effr} from './feeds.mjs'
 // Supertrend using Wilder ATR. Only completed observations feed the comparison.
 export function supertrend(bars,n=10,factor=3){
   let atr=0,upper,lower,dir=-1
@@ -23,13 +24,14 @@ export async function observe(env,symbol){
   const data=await response.json()
   if(data.source!=='yahoo'||data.symbol!==symbol)throw Error()
   const now=Date.now()/1000, cutoff=Math.floor(now/3600)*3600
-  const bars=data.candles.filter(b=>b.time+3600<=now&&[b.time,b.high,b.low,b.open,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=b.low)
+  const clean=data.candles.filter(b=>b.time+3600<=now&&[b.time,b.high,b.low,b.open,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=b.low)
+  const bars=[...new Map(clean.map(b=>[b.time,b])).values()].sort((a,b)=>a.time-b.time).slice(-500)
   const trials=[]
   const m=forecast(bars,now,trial=>trials.push(trial))
   const live=m.closed===cutoff
   const line=supertrend(bars)
   const alignment=score(trials.map(t=>({...t,trend:line[t.i].dir})))
-  return {bars,live,alignment,closed:m.closed,price:m.price,stats:m.stats,estimate:live?m.estimate:null,trend:line.at(-1),line:line.map((x,i)=>[bars[i].time,x?.line,x?.dir]).slice(-120)}
+  return {bars,live,experiment:m.experiment,alignment,closed:m.closed,price:m.price,stats:m.stats,estimate:live?m.estimate:null,trend:line.at(-1),line:line.map((x,i)=>[bars[i].time,x?.line,x?.dir]).slice(-120)}
 }
 export function learn(old,obs,now,odds){
   const rows=old.map(row=>({...row}))
@@ -38,8 +40,10 @@ export function learn(old,obs,now,odds){
     const bar=obs.bars.find(b=>b.time===row.at)
     if(bar)row.result=bar.close>row.price?1:bar.close<row.price?-1:0
   }
+  adaptive(obs,rows)
   if(obs.live && obs.closed<=now && now-obs.closed<1200 && !rows.some(r=>r.at===obs.closed)){
-    rows.push({at:obs.closed,recorded:now,price:obs.price,smc:obs.estimate?.p??null,trend:obs.trend.dir,
+    const e=obs.estimate
+    rows.push({v:3,base:e?.base??null,candidate:e?.candidate??null,active:e?.active??false,votes:e?.agents?.map(a=>a.p),at:obs.closed,recorded:now,price:obs.price,smc:obs.estimate?.p??null,trend:obs.trend.dir,
       external:odds?.start===obs.closed?odds.probability:null})
   }
   return rows.slice(-360)
@@ -70,23 +74,27 @@ export async function recordAll(env,ms=Date.now()){
   const key=hourKey(ms)
   const lock=await env.HISTORY.prepare("INSERT INTO ai_runs(slot,started,status) VALUES(?,?,'started') ON CONFLICT(slot) DO UPDATE SET status='retrying',started=excluded.started WHERE ai_runs.status='started' AND ai_runs.started<excluded.started-90000").bind(key,ms).run()
   if(!lock.meta.changes)return
-  const odds=await marketOdds().catch(()=>null)
+  const [odds,cb,kr,rate]=await Promise.all([marketOdds(),depth('cb'),depth('kr'),effr()].map(p=>p.catch(()=>null)))
   const batch=await Promise.allSettled(assets.map(async symbol=>{
     const [obs,previous]=await Promise.all([observe(env,symbol),history(env,symbol)])
     const rows=learn(previous?.rows||[],obs,Math.floor(Date.now()/1000),symbol==='BTCUSD'?odds:null)
-    const snapshot={rows,version:2,note:null,closed:obs.closed,p:obs.estimate?.p,dir:obs.trend.dir,run:ms}
-    await save(env,symbol,snapshot)
+    const snapshot={rows,version:3,note:null,closed:obs.closed,p:obs.estimate?.p,dir:obs.trend.dir,run:ms}
     return {symbol,obs,snapshot}
   }))
   const entries=batch.filter(r=>r.status==='fulfilled').map(r=>r.value)
+  for(const entry of entries){
+    contextAgent(entry,entries,[cb,kr])
+    if(rate&&ms-Date.parse(rate.date)<5*86400000)entry.obs.rate=rate.change
+    await save(env,entry.symbol,entry.snapshot)
+  }
   const prompts=inputs(entries)
-  const {notes,attempts}=await generate(env,prompts,['OpenRouter','Groq','Cloudflare'])
+  const {notes,attempts}=await generate(env,prompts,['OpenRouter','Groq','Cloudflare','Qwen'])
   for(const {symbol,snapshot} of entries){
     if(notes[symbol]&&hourKey(Date.now())===key)await save(env,symbol,{...snapshot,...notes[symbol]})
   }
   const status=!entries.length?'no_data':!prompts.length?'closed':
     Object.keys(notes).length===prompts.length?'ok':Object.keys(notes).length?'partial':'statistical'
-  const details=JSON.stringify({observed:entries.length,attempts})
+  const details=JSON.stringify({observed:entries.length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
   await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
   await env.HISTORY.prepare("DELETE FROM ai_runs WHERE slot LIKE 'hour:%' AND started<?").bind(ms-30*86400000).run()
 }
@@ -97,18 +105,40 @@ export async function ensureHour(env){
   if(!exists||(exists.status==='started'&&ms-exists.started>90000))await recordAll(env,ms)
 }
 function reading(stored,closed,p,raw){
-  if(!stored?.note||closed!==stored.closed||stored.p!==(stored.version===2?p:raw)||closed!==Math.floor(Date.now()/3600000)*3600)return null
+  if(!stored?.note||closed!==stored.closed||stored.p!==(stored.version>=2?p:raw)||closed!==Math.floor(Date.now()/3600000)*3600)return null
   return {note:stored.note,provider:stored.provider,model:stored.model,generated:stored.run}
 }
 export async function attachReading(env,report){
   const stored=await history(env,report.symbol).catch(()=>null)
+  if(report.model){
+    adaptive(report.model,stored?.rows)
+    report.model.context=stored?.rows.find(r=>r.at===report.model.closed)?.context
+  }
+  report.performance=await scoreboard(env,report.symbol,stored)
   report.ai=reading(stored,report.model?.closed,report.model?.estimate?.p,report.model?.estimate?.raw)
   return report
 }
 export async function comparison(env,symbol){
   const [obs,stored,odds]=await Promise.all([observe(env,symbol),history(env,symbol).catch(()=>null),
     symbol==='BTCUSD'?marketOdds().catch(()=>null):null])
+  adaptive(obs,stored?.rows)
+  const performance=await scoreboard(env,symbol,stored)
+  obs.context=stored?.rows.find(r=>r.at===obs.closed)?.context
   const {bars,...snapshot}=obs
   const ai=stored?.dir===obs.trend.dir?reading(stored,obs.closed,obs.estimate?.p,obs.estimate?.raw):null
-  return {...snapshot,symbol,odds,ai,note:ai?.note??null,run:stored?.run,score:score(stored?.rows||[])}
+  return {...snapshot,symbol,performance,odds,ai,note:ai?.note??null,run:stored?.run,score:score(stored?.rows||[])}
+}
+
+async function scoreboard(env,symbol,stored){
+  if(!stored)return null
+  try{
+    const {results}=await env.HISTORY.prepare('SELECT symbol,payload FROM evaluations').all()
+    const markets=results.filter(r=>assets.includes(r.symbol)).map(r=>{
+      const {rows}=r.symbol===symbol?stored:JSON.parse(r.payload)
+      return {symbol:r.symbol,...track(rows)}
+    }).sort((a,b)=>assets.indexOf(a.symbol)-assets.indexOf(b.symbol))
+    const total={}
+    for(const field of ['count','hits','ref','pending','excluded','logged'])total[field]=markets.reduce((sum,r)=>sum+r[field],0)
+    return {total,markets,local:track(stored.rows)}
+  }catch{return {local:track(stored.rows)}}
 }

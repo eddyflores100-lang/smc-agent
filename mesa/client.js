@@ -1,3 +1,4 @@
+import {performancePanel} from './performance.js'
 import './account.js'
 const $=id=>document.getElementById(id)
 const assets={EURUSD:'Euro / dólar',GBPUSD:'Libra / dólar',BTCUSD:'Bitcoin / dólar',XAUUSD:'Oro · futuros GC',NAS100:'Nasdaq 100 · futuros NQ'}
@@ -16,7 +17,8 @@ function chart(history){
 function view(d){
   const m=d.model,e=m?.estimate,s=m?.stats,dp=['EURUSD','GBPUSD'].includes(d.symbol)?5:2
   const f=x=>fmt(x,dp),tag=assets[d.symbol]
-  const good=s&&s.count>=50&&s.brier<.25&&s.hits/s.count>.5
+  const live=d.performance?.local
+  const good=live?.count>=60&&live.brier<.25&&live.hits>live.ref&&live.hits/live.count>.5
   const strong=good&&e&&Math.abs(e.p-.5)>=.15
   let chartHTML='<p class="warn">Sin serie verificable. Se excluyeron los datos simulados.</p>'
   if(m)chartHTML='<div class="row"><span class="value">'+f(m.price)+'</span><span class="pill '+(m.change>=0?'pos':'neg')+'">'+signed(m.change)+' % · 24 velas</span></div>'+
@@ -27,7 +29,7 @@ function view(d){
     '<div class="track"><i style="width:'+e.p*100+'%"></i></div><div class="row"><span class="pos">'+e.up+' subidas</span><span>'+(e.total-e.up)+' sin subida</span></div>'+
     '<p>La probabilidad ajustada se acerca al 50 % cuando el historial aporta poca evidencia. Los recuentos muestran los 36 episodios originales.</p>'+
     stats([['P10',f(e.low)],['Mediana',f(e.median)],['P90',f(e.high)]])
-  if(s)result+=stats([['Aciertos',s.hits+' / '+s.count],['Dirección',fmt(100*s.hits/s.count,1)+' %'],['Brier',fmt(s.brier,3)]])
+  if(s)result+=stats([['Base histórica',s.hits+' / '+s.count],['Dirección',fmt(100*s.hits/s.count,1)+' %'],['Brier',fmt(s.brier,3)]])
   if(s)result+='<p>Brier original '+fmt(s.rawBrier,3)+' · Ajustado '+fmt(s.brier,3)+' · Cobertura del rango '+fmt(s.coverage*100,1)+' %.</p>'
   let summary=!e?'Se suspende la estimación de la próxima hora.':strong?'Hay una inclinación histórica '+(e.p>.5?'alcista':'bajista')+' en esta muestra.':'La evidencia es insuficiente para activar una señal.'
   if(s)summary+=' '+(s.brier<.25?'El error probabilístico fue menor que':'El error probabilístico fue igual o mayor que')+' el de asignar siempre 50 % a una subida (Brier 0,250).'
@@ -47,7 +49,10 @@ function view(d){
   }
   return '<div class="grid"><article><div class="row"><h2>'+tag+'</h2><small>'+d.symbol+'</small></div>'+chartHTML+
     '</article><article><div class="row"><h2>Próxima hora</h2><span class="pill '+(strong?'pos':'warn')+'">'+(strong?'Sesgo histórico':'Sin señal')+'</span></div>'+result+'</article></div>'+
+    '<article class="full"><h2>Efectividad y agentes</h2>'+performancePanel({...m,symbol:d.symbol},d.performance,true)+'</article>'+
     '<article class="full"><h2>Lectura del mercado</h2><p>'+summary+'</p><div class="sources">'+
+    feed('Fed de Nueva York · EFFR','https://www.newyorkfed.org/markets/reference-rates/effr',d.effr,d.effr&&fmt(d.effr.value)+' %','Tasa efectiva de fondos federales',true)+
+    (d.symbol==='BTCUSD'?[['Coinbase',d.coinDepth,'https://exchange.coinbase.com/trade/BTC-USD'],['Kraken',d.krakenDepth,'https://pro.kraken.com/app/trade/btc-usd']].map(([name,book,url])=>feed(name+' · profundidad',url,book,book&&signed(book.imbalance*100)+' %',book?'Balance de volumen comprador y vendedor en diez niveles. Diferencial '+fmt(book.spread,3)+' pb. Instantánea, sin voto en el pronóstico.':'')).join(''):'')+
     feed('Tesoro de EE. UU.','https://home.treasury.gov/treasury-daily-interest-rate-xml-feed',t,t&&'2 años '+fmt(t.two)+' % · 10 años '+fmt(t.ten)+' %','Curva de rendimientos en USD',true)+
     feed('BCE · Frankfurter','https://frankfurter.dev/',fx,fx&&'EUR '+fmt(fx.eur,5)+' · GBP '+fmt(fx.gbp,5),'USD por unidad · referencia diaria',true)+
     feed('Gold API','https://gold-api.com/',g,g&&fmt(g.value)+' USD','Oro al contado · onza troy')+
@@ -91,7 +96,7 @@ async function refresh(){
       $('content').querySelector('.grid').after(article)
     }
     data=d
-    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood,d.canada,d.sofr,d.odds,d.cpi,d.jobs].filter(Boolean).length+' de 11 indicadores externos'
+    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood,d.canada,d.sofr,d.odds,d.cpi,d.jobs,d.effr,d.coinDepth,d.krakenDepth].filter(Boolean).length+' de '+(d.symbol==='BTCUSD'?14:12)+' indicadores externos'
     $('pdf').disabled=$('json').disabled=false
   }catch{if(seq===id)$('notice').textContent='No se pudo generar el informe. Vuelve a actualizar.'}
   finally{if(seq===id)$('reload').disabled=false}

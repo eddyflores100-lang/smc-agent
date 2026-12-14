@@ -19,7 +19,20 @@ header:not(.header){padding-top:calc(12px + env(safe-area-inset-top,0px))}
 body .prefs [role=group] button[aria-pressed]{color:var(--muted);background:transparent;border:0;border-radius:8px}
 body .prefs [role=group] button[aria-pressed=true]{background:var(--panel);color:var(--blue,#9ac2ff);box-shadow:0 1px 5px #06152d26}
 body .prefs #installApp{background:var(--soft,#142e47);color:var(--blue,#a1c6ff);border:1px solid var(--line);min-height:44px}
-.reportPrefs{margin:14px auto;max-width:1160px;width:94%}
+.reportPrefs{float:right;margin:-7px 0 4px 10px}
+.account .prefs{order:3}
+#preferences{position:relative;margin:0}
+#preferences summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;color:var(--muted);cursor:pointer;border-radius:50%;touch-action:manipulation}
+#preferences summary::-webkit-details-marker{display:none}
+#preferences summary svg{width:22px;height:22px}
+#preferences summary:hover,#preferences[open] summary{background:var(--fill,#1a293c);color:var(--ink)}
+#preferences .pop{position:absolute;top:calc(100% + 6px);right:0;z-index:85;border-radius:14px;padding:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 36px #071b3f30;display:grid;gap:12px;width:min(248px,88vw)}
+#preferences .pop button{flex:1;min-height:40px}
+#preferences .pop strong{font-size:13px;color:var(--muted);font-weight:600}
+@media(max-width:400px){.bar .wordmark span{display:none}.bar #connect{padding-inline:8px;font-size:12px}}
+@media(max-width:560px){header .wrap .back{display:none}header .wrap #connect{margin-left:auto;font-size:12px;padding:7px}}
+@media(max-width:385px){header .wrap .brand b{display:none}header .wrap .brand{font-size:13px}}
+@media(max-width:350px){.bar .wordmark{font-size:16px}.bar .wordmark img{width:24px;height:24px}.bar .account{gap:1px}.bar #connect{padding-inline:7px}}
 #installation{width:min(440px,94%);padding:20px}
 #installation h2{font-size:21px;letter-spacing:-.5px}
 #installation details{border-top:1px solid var(--line);padding-top:14px}
@@ -31,8 +44,7 @@ body .prefs #installApp{background:var(--soft,#142e47);color:var(--blue,#a1c6ff)
 @media(max-width:1100px){nav.desk{display:none}}
 @media(max-width:850px){
  .bar{width:100%;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));row-gap:10px}
- .bar .account{display:contents}.bar #connect{order:1;min-height:42px}
- .bar .prefs{order:2;flex:0 0 100%}
+ .bar .account{gap:3px}.bar #connect{min-height:40px}.bar{flex-wrap:nowrap}
  header:not(.header){padding-bottom:10px}
  .prefs button{min-height:40px}
  .reportPrefs{max-width:680px}
@@ -68,6 +80,29 @@ body:has(#terminalTools) #installation{margin:auto;background:var(--panel);color
  .app .tab{min-height:40px;flex:1}
  .app .session-badge{margin-left:0}
 }
-@media(max-width:460px){#terminalTools .prefs{flex:0 0 100%}}
+
 
 @media(max-width:420px){.app .symbol-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.app .symbol-tabs button.tab{font-size:clamp(10px,2.8vw,12px);padding:6px 1px}.app .symbol-tabs .sub{font-size:clamp(9px,2.5vw,11px)}}
+
+.audit{margin:12px 0 10px;min-width:0}
+.livePairs{display:grid!important;grid-template-columns:1.35fr .85fr 1fr;gap:5px;border-top:1px solid var(--line);padding:12px 0 4px}
+.livePairs span{display:block;color:var(--muted);font-size:12px}
+.livePairs b{font-size:17px;font-weight:620}
+.livePairs div:first-child b{color:var(--blue,var(--teal))}
+.audit details{margin:0;border-bottom:1px solid var(--line)}
+.audit summary{padding:11px 0;color:var(--ink);font-size:13px;font-weight:580;cursor:pointer;list-style:revert}
+.audit details[open] summary{color:var(--blue,var(--teal))}
+.audit p{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0}
+.audit p.sample{color:var(--gold);font-size:12px}
+.audit table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.audit :is(td,th){text-align:right;font-weight:500;padding:6px 1px;border-bottom:1px solid var(--line)}
+.audit th{font-size:11px;color:var(--muted)}
+.audit :is(td,th):first-child{text-align:left}
+.audit #liveLedger tr:last-child td{font-weight:700;color:var(--blue,var(--teal))}
+.ticks{display:flex;gap:3px;margin:5px 0}
+.ticks i{display:grid;place-items:center;height:19px;width:19px;font-size:12px;border-radius:5px;font-style:normal;background:color-mix(in srgb,currentColor 11%,transparent)}
+.hit{color:var(--up,#15ba91)}.miss{color:var(--down,#ef6683)}
+@media(max-width:380px){.audit table{font-size:12px}.livePairs span{font-size:11px}.livePairs b{font-size:15px}}
+@media print{.audit details{display:block!important}.audit table{font-size:10px}.audit details{break-inside:avoid}}
+
+#preferences:not([open]) .pop{display:none}

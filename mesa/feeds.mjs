@@ -21,6 +21,31 @@ async function canada(){
   const row=data.observations.at(-1)
   return {date:date(row.d),eur:price(row.FXEURCAD.v)/price(row.FXUSDCAD.v),gbp:price(row.FXGBPCAD.v)/price(row.FXUSDCAD.v)}
 }
+export async function effr(){
+  const {refRates:[a,b]}=await external('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/2.json',3600)
+  if(a.type!=='EFFR'||b.type!=='EFFR')throw Error()
+  return {date:date(a.effectiveDate),value:number(a.percentRate),change:Math.round(100*(number(a.percentRate)-number(b.percentRate)))}
+}
+export function bookData(book,stamp=Date.now()){
+  const side=(levels,dir)=>{
+    const ten=levels.slice(0,10).map(([p,v])=>[price(p),price(v)])
+    if(ten.length!==10||ten.some(([p],i)=>i&&dir*(p-ten[i-1][0])<0))throw Error()
+    return {best:ten[0][0],size:ten.reduce((s,[,v])=>s+v,0)}
+  }
+  const bid=side(book.bids,-1),ask=side(book.asks,1),mid=(bid.best+ask.best)/2
+  if(ask.best<=bid.best||ask.best>bid.best*1.02)throw Error()
+  return {date:date(stamp),mid,spread:(ask.best-bid.best)/mid*10000,imbalance:(bid.size-ask.size)/(bid.size+ask.size)}
+}
+export async function depth(venue){
+  const cb=venue==='cb'
+  const res=await fetch(cb?'https://api.exchange.coinbase.com/products/BTC-USD/book?level=2':'https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=10',
+    {redirect:'manual',cf:{cacheEverything:true,cacheTtl:15},signal:AbortSignal.timeout(3800)})
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  const t=Date.parse(res.headers.get('date'))
+  if(!Number.isFinite(t)||Math.abs(Date.now()-t)>120000)throw Error()
+  return bookData(cb?data:Object.values(data.result)[0],t)
+}
 async function sofr(){
   const {refRates:[a,b]}=await external('https://markets.newyorkfed.org/api/rates/secured/sofr/last/2.json',3600)
   return {date:date(a.effectiveDate),value:number(a.percentRate),change:Math.round((number(a.percentRate)-number(b.percentRate))*100)}
@@ -99,7 +124,7 @@ export async function labor(env,id){
 }
 export const assets=['EURUSD','GBPUSD','BTCUSD','XAUUSD','NAS100']
 export async function report(symbol,env){
-  const feeds={cpi:()=>labor(env,"CUUR0000SA0"),jobs:()=>labor(env,"LNS14000000"),canada,sofr,odds:marketOdds,treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
+  const feeds={effr,...(symbol==='BTCUSD'?{coinDepth:()=>depth('cb'),krakenDepth:()=>depth('kr')}:{}),cpi:()=>labor(env,"CUUR0000SA0"),jobs:()=>labor(env,"LNS14000000"),canada,sofr,odds:marketOdds,treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
     const r=await env.SMC.fetch('https://smc.utalabs.tech/api/analyze?symbol='+symbol+'&tf=1h',{signal:AbortSignal.timeout(9500)})
     if(!r.ok)throw Error()
     const data=await r.json()

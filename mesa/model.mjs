@@ -1,3 +1,4 @@
+import {learners,names} from './agents.mjs'
 // Observations use timestamps at the START of an hourly candle.
 export function forecast(raw, now = Date.now()/1000, onTrial) {
   const clean = new Map()
@@ -44,12 +45,19 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
     return {...e,weight,raw:e.p,p:.5+weight*(e.p-.5)}
   }
   let hits=0,brier=0,count=0,positives=0
-  for(let i=Math.max(0,last-96);i<last;i++){
-    if(!continuous(i+1)) continue
+  const team=learners()
+  for(let i=5;i<last;i++){
+    if(!features[i]||!continuous(i+1))continue
+    if(i<last-96){
+      team.update(team.predict(features[i],bars[i][0],.5),Number(ret[i+1]>0),false)
+      continue
+    }
     const e=adjust(estimate(i))
     if(!e) continue
     const y=Number(ret[i+1]>0)
-    if(onTrial)onTrial({at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
+    const candidate=team.predict(features[i],bars[i][0],e.p)
+    if(onTrial)onTrial({candidate:candidate.p,at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
+    team.update(candidate,y,true)
     xy+=(e.raw-.5)*(y-.5)
     xx+=(e.raw-.5)**2
     rawBrier+=(e.raw-y)**2
@@ -59,8 +67,14 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
   }
   const closed=bars[last][0]+3600
   const stale=now-closed>=3600
+  const prediction=stale?null:adjust(estimate(last))
+  if(prediction){
+    const next=team.predict(features[last],bars[last][0],prediction.p)
+    prediction.agents=names.map((name,i)=>({name,p:next.votes[i],share:next.share[i]}))
+    prediction.candidate=next.p
+  }
   return {closed,stale,price:bars[last][1],history:bars.slice(-64),n,
     change:(bars[last][1]/bars[last-24][1]-1)*100,
     stats:count?{hits,count,brier:brier/count,rawBrier:rawBrier/count,coverage:coverage/count,positives}:null,
-    estimate:stale?null:adjust(estimate(last))}
+    estimate:prediction,experiment:team.summary()}
 }

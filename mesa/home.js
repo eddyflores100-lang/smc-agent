@@ -80,7 +80,8 @@ function explain(d){
   if(!live)say('No comparamos precios antiguos con una expectativa actual.')
   else{
     say('El cierre de '+money(d.price)+' quedó '+(t.dir===1?'por encima':'por debajo')+' de la banda violeta. Supertrend mantiene el sesgo '+ST+'.')
-    if(e)say('SMC compara retornos y volatilidad, y ajusta su probabilidad según los errores previos. En '+e.up+' de los 36 casos, la hora siguiente cerró más arriba. '+(e.p===.5?'Hay un empate.':same?'Ambos métodos apuntan en la misma dirección.':'La frecuencia histórica apunta en sentido contrario a la tendencia.'))
+    if(e?.active)say('El modelo adaptativo pondera los agentes según sus errores previos. '+(same?'Coincide con Supertrend.':'Difiere de Supertrend.'))
+    else if(e)say('SMC compara retornos y volatilidad, y ajusta su probabilidad según los errores previos. En '+e.up+' de los 36 casos, la hora siguiente cerró más arriba. '+(e.p===.5?'Hay un empate.':same?'Ambos métodos apuntan en la misma dirección.':'La frecuencia histórica apunta en sentido contrario a la tendencia.'))
     else say('SMC se abstiene hasta tener suficientes velas cerradas y comparables.')
     if(o&&e&&o.start===d.closed){
       const diff=Math.abs(o.probability-e.p)*100
@@ -90,7 +91,7 @@ function explain(d){
     if(opinion&&back&&back.count){
       const n=same?back.count-back.conflicts:back.conflicts
       const hits=same?back.smc-back.advantage:back.advantage
-      if(n>0)say('En '+n+' casos históricos en los que '+(same?'coincidieron':'discreparon')+', SMC acertó la dirección '+hits+' veces'+(same?'.':' y Supertrend '+(n-hits)+'.')+' Se excluyen empates.','verdict')
+      if(n>0)say('En '+n+' casos históricos en los que el modelo base y Supertrend '+(same?'coincidieron':'discreparon')+', SMC acertó la dirección '+hits+' veces'+(same?'.':' y Supertrend '+(n-hits)+'.')+' Se excluyen empates.','verdict')
     }
     if(d.note){say('SMC · '+d.ai.provider+' · '+clock(d.ai.generated)+' Quito','desc');say(d.note,'verdict')}
     else if(e)say('Explicación estadística · basada en datos observados.','desc')
@@ -100,8 +101,8 @@ function explain(d){
   const hist=$('history')
   hist.replaceChildren()
   const line=str=>{const p=document.createElement('p');p.textContent=str;hist.append(p)}
-  if(d.stats)line('Prueba retrospectiva de SMC · '+d.stats.hits+' aciertos en '+d.stats.count+' intervalos. Brier '+d.stats.brier.toFixed(3)+' frente a 0,250 para un 50 % constante.')
-  if(d.alignment?.count)line('Comparación retrospectiva sin empates · '+d.alignment.count+' cierres. SMC acertó '+d.alignment.smc+' y Supertrend '+d.alignment.ref+'.')
+  if(d.stats)line('Prueba retrospectiva de la base SMC · '+d.stats.hits+' aciertos en '+d.stats.count+' intervalos. Brier '+d.stats.brier.toFixed(3)+' frente a 0,250 para un 50 % constante.')
+  if(d.alignment?.count)line('Comparación retrospectiva del modelo base sin empates · '+d.alignment.count+' cierres. SMC acertó '+d.alignment.smc+' y Supertrend '+d.alignment.ref+'.')
   line('Registro del Worker · '+sc.logged+' observaciones. '+(sc.count?'En '+sc.count+' cierres comparables, SMC acertó '+sc.smc+' y Supertrend '+sc.ref+'.':'Esperando cierres comparables.'))
   if(sc.external)line('Polymarket apuntó en la dirección del cierre de Yahoo en '+sc.extHits+' de '+sc.external+' horas. No equivale al resultado oficial del contrato.')
   line(sc.leader?'En '+sc.conflicts+' discrepancias tuvo más aciertos '+sc.leader+'.':'El Worker necesita al menos 30 discrepancias resueltas y 10 puntos de diferencia para destacar un método.')
