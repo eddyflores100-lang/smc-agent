@@ -2,7 +2,6 @@
 import os, time, json, traceback, math, requests
 from urllib.parse import quote
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 from torch import nn
