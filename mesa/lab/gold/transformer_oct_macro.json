@@ -1,0 +1,113 @@
+{
+  "asset": "XAU/USD spot",
+  "simulated": true,
+  "train": 3977,
+  "calibration": 935,
+  "threshold_validation": 936,
+  "test": 278,
+  "test_utc": [
+    "2026-10-01T00:00:00+00:00",
+    "2026-10-19T13:00:00+00:00"
+  ],
+  "slip_bps": 1,
+  "macro_vintage": "current vintage, seven-day lag; exploratory",
+  "calendar_evaluated": false,
+  "models": {
+    "transformer": {
+      "threshold": null,
+      "validation": null,
+      "test": {
+        "cases": 278,
+        "signals": 0,
+        "coverage_pct": 0.0,
+        "direction_accuracy_pct": 50.0,
+        "selected_accuracy_pct": null,
+        "selected_wilson_95_pct": null,
+        "profitable_after_costs_pct": null,
+        "net_bps": 0.0,
+        "max_drawdown_bps": 0.0,
+        "brier": 0.2613462083793289
+      }
+    },
+    "bayes_ema": {
+      "threshold": null,
+      "validation": null,
+      "test": {
+        "cases": 278,
+        "signals": 0,
+        "coverage_pct": 0.0,
+        "direction_accuracy_pct": 50.36,
+        "selected_accuracy_pct": null,
+        "selected_wilson_95_pct": null,
+        "profitable_after_costs_pct": null,
+        "net_bps": 0.0,
+        "max_drawdown_bps": 0.0,
+        "brier": 0.2647958828081427
+      }
+    },
+    "logistic": {
+      "threshold": null,
+      "validation": null,
+      "test": {
+        "cases": 278,
+        "signals": 0,
+        "coverage_pct": 0.0,
+        "direction_accuracy_pct": 51.8,
+        "selected_accuracy_pct": null,
+        "selected_wilson_95_pct": null,
+        "profitable_after_costs_pct": null,
+        "net_bps": 0.0,
+        "max_drawdown_bps": 0.0,
+        "brier": 0.2755878554510716
+      }
+    },
+    "fusion": {
+      "threshold": null,
+      "validation": null,
+      "test": {
+        "cases": 278,
+        "signals": 0,
+        "coverage_pct": 0.0,
+        "direction_accuracy_pct": 53.6,
+        "selected_accuracy_pct": null,
+        "selected_wilson_95_pct": null,
+        "profitable_after_costs_pct": null,
+        "net_bps": 0.0,
+        "max_drawdown_bps": 0.0,
+        "brier": 0.27394740796300004
+      }
+    },
+    "fusion_macro": {
+      "threshold": null,
+      "validation": null,
+      "test": {
+        "cases": 278,
+        "signals": 0,
+        "coverage_pct": 0.0,
+        "direction_accuracy_pct": 52.88,
+        "selected_accuracy_pct": null,
+        "selected_wilson_95_pct": null,
+        "profitable_after_costs_pct": null,
+        "net_bps": 0.0,
+        "max_drawdown_bps": 0.0,
+        "brier": 0.2730920507926577
+      }
+    },
+    "majority": {
+      "test": {
+        "cases": 278,
+        "signals": 278,
+        "coverage_pct": 100.0,
+        "direction_accuracy_pct": 50.36,
+        "selected_accuracy_pct": 50.36,
+        "selected_wilson_95_pct": [
+          44.52,
+          56.19
+        ],
+        "profitable_after_costs_pct": 44.96,
+        "net_bps": -669.05,
+        "max_drawdown_bps": 746.75
+      }
+    }
+  }
+}
