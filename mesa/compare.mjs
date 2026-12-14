@@ -98,15 +98,42 @@ export async function recordAll(env,ms=Date.now()){
   await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
   await env.HISTORY.prepare("DELETE FROM ai_runs WHERE slot LIKE 'hour:%' AND started<?").bind(ms-30*86400000).run()
 }
+// A single text-only retry on a later visit. Never overwrite market observations.
+export async function retryNotes(env,ms,job){
+  if(!env.OPENROUTER_API_KEY||!['statistical','partial'].includes(job?.status)||ms-job.started<90000)return
+  const key=hourKey(ms)
+  const details=JSON.parse(job.details||'{}')
+  if(details.retry||details.attempts?.some(a=>a.provider==='OpenRouter'&&[401,402,403,429].includes(a.status)))return
+  const lock=await env.HISTORY.prepare("UPDATE ai_runs SET details=json_set(details,'$.retry','pending') WHERE slot=? AND started=? AND json_extract(details,'$.retry') IS NULL AND status IN ('statistical','partial')").bind(key,job.started).run()
+  if(!lock.meta.changes)return
+  const {results}=await env.HISTORY.prepare('SELECT symbol,payload FROM evaluations').all()
+  const batch=results.filter(r=>assets.includes(r.symbol)).map(({symbol,payload})=>{
+    const s=JSON.parse(payload)
+    const r=s.rows.find(x=>x.at===s.closed)
+    if(s.note||s.run!==job.started||s.closed!==Math.floor(ms/3600000)*3600||!r)return null
+    return {simbolo:symbol,tendencia:s.dir>0?'alcista':'bajista',estimacionAjustada:s.p??null,
+      relacion:s.p==null?'sin estimación':s.p===.5?'empate':Math.sign(s.p-.5)===s.dir?'coinciden':'difieren',
+      modelo:r.active?'adaptativo':'analogías',contexto:r.context?{balanceOtrosMercados:r.context.breadth,librosBTC:r.context.depth,polymarket:r.context.odds}:null}
+  }).filter(Boolean)
+  const {notes,attempts}=await generate(env,batch,['OpenRouter'])
+  let added=0
+  if(hourKey(Date.now())===key)for(const [symbol,item] of Object.entries(notes)){
+    const r=await env.HISTORY.prepare("UPDATE evaluations SET payload=json_patch(payload,?) WHERE symbol=? AND json_extract(payload,'$.run')=? AND json_extract(payload,'$.note') IS NULL").bind(JSON.stringify({...item,generated:Date.now()}),symbol,job.started).run()
+    added+=r.meta.changes
+  }
+  const status=added&&added===batch.length?'ok':added?'partial':job.status
+  await env.HISTORY.prepare("UPDATE ai_runs SET status=?,details=? WHERE slot=? AND started=?").bind(status,JSON.stringify({...details,retry:{attempts,added}}),key,job.started).run()
+}
 export async function ensureHour(env){
   const ms=Date.now()
   if(ms%3600000<7*60000)return
-  const exists=await env.HISTORY.prepare('SELECT status,started FROM ai_runs WHERE slot=?').bind(hourKey(ms)).first()
+  const exists=await env.HISTORY.prepare('SELECT status,started,details FROM ai_runs WHERE slot=?').bind(hourKey(ms)).first()
   if(!exists||(exists.status==='started'&&ms-exists.started>90000))await recordAll(env,ms)
+  else if(exists)await retryNotes(env,ms,exists)
 }
 function reading(stored,closed,p,raw){
   if(!stored?.note||closed!==stored.closed||stored.p!==(stored.version>=2?p:raw)||closed!==Math.floor(Date.now()/3600000)*3600)return null
-  return {note:stored.note,provider:stored.provider,model:stored.model,generated:stored.run}
+  return {note:stored.note,provider:stored.provider,model:stored.model,generated:stored.generated??stored.run}
 }
 export async function attachReading(env,report){
   const stored=await history(env,report.symbol).catch(()=>null)

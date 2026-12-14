@@ -17,7 +17,7 @@ El modelo base compara los retornos y la volatilidad con 36 episodios. El candid
 
 Para cada mercado se comparan las previsiones originales del candidato y del modelo base desde la versión 3. La selección exige al menos 60 direcciones comunes, más aciertos que ambos referentes (base y Supertrend), más del 50 % de aciertos y un Brier menor que 0,250 y que el de la base por más de 0,001. Si deja de satisfacerlo se recupera la base. Esta regla no es una prueba de significación estadística. Los rangos de precio siguen siendo los de los episodios históricos.
 
-El agente de contexto se evalúa aparte. Usa amplitud de los otros instrumentos y, en BTC, dos libros de órdenes recientes y las probabilidades de Polymarket disponibles al registrar la observación. Tras 24 cierres con datos empieza a publicar estimaciones de prueba. No rellena observaciones externas históricas. Las tasas EFFR aportan contexto a los comentarios. Los modelos de texto explican las señales sin controlar el bróker.
+El agente de contexto se evalúa aparte. Usa amplitud de los otros instrumentos y, en BTC, dos libros de órdenes recientes y las probabilidades de Polymarket disponibles al registrar la observación. Tras 24 cierres con datos empieza a publicar estimaciones de prueba. No rellena observaciones externas históricas. Las tasas EFFR aportan contexto a los comentarios. Los modelos de texto explican las señales sin controlar el bróker. Ante una respuesta incompleta o un fallo temporal, una visita posterior permite un único reintento de texto durante la misma hora, con un modelo gratuito de OpenRouter. Este proceso conserva los precios y las predicciones registradas.
 
 ## Verificación
 

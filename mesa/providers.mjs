@@ -50,7 +50,7 @@ export async function generate(env,entries,providers=['OpenRouter','Groq','Cloud
       }else{
         const request={
           ...(isGroq?{model:'openai/gpt-oss-20b'}:
-            attempts.length?{model:'openrouter/free'}:
+            attempts.length||providers.length===1?{model:'openrouter/free'}:
             {models:['nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free','openrouter/free']}),
           messages,temperature:0.15,response_format:{type:'json_object'},
           ...(isGroq?{max_completion_tokens:1600,reasoning_effort:'low',include_reasoning:false}:{max_tokens:4800,reasoning:{effort:'minimal',exclude:true}})

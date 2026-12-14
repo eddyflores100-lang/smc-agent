@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert'
 import {forecast} from './model.mjs'
 import {track,adaptive,contextAgent} from './agents.mjs'
 import {bookData} from './feeds.mjs'
-import {learn} from './compare.mjs'
+import {learn,retryNotes} from './compare.mjs'
 const stamp=1800000000
 const series=Array.from({length:300},(_,i)=>({time:stamp-(300-i)*3600,close:100+Math.sin(i/4)+i*.001}))
 const before=[],after=[]
@@ -57,3 +57,14 @@ for(let i=0;i<26;i++){
 }
 assert.equal(observed.at(-1).context.hits,1)
 assert.equal(test(data.map(r=>({...r,trend:1}))).duel.active,false)
+
+let claims=0
+const retryEnv={OPENROUTER_API_KEY:'mock',HISTORY:{prepare:()=>({bind:()=>({run:async()=>{claims++;return {meta:{changes:0}}}})})}}
+const failed={started:stamp*1000,status:'statistical',details:'{}'}
+await retryNotes(retryEnv,failed.started+89000,failed)
+await retryNotes(retryEnv,failed.started+92000,{...failed,details:'{"retry":"pending"}'})
+await retryNotes(retryEnv,failed.started+92000,{...failed,details:'{"attempts":[{"provider":"OpenRouter","status":429}]}'})
+await retryNotes(retryEnv,failed.started+92000,{...failed,status:'ok'})
+assert.equal(claims,0)
+await retryNotes(retryEnv,failed.started+92000,failed)
+assert.equal(claims,1)
