@@ -25,9 +25,10 @@ function view(d){
   let result='<p class="warn">'+(!m?'No hay datos suficientes.':m.stale?'Último cierre desactualizado. Estimación suspendida.':'Faltan cinco intervalos continuos o suficientes ejemplos comparables.')+'</p>'
   if(e)result='<div class="value">'+fmt(e.p*100,1)+' % <small>AL ALZA</small></div>'+
     '<div class="track"><i style="width:'+e.p*100+'%"></i></div><div class="row"><span class="pos">'+e.up+' subidas</span><span>'+(e.total-e.up)+' sin subida</span></div>'+
-    '<p>Resultado de los 36 episodios más parecidos. Rango histórico trasladado al último cierre.</p>'+
+    '<p>La probabilidad ajustada se acerca al 50 % cuando el historial aporta poca evidencia. Los recuentos muestran los 36 episodios originales.</p>'+
     stats([['P10',f(e.low)],['Mediana',f(e.median)],['P90',f(e.high)]])
   if(s)result+=stats([['Aciertos',s.hits+' / '+s.count],['Dirección',fmt(100*s.hits/s.count,1)+' %'],['Brier',fmt(s.brier,3)]])
+  if(s)result+='<p>Brier original '+fmt(s.rawBrier,3)+' · Ajustado '+fmt(s.brier,3)+' · Cobertura del rango '+fmt(s.coverage*100,1)+' %.</p>'
   let summary=!e?'Se suspende la estimación de la próxima hora.':strong?'Hay una inclinación histórica '+(e.p>.5?'alcista':'bajista')+' en esta muestra.':'La evidencia es insuficiente para activar una señal.'
   if(s)summary+=' '+(s.brier<.25?'El error probabilístico fue menor que':'El error probabilístico fue igual o mayor que')+' el de asignar siempre 50 % a una subida (Brier 0,250).'
   const {fx,treasury:t,bitcoin:b,kraken:k,mood:r,gold:g,sofr,canada,odds}=d
@@ -36,12 +37,13 @@ function view(d){
   if(d.symbol==='NAS100')summary+=' Los futuros de Nasdaq y el índice al contado pueden diferir.'
   if(dp===5&&fx&&m)summary+=' El último cierre se sitúa un '+signed((m.price/(d.symbol==='EURUSD'?fx.eur:fx.gbp)-1)*100)+' % frente a la referencia diaria del BCE.'
   if(sofr)summary+=' La tasa SOFR varió '+(sofr.change>0?'+':'')+sofr.change+' puntos básicos frente al día previo.'
-  if(d.symbol==='BTCUSD'&&odds&&e&&odds.start===m.closed)summary+=' La probabilidad implícita de subida en Polymarket difiere en '+fmt(Math.abs(odds.probability-e.p)*100,1)+' puntos de la frecuencia de SMC. La hora está en curso y las reglas de precio difieren.'
+  if(d.symbol==='BTCUSD'&&odds&&e&&odds.start===m.closed)summary+=' La probabilidad implícita de subida en Polymarket difiere en '+fmt(Math.abs(odds.probability-e.p)*100,1)+' puntos de la estimación de SMC. La hora está en curso y las reglas de precio difieren.'
+  if(d.cpi&&d.jobs)summary+=' En EE. UU., la inflación interanual fue del '+fmt(d.cpi.value,1)+' % y el desempleo del '+fmt(d.jobs.value,1)+' %. Son referencias mensuales.'
   if(t)summary+=' El rendimiento a 10 años está '+Math.abs(t.spread)+' puntos básicos '+(t.spread>=0?'por encima':'por debajo')+' del de 2 años.'
   const feed=(name,url,o,value,note,daily=false)=>{
-    const old=o&&Date.now()-Date.parse(o.date)>(daily?5*86400000:900000)
+    const old=o&&Date.now()-Date.parse(o.date)>(o.month?75*86400000:daily?5*86400000:900000)
     return '<div class="feed"><a target="_blank" rel="noreferrer" href="'+url+'">'+name+' ↗</a>'+
-      (o?'<b>'+value+'</b><p>'+note+'</p><small class="'+(old?'warn':'')+'">'+(old?'Dato anterior · ':'')+date(o.date,daily)+'</small>':'<p class="warn">Sin respuesta verificable</p>')+'</div>'
+      (o?'<b>'+value+'</b><p>'+note+'</p><small class="'+(old?'warn':'')+'">'+(old?'Dato anterior · ':'')+(o.month?new Date(o.date).toLocaleDateString('es-EC',{month:'long',year:'numeric',timeZone:'UTC'}):date(o.date,daily))+'</small>':'<p class="warn">Sin respuesta verificable</p>')+'</div>'
   }
   return '<div class="grid"><article><div class="row"><h2>'+tag+'</h2><small>'+d.symbol+'</small></div>'+chartHTML+
     '</article><article><div class="row"><h2>Próxima hora</h2><span class="pill '+(strong?'pos':'warn')+'">'+(strong?'Sesgo histórico':'Sin señal')+'</span></div>'+result+'</article></div>'+
@@ -52,10 +54,12 @@ function view(d){
     feed('Coinbase','https://api.exchange.coinbase.com/products/BTC-USD/ticker',b,b&&fmt(b.value)+' USD','BTC/USD · última transacción')+
     feed('Kraken','https://api.kraken.com/0/public/Ticker?pair=XBTUSD',k,k&&fmt(k.value)+' USD','BTC/USD · hora de consulta')+
     feed('Alternative.me','https://alternative.me/crypto/fear-and-greed-index/',r,r&&r.value+' / 100','Sentimiento cripto · de miedo a codicia',true)+
+    feed('BLS · Inflación de EE. UU.','https://data.bls.gov/timeseries/CUUR0000SA0',d.cpi,d.cpi&&fmt(d.cpi.value,1)+' %','IPC urbano · variación interanual',true)+
+    feed('BLS · Empleo de EE. UU.','https://data.bls.gov/timeseries/LNS14000000',d.jobs,d.jobs&&fmt(d.jobs.value,1)+' %','Tasa de desempleo ajustada por estacionalidad',true)+
     feed('Banco de Canadá','https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/',canada,canada&&'EUR '+fmt(canada.eur,5)+' · GBP '+fmt(canada.gbp,5),'USD por unidad · cruces vía CAD',true)+
     feed('Reserva Federal de Nueva York','https://www.newyorkfed.org/markets/reference-rates/sofr',sofr,sofr&&fmt(sofr.value)+' %','SOFR · financiación garantizada',true)+
     feed('Polymarket · BTC',odds?'https://polymarket.com/event/'+odds.slug:'https://polymarket.com/',odds,odds&&fmt(odds.probability*100,1)+' % de subida','Precio implícito · hora en curso')+
-    '</div><details><summary>Cómo se evalúa el informe</summary><p>Se comparan los retornos de 1, 3 y 5 horas ajustados por volatilidad y el logaritmo de la volatilidad de 5 horas. Cada prueba usa los 36 vecinos más cercanos disponibles hasta entonces. Se evalúan hasta 96 intervalos previos sin saltos en las ventanas. P10 y P90 son percentiles empíricos, sin garantía de cobertura.</p><p>Una subida exige un cierre superior al anterior. El Brier es el promedio del error cuadrático de la probabilidad. Menor es mejor. Una señal exige 50 pruebas, más de 50 % de aciertos, Brier inferior a 0,25 y 65 % en una dirección. Este análisis no estima rentabilidad ni descuenta costos. Las nueve fuentes complementarias dan contexto y no intervienen en las órdenes. La práctica utiliza exclusivamente cotizaciones y velas del bróker.</p></details></article>'
+    '</div><details><summary>Cómo se evalúa el informe</summary><p>Se comparan los retornos de 1, 3 y 5 horas ajustados por volatilidad y el logaritmo de la volatilidad de 5 horas. Cada prueba usa los 36 vecinos más cercanos disponibles hasta entonces. Un ajuste secuencial reduce la distancia al 50 % según el error histórico, sin consultar el cierre futuro. Se evalúan hasta 96 intervalos previos sin saltos en las ventanas. P10 y P90 son percentiles empíricos, sin garantía de cobertura.</p><p>Una subida exige un cierre superior al anterior. El Brier es el promedio del error cuadrático de la probabilidad. Menor es mejor. Una señal exige 50 pruebas, más de 50 % de aciertos, Brier inferior a 0,25 y 65 % en una dirección. Este análisis no estima rentabilidad ni descuenta costos. Los once indicadores externos dan contexto y no intervienen en las órdenes. La práctica utiliza exclusivamente cotizaciones y velas del bróker.</p></details></article>'
 }
 async function refresh(){
   document.querySelector('.back').href='/mesa/inicio?s='+symbol
@@ -76,8 +80,18 @@ async function refresh(){
     if(seq!==id)return
     if(!response.ok||d.symbol!==symbol)throw Error()
     $('content').innerHTML=view(d)
+    if(d.ai){
+      const article=document.createElement('article')
+      article.className='full'
+      const title=document.createElement('h2'), note=document.createElement('p'), meta=document.createElement('small')
+      title.textContent='Interpretación de SMC'
+      note.textContent=d.ai.note
+      meta.textContent=d.ai.provider+' · '+date(d.ai.generated)+' Quito'
+      article.append(title,note,meta)
+      $('content').querySelector('.grid').after(article)
+    }
     data=d
-    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood,d.canada,d.sofr,d.odds].filter(Boolean).length+' de 9 fuentes complementarias'
+    $('notice').textContent='Corte del informe · '+date(d.asOf)+' Quito   /   '+[d.treasury,d.fx,d.gold,d.bitcoin,d.kraken,d.mood,d.canada,d.sofr,d.odds,d.cpi,d.jobs].filter(Boolean).length+' de 11 indicadores externos'
     $('pdf').disabled=$('json').disabled=false
   }catch{if(seq===id)$('notice').textContent='No se pudo generar el informe. Vuelve a actualizar.'}
   finally{if(seq===id)$('reload').disabled=false}

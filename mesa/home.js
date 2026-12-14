@@ -1,5 +1,6 @@
 import {renderChart} from './chart.js'
 import './account.js'
+import {panel,technical,intervals,mini} from './desk.js'
 const $=id=>document.getElementById(id)
 const symbols={
  BTCUSD:['Bitcoin','₿','#ffb859','COINBASE:BTCUSD','COINBASE-BTCUSD'],
@@ -21,7 +22,7 @@ const paths={
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 for(const k of ['candles','area','refresh','expand'])$(k).innerHTML=icon(k)
 $('candles').setAttribute('aria-pressed','true')
-document.querySelectorAll('#mobile a').forEach((a,i)=>a.insertAdjacentHTML('afterbegin',icon(['area','list','compare','report','bot'][i])))
+document.querySelectorAll('#mobile a').forEach((a,i)=>a.insertAdjacentHTML('afterbegin',icon(['area','list','ai','compare','report'][i])))
 const money=(n,s=symbol)=>Number(n).toLocaleString('es-EC',{minimumFractionDigits:/^(EUR|GBP)/.test(s)?5:2,maximumFractionDigits:/^(EUR|GBP)/.test(s)?5:2})
 const percent=n=>(100*n).toLocaleString('es-EC',{minimumFractionDigits:1,maximumFractionDigits:1})+' %'
 const change=n=>(n>0?'+':'')+Number(n).toFixed(2).replace('.',',')+' %'
@@ -34,17 +35,19 @@ function quotes(){
     let b=$('pick'+s)
     if(!b){
       b=document.createElement('button');b.className='pick';b.id='pick'+s
-      b.onclick=()=>{select(s);$('grafico').scrollIntoView({block:'start'})}
+      b.onclick=()=>{select(s);if(innerWidth<800)$('grafico').scrollIntoView({block:'start'})}
       $('list').append(b)
     }
     b.setAttribute('aria-pressed',String(symbol===s))
-    b.innerHTML='<span><span class="coin" style="--color:'+color+'">'+badge+'</span><span><b>'+s+'</b><em>'+name+'</em></span></span><div><b>'+(item?money(item.price,s):'—')+'</b><em class="'+(item?.changePct>=0?'pos':'neg')+'">'+(item?change(item.changePct):'—')+'</em></div>'
+    b.innerHTML='<span><span class="coin" style="--color:'+color+'">'+badge+'</span><span><b>'+s+'</b><em>'+name+'</em></span></span>'+mini(s)+'<div><b>'+(item?money(item.price,s):'—')+'</b><em class="'+(item?.changePct>=0?'pos':'neg')+'">'+(item?change(item.changePct):'—')+'</em></div>'
   }
 }
 function redraw(){
   $('blank').hidden=!!data
   if(data){
+    technical(data,tf,money)
     $('price').textContent=money(data.price)
+    $('stamp').textContent='Consulta '+clock(Date.now())+' · Quito'
     $('delta').className=data.changePct>=0?'pos':'neg'
     $('delta').textContent=change(data.changePct)
     const at=data.asOf*1000,age=Date.now()-at
@@ -58,9 +61,10 @@ function ref(name,value,note,color,p){
    '<p class="desc">'+note+'</p>'
 }
 function explain(d){
+  panel(d,money,percent,clock)
   $('details').hidden=!d
   $('explain').replaceChildren()
-  if(!d){$('comparison').textContent='No hay datos horarios verificables. Vuelve a actualizar.';return}
+  if(!d){$('fastStats').textContent='Sin pronóstico verificable';$('pred').textContent='No se pudo verificar la serie horaria.';$('comparison').textContent='No hay datos horarios verificables. Vuelve a actualizar.';return}
   const e=d.estimate,o=d.odds,t=d.trend,sc=d.score,live=d.live
   const opinion=e?Math.sign(e.p-.5):0
   const same=opinion===t.dir
@@ -76,7 +80,7 @@ function explain(d){
   if(!live)say('No comparamos precios antiguos con una expectativa actual.')
   else{
     say('El cierre de '+money(d.price)+' quedó '+(t.dir===1?'por encima':'por debajo')+' de la banda violeta. Supertrend mantiene el sesgo '+ST+'.')
-    if(e)say('SMC busca movimientos y volatilidad similares. En '+e.up+' de los 36 casos, la hora siguiente cerró más arriba. '+(e.p===.5?'Hay un empate.':same?'Ambos métodos apuntan en la misma dirección.':'La frecuencia histórica apunta en sentido contrario a la tendencia.'))
+    if(e)say('SMC compara retornos y volatilidad, y ajusta su probabilidad según los errores previos. En '+e.up+' de los 36 casos, la hora siguiente cerró más arriba. '+(e.p===.5?'Hay un empate.':same?'Ambos métodos apuntan en la misma dirección.':'La frecuencia histórica apunta en sentido contrario a la tendencia.'))
     else say('SMC se abstiene hasta tener suficientes velas cerradas y comparables.')
     if(o&&e&&o.start===d.closed){
       const diff=Math.abs(o.probability-e.p)*100
@@ -88,7 +92,7 @@ function explain(d){
       const hits=same?back.smc-back.advantage:back.advantage
       if(n>0)say('En '+n+' casos históricos en los que '+(same?'coincidieron':'discreparon')+', SMC acertó la dirección '+hits+' veces'+(same?'.':' y Supertrend '+(n-hits)+'.')+' Se excluyen empates.','verdict')
     }
-    if(d.note)say('IA de SMC · '+d.note,'verdict')
+    if(d.note){say('SMC · '+d.ai.provider+' · '+clock(d.ai.generated)+' Quito','desc');say(d.note,'verdict')}
     else if(e)say('Explicación estadística · basada en datos observados.','desc')
     if(sc.leader&&!same)say('Historial en vivo · '+sc.leader+' ha registrado más aciertos cuando ambos métodos difieren.','verdict')
     if(e&&d.stats&&(d.stats.brier>=.25||d.stats.hits/d.stats.count<=.5||Math.abs(e.p-.5)<.15))say('Señal débil. La muestra o el desempeño histórico no superan todos los filtros.','warn')
@@ -138,6 +142,9 @@ function select(s){
   $('context').textContent='Consulta la valoración técnica de '+tv+' directamente en TradingView. '+(s==='XAUUSD'||s==='NAS100'?'Es una referencia al contado y el gráfico principal usa futuros. ':'')+'La línea violeta es un cálculo local independiente.'
   $('outside').href='https://www.tradingview.com/symbols/'+url+'/technicals/'
   data=null;comparison=null;redraw();quotes();refresh()
+  panel(null,money,percent,clock)
+  intervals(symbol)
+  const item=$('pick'+symbol);if(item)$('list').scrollLeft=Math.max(0,item.offsetLeft-14)
 }
 for(const [k,label] of Object.entries({'5m':'5 m','15m':'15 m','1h':'1 h','4h':'4 h'})){
   const b=document.createElement('button');b.textContent=label
@@ -154,6 +161,8 @@ $('embed').onclick=()=>{
   $('tv').append(frame);$('embed').textContent='Ocultar señal'
 }
 $('refresh').onclick=refresh
+$('syncTF').onclick=()=>intervals(symbol,true)
+document.addEventListener('spark-ready',quotes)
 const updateNav=()=>{
   const anchors=[...document.querySelectorAll('#mobile a[href^="#"]')]
   const visible=anchors.filter(a=>$(a.hash.slice(1)).getBoundingClientRect().top<=innerHeight*.38)

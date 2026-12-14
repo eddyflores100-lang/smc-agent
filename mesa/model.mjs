@@ -36,20 +36,31 @@ export function forecast(raw, now = Date.now()/1000, onTrial) {
     return {up,total:sample.length,p:up/sample.length,low:bars[i][1]*Math.exp(sample[3]),
       high:bars[i][1]*Math.exp(sample[32]),median:bars[i][1]*Math.exp((sample[17]+sample[18])/2)}
   }
+  // Online shrinkage toward 50%. Each prediction only uses earlier resolved outcomes.
+  let xy=.25,xx=1,rawBrier=0,coverage=0
+  function adjust(e){
+    if(!e)return null
+    const weight=Math.max(.10,Math.min(1,xy/xx))
+    return {...e,weight,raw:e.p,p:.5+weight*(e.p-.5)}
+  }
   let hits=0,brier=0,count=0,positives=0
   for(let i=Math.max(0,last-96);i<last;i++){
     if(!continuous(i+1)) continue
-    const e=estimate(i)
+    const e=adjust(estimate(i))
     if(!e) continue
     const y=Number(ret[i+1]>0)
     if(onTrial)onTrial({at:bars[i][0]+3600,smc:e.p,result:Math.sign(ret[i+1]),i})
+    xy+=(e.raw-.5)*(y-.5)
+    xx+=(e.raw-.5)**2
+    rawBrier+=(e.raw-y)**2
+    coverage+=Number(bars[i+1][1]>=e.low&&bars[i+1][1]<=e.high)
     count++; positives+=y
     hits+=Number((e.p>0.5)===Boolean(y)); brier+=(e.p-y)**2
   }
   const closed=bars[last][0]+3600
-  const stale=now-closed>4500
+  const stale=now-closed>=3600
   return {closed,stale,price:bars[last][1],history:bars.slice(-64),n,
     change:(bars[last][1]/bars[last-24][1]-1)*100,
-    stats:count?{hits,count,brier:brier/count,positives}:null,
-    estimate:stale?null:estimate(last)}
+    stats:count?{hits,count,brier:brier/count,rawBrier:rawBrier/count,coverage:coverage/count,positives}:null,
+    estimate:stale?null:adjust(estimate(last))}
 }

@@ -1,5 +1,5 @@
 import {widget} from './tv.mjs'
-import {comparison,recordAll} from './compare.mjs'
+import {comparison,recordAll,ensureHour,attachReading} from './compare.mjs'
 import {assets,report} from './feeds.mjs'
 import {Guard,broker} from './broker.mjs'
 import files from './bundle.mjs'
@@ -10,13 +10,14 @@ const security={'Cache-Control':'private, no-store, no-transform','X-Content-Typ
 const json=(object,status=200)=>Response.json(object,{status,headers:security})
 export default {
   async scheduled(event,env){await recordAll(env)},
-  async fetch(req,env){
+  async fetch(req,env,ctx){
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'))
     if(u.origin!==origin)return new Response('Not found',{status:404})
     if(path==='/mesa/compare'&&req.method==='GET'){
       const s=new URL(req.url).searchParams.get('s')
       if(!assets.includes(s))return json({error:'Activo no válido'},400)
+      ctx.waitUntil(ensureHour(env).catch(()=>{}))
       try{return json(await comparison(env,s))}catch{return json({error:'Serie sin verificar'},503)}
     }
     if(['GET','HEAD'].includes(req.method)&&(path==='/'||path==='/mesa/inicio')){
@@ -57,12 +58,13 @@ export default {
     if(path==='/mesa/report'&&req.method==='GET'){
       const key=u.searchParams.get('s')
       if(!assets.includes(key))return json({error:'Activo no válido.'},400)
-      return json(await report(key,env))
+      ctx.waitUntil(ensureHour(env).catch(()=>{}))
+      return json(await attachReading(env,await report(key,env)))
     }
     if(req.method==='GET'&&(path==='/mesa'||path.startsWith('/mesa/'))){
       const name=path.slice(6)||'index.html'
       if(!Object.hasOwn(files,name))return json({error:'No encontrado'},404)
-      const mime=name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'application/javascript'
+      const mime=name.endsWith('svg')?'image/svg+xml':name.endsWith('html')?'text/html':name.endsWith('css')?'text/css':'application/javascript'
       return new Response(files[name],{headers:{...security,'Content-Type':mime+'; charset=utf-8'}})
     }
     return env.SMC.fetch(req)

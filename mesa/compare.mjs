@@ -1,3 +1,4 @@
+import {generate,inputs} from './providers.mjs'
 import {forecast} from './model.mjs'
 import {assets,marketOdds} from './feeds.mjs'
 // Supertrend using Wilder ATR. Only completed observations feed the comparison.
@@ -61,36 +62,53 @@ async function history(env,symbol){
 async function save(env,symbol,snapshot){
   await env.HISTORY.prepare("INSERT INTO evaluations(symbol,payload) VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET payload=excluded.payload").bind(symbol,JSON.stringify(snapshot)).run()
 }
-async function explain(env,obs,metrics,odds){
-  const e=obs.estimate
-  if(!e)return null
-  const direction=obs.trend.dir>0?'alcista':'bajista'
-  const same=e.p===.5?'empate de SMC':Math.sign(e.p-.5)===obs.trend.dir?'coinciden':'difieren'
-  const brief='Supertrend es '+direction+' por la posición del cierre respecto a su banda de volatilidad. SMC busca episodios con retornos y volatilidad similares. '+e.up+' de 36 terminaron al alza, los demás sin subida. Relación: '+same+'. '+(metrics.leader?'En desacuerdos previos tuvo más aciertos '+metrics.leader+'.':'Aún no hay líder claro en desacuerdos.')+(odds?' Polymarket mide expectativas que cambian durante la hora y tiene su propia regla de liquidación.':'')
-  try{
-    const out=await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast',{messages:[
-      {role:'system',content:'Eres analista. En español sencillo y en dos frases breves sin cifras, explica por qué los métodos coinciden o discrepan. Explica el contraste entre tendencia y analogías. No inventes causas, datos o noticias. Sin consejos financieros, garantías, títulos ni markdown.'},
-      {role:'user',content:brief}],max_tokens:150,temperature:0.05})
-    const answer=out.response?.trim()
-    if(!answer||answer.length>430||answer.length<40||/[<>*#0-9]|compra|vende|venta|garant|recomiend|invertir|rentabilidad/i.test(answer))return null
-    return answer
-  }catch{return null}
+
+// One global batch per UTC hour. A delayed request can fill a missed cron slot,
+// with fixed inputs. One retry is allowed after 90 seconds if the job died.
+export const hourKey=ms=>'hour:'+Math.floor(ms/3600000)
+export async function recordAll(env,ms=Date.now()){
+  const key=hourKey(ms)
+  const lock=await env.HISTORY.prepare("INSERT INTO ai_runs(slot,started,status) VALUES(?,?,'started') ON CONFLICT(slot) DO UPDATE SET status='retrying',started=excluded.started WHERE ai_runs.status='started' AND ai_runs.started<excluded.started-90000").bind(key,ms).run()
+  if(!lock.meta.changes)return
+  const odds=await marketOdds().catch(()=>null)
+  const batch=await Promise.allSettled(assets.map(async symbol=>{
+    const [obs,previous]=await Promise.all([observe(env,symbol),history(env,symbol)])
+    const rows=learn(previous?.rows||[],obs,Math.floor(Date.now()/1000),symbol==='BTCUSD'?odds:null)
+    const snapshot={rows,version:2,note:null,closed:obs.closed,p:obs.estimate?.p,dir:obs.trend.dir,run:ms}
+    await save(env,symbol,snapshot)
+    return {symbol,obs,snapshot}
+  }))
+  const entries=batch.filter(r=>r.status==='fulfilled').map(r=>r.value)
+  const prompts=inputs(entries)
+  const {notes,attempts}=await generate(env,prompts,['OpenRouter','Groq','Cloudflare'])
+  for(const {symbol,snapshot} of entries){
+    if(notes[symbol]&&hourKey(Date.now())===key)await save(env,symbol,{...snapshot,...notes[symbol]})
+  }
+  const status=!entries.length?'no_data':!prompts.length?'closed':
+    Object.keys(notes).length===prompts.length?'ok':Object.keys(notes).length?'partial':'statistical'
+  const details=JSON.stringify({observed:entries.length,attempts})
+  await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
+  await env.HISTORY.prepare("DELETE FROM ai_runs WHERE slot LIKE 'hour:%' AND started<?").bind(ms-30*86400000).run()
 }
-export async function record(env,symbol){
-  const [obs,previous,odds]=await Promise.all([observe(env,symbol),history(env,symbol),symbol==='BTCUSD'?marketOdds().catch(()=>null):null])
-  const rows=learn(previous?.rows||[],obs,Math.floor(Date.now()/1000),odds)
-  const note=obs.live?await explain(env,obs,score(rows),odds):null
-  await save(env,symbol,{rows,note,closed:obs.closed,p:obs.estimate?.p,dir:obs.trend.dir,run:Date.now()})
+export async function ensureHour(env){
+  const ms=Date.now()
+  if(ms%3600000<7*60000)return
+  const exists=await env.HISTORY.prepare('SELECT status,started FROM ai_runs WHERE slot=?').bind(hourKey(ms)).first()
+  if(!exists||(exists.status==='started'&&ms-exists.started>90000))await recordAll(env,ms)
 }
-export async function recordAll(env){
-  const attempts=await Promise.allSettled(assets.map(s=>record(env,s)))
-  if(attempts.some(r=>r.status==='rejected'))throw Error('Faltan observaciones')
+function reading(stored,closed,p,raw){
+  if(!stored?.note||closed!==stored.closed||stored.p!==(stored.version===2?p:raw)||closed!==Math.floor(Date.now()/3600000)*3600)return null
+  return {note:stored.note,provider:stored.provider,model:stored.model,generated:stored.run}
+}
+export async function attachReading(env,report){
+  const stored=await history(env,report.symbol).catch(()=>null)
+  report.ai=reading(stored,report.model?.closed,report.model?.estimate?.p,report.model?.estimate?.raw)
+  return report
 }
 export async function comparison(env,symbol){
   const [obs,stored,odds]=await Promise.all([observe(env,symbol),history(env,symbol).catch(()=>null),
     symbol==='BTCUSD'?marketOdds().catch(()=>null):null])
-
   const {bars,...snapshot}=obs
-  const matched=stored&&stored.closed===obs.closed&&stored.p===obs.estimate?.p&&stored.dir===obs.trend.dir
-  return {...snapshot,symbol,odds,note:matched?stored.note:null,run:stored?.run,score:score(stored?.rows||[])}
+  const ai=stored?.dir===obs.trend.dir?reading(stored,obs.closed,obs.estimate?.p,obs.estimate?.raw):null
+  return {...snapshot,symbol,odds,ai,note:ai?.note??null,run:stored?.run,score:score(stored?.rows||[])}
 }

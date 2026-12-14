@@ -1,4 +1,19 @@
-# SMC Agent · Mesa de análisis y cuenta
+# AliceLabs SMC · Terminal de mercados
+
+[Políticas](https://smc.utalabs.tech/mesa/politicas.html) · [Licencia](./LICENSE) · [Créditos](./THIRD_PARTY_NOTICES.md)
+
+## Herramientas del gráfico
+
+La barra de dibujo incluye líneas de tendencia, niveles horizontales, medición porcentual, deshacer y borrado. El gráfico permite zoom, desplazamiento, exportación PNG y visualización clara u oscura. El selector de indicadores configura EMA de 20, 50 y 200, SMA de 20 y Bollinger de 20 con dos desviaciones. El panel inferior alterna RSI, histograma MACD, estocástico, ATR y volumen. La tabla compara 5 minutos, 15 minutos, 1 hora y 4 horas. Los ajustes visuales se guardan en el navegador.
+
+## Evaluación y generación de comentarios
+
+El modelo de vecinos calcula una frecuencia de subida a una hora. En cada paso se reduce la distancia respecto a 0,5 mediante un peso estimado con los resultados anteriores. Si x es la frecuencia menos 0,5 e y es el resultado binario menos 0,5, el peso es (0,25 + suma de xy) / (1 + suma de x²), limitado a [0,1, 1]. Se publican el Brier original y el ajustado, los aciertos y la cobertura empírica del intervalo. No se usa la vela evaluada para ajustar su propio pronóstico.
+
+Para desplegar, definir los secretos `OPENROUTER_API_KEY` y `GROQ_API_KEY` solo en Cloudflare. Aplicar el esquema D1 antes del primer despliegue. D1 registra un lote horario con una reclamación atómica y permite un único reintento de un trabajo interrumpido tras 90 segundos. Desde el minuto 7, una visita puede iniciar un lote omitido. El Worker usa modelos gratuitos de OpenRouter, después Groq si el proyecto lo permite y por último Workers AI. Si fallan queda disponible la interpretación estadística. El plan de Groq depende de la cuenta. No se comparten secretos, datos del bróker ni datos de visitantes en prompts.
+
+El BLS aporta el IPC urbano sin ajuste estacional y la tasa de desempleo ajustada. Los valores incluyen el mes observado. Si el BLS no responde se utiliza la última lectura disponible.
+
 
 [Panel principal](https://smc.utalabs.tech/) · [Informes y conexión de cuenta](https://smc.utalabs.tech/mesa)
 
@@ -11,7 +26,7 @@ La portada usa un gráfico interactivo de velas o línea, desplazamiento, zoom, 
 - El widget oficial de [TradingView](https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/) se abre bajo demanda en un origen independiente, sin acceso al formulario de cuenta. El Worker no extrae sus valoraciones.
 - En Bitcoin, la probabilidad implícita de Polymarket se contrasta con la frecuencia de subida de SMC. El contrato usa su propia fuente y se negocia durante la hora. La comparación no equivale a un resultado oficial de liquidación.
 - En el minuto 6 de cada hora UTC el Worker guarda observaciones en D1, comprueba los cierres previos y conserva hasta 360 registros por instrumento. Se omiten empates y cierres ausentes. Para destacar una referencia exige 30 discrepancias resueltas y una diferencia de 10 puntos porcentuales. El historial en vivo se muestra separado del análisis retrospectivo.
-- Workers AI solo redacta comentarios a partir de datos públicos. Si falta cuota, el panel explica el contraste a partir de cifras observadas. Nunca se reentrenan pesos ni se modifican permisos o reglas de ejecución con estos resultados.
+- La cadena de IA solo redacta comentarios a partir de datos públicos. Si falta cuota, el panel explica el contraste a partir de cifras observadas. Nunca se reentrenan pesos ni se modifican permisos o reglas de ejecución con estos resultados.
 
 ## Qué mide el informe
 

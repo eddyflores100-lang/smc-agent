@@ -72,9 +72,34 @@ async function mood(){
   if(value<0||value>100)throw Error()
   return {date:date(number(data.timestamp)*1000),value}
 }
+// Monthly series, capped by a shared four-hour D1 cache to respect the BLS public quota.
+export async function labor(env,id){
+  if(!['CUUR0000SA0','LNS14000000'].includes(id))throw Error()
+  const key='bls:'+id, now=Date.now()
+  const saved=await env.HISTORY.prepare('SELECT started,details FROM ai_runs WHERE slot=?').bind(key).first()
+  if(saved&&now-saved.started<14400000)return JSON.parse(saved.details)
+  const claim=await env.HISTORY.prepare("INSERT INTO ai_runs (slot,started,status) VALUES(?,?,'monthly') ON CONFLICT(slot) DO UPDATE SET started=excluded.started WHERE ai_runs.started<?").bind(key,now,now-14400000).run()
+  if(!claim.meta.changes)return saved?.details?JSON.parse(saved.details):null
+  try{
+    const d=await external('https://api.bls.gov/publicAPI/v1/timeseries/data/'+id,14400)
+    const series=d.Results.series[0]
+    if(d.status!=='REQUEST_SUCCEEDED'||series.seriesID!==id)throw Error()
+    const rows=series.data.filter(x=>/^M(0[1-9]|1[0-2])$/.test(x.period))
+    const first=rows[0]
+    const when=date(first.year+'-'+first.period.slice(1)+'-01')
+    const prior=rows.find(x=>+x.year===+first.year-1&&x.period===first.period)
+    const value=id==='CUUR0000SA0'?100*(price(first.value)/price(prior.value)-1):number(first.value)
+    const report={date:when,value,month:true}
+    await env.HISTORY.prepare('UPDATE ai_runs SET details=? WHERE slot=?').bind(JSON.stringify(report),key).run()
+    return report
+  }catch{
+    await env.HISTORY.prepare('UPDATE ai_runs SET started=? WHERE slot=?').bind(now-14400000+1800000,key).run()
+    return saved?.details?JSON.parse(saved.details):null
+  }
+}
 export const assets=['EURUSD','GBPUSD','BTCUSD','XAUUSD','NAS100']
 export async function report(symbol,env){
-  const feeds={canada,sofr,odds:marketOdds,treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
+  const feeds={cpi:()=>labor(env,"CUUR0000SA0"),jobs:()=>labor(env,"LNS14000000"),canada,sofr,odds:marketOdds,treasury,fx,bitcoin,kraken,gold,mood,model:async()=>{
     const r=await env.SMC.fetch('https://smc.utalabs.tech/api/analyze?symbol='+symbol+'&tf=1h',{signal:AbortSignal.timeout(9500)})
     if(!r.ok)throw Error()
     const data=await r.json()

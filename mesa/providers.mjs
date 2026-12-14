@@ -1,0 +1,73 @@
+// Fixed providers, fixed schema, fixed prompts. Never pass request headers, portfolio or broker credentials.
+const groq='https://api.groq.com/openai/v1/chat/completions'
+const openrouter='https://openrouter.ai/api/v1/chat/completions'
+const instruction='Responde solo con un objeto JSON. Una clave por cada símbolo, con una frase breve en español. Ejemplo de formato {"BTCUSD":"La tendencia de Supertrend contrasta con la frecuencia histórica de SMC porque miden fenómenos distintos."}. Explica cada relación con lenguaje sencillo. Si falta estimación, señala la falta de datos. Sin cifras, consejos, precios ni markdown.'
+export function inputs(entries){
+  return entries.filter(x=>x.obs.live).map(({symbol,obs})=>({
+    simbolo:symbol,tendencia:obs.trend.dir>0?'alcista':'bajista',
+    estimacionAjustada:obs.estimate?Number(obs.estimate.p.toFixed(3)):null,
+    relacion:!obs.estimate?'sin estimación':obs.estimate.p===.5?'empate':Math.sign(obs.estimate.p-.5)===obs.trend.dir?'coinciden':'difieren',
+    aciertos:obs.stats?.hits,pruebas:obs.stats?.count,brier:obs.stats?Number(obs.stats.brier.toFixed(3)):null
+  }))
+}
+function safeNote(str){
+  return typeof str==='string'&&str.length>=36&&str.length<=420&&
+   !/[<>#*\[\]{}0-9]|https?:|recomiend|garant|\b(compra|vender|venta|vende|comprar|invierte|invertir|apuesta|rentabilidad|trade|stop)\b/i.test(str)&&
+   /\b(la|el|que|en|del|de|los|las|una)\b/i.test(str)
+}
+export function decode(text,entries){
+  if(typeof text!=='string'||text.length>8000)return {}
+  try{
+    const object=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))
+    const out={}
+    for(const {simbolo} of entries){
+      const value=object[simbolo]
+      if(safeNote(value))out[simbolo]=value.trim()
+    }
+    return out
+  }catch{return {}}
+}
+export async function generate(env,entries,providers=['OpenRouter','Groq','Cloudflare'],send=fetch){
+  const notes={},attempts=[]
+  for(const provider of providers){
+    const missing=entries.filter(o=>!notes[o.simbolo])
+    if(!missing.length)break
+    if(provider==='OpenRouter'&&attempts.some(a=>a.provider===provider&&[401,402,403,429].includes(a.status)))continue
+    const isGroq=provider==='Groq',cf=provider==='Cloudflare'
+    const key=isGroq?env.GROQ_API_KEY:env.OPENROUTER_API_KEY
+    if(cf?!env.AI:!key)continue
+    const messages=[{role:'system',content:instruction},{role:'user',content:JSON.stringify(missing)}]
+    try{
+      let text,model
+      if(cf){
+        model='@cf/meta/llama-3.1-8b-instruct-fast'
+        const result=await env.AI.run(model,{messages,temperature:0.1,max_tokens:750})
+        text=result.response
+      }else{
+        const request={
+          ...(isGroq?{model:'openai/gpt-oss-20b'}:
+            attempts.length?{model:'openrouter/free'}:
+            {models:['nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free','openrouter/free']}),
+          messages,temperature:0.15,response_format:{type:'json_object'},
+          ...(isGroq?{max_completion_tokens:1600,reasoning_effort:'low',include_reasoning:false}:{max_tokens:4800,reasoning:{effort:'minimal',exclude:true}})
+        }
+        const response=await send(isGroq?groq:openrouter,{
+          method:'POST',redirect:'manual',signal:AbortSignal.timeout(isGroq?7000:20000),
+          headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+          body:JSON.stringify(request)
+        })
+        if(!response.ok){attempts.push({provider,status:response.status});continue}
+        const data=await response.json()
+        text=data.choices?.[0]?.message?.content
+        model=data.model||request.model||'openrouter/free'
+      }
+      const parsed=decode(text,missing)
+      for(const [symbol,note] of Object.entries(parsed)){
+        if([env.GROQ_API_KEY,env.OPENROUTER_API_KEY].some(k=>k&&note.includes(k)))continue
+        notes[symbol]={note,provider,model:/^[a-zA-Z0-9@._:/-]{1,110}$/.test(model)?model:provider}
+      }
+      attempts.push({provider,status:200,accepted:Object.keys(parsed).length})
+    }catch{attempts.push({provider,status:'unavailable'})}
+  }
+  return {notes,attempts}
+}

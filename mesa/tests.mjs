@@ -89,7 +89,10 @@ assert.equal(score(Array.from({length:30},()=>({result:1,trend:1,smc:.25}))).lea
 const db=new Map()
 const mockEnv={
   SMC:{fetch:async url=>Response.json({symbol:new URL(url).searchParams.get('symbol'),source:'yahoo',candles:series})},
-  HISTORY:{prepare:()=>({bind:(k,val)=>({first:async()=>db.get(k),run:async()=>db.set(k,{payload:val})})})},
+  HISTORY:{prepare:sql=>({bind:(k,val)=>({first:async()=>db.get(k),run:async()=>{
+    if(sql.includes('INTO evaluations'))db.set(k,{payload:val})
+    return {meta:{changes:1}}
+  }})})},
   AI:{run:async()=>{throw Error('Quota')}}
 }
 const originalFetch=globalThis.fetch
@@ -100,3 +103,39 @@ try{
   assert.equal(JSON.parse(db.get('BTCUSD').payload).note,null)
 }finally{globalThis.fetch=originalFetch}
 console.log('OK: trend, timestamps, no duplicate forecasts, delayed scoring, D1 and AI fallback')
+
+import {indicators} from './indicators.mjs'
+import {generate,decode} from './providers.mjs'
+const signals=indicators(series)
+assert(Math.abs(signals.rsi.at(-1)-100)<1e-10)
+assert(signals.ema20.at(-1)>signals.ema50.at(-1))
+assert(signals.upper.at(-1)>signals.lower.at(-1))
+assert(Math.abs(signals.atr.at(-1)-.002)<1e-8)
+assert.deepEqual(signals.hist.slice(0,120),indicators(series.slice(0,120)).hist)
+assert(Math.abs(m.estimate.p-.5)<=Math.abs(m.estimate.raw-.5))
+assert(m.stats.coverage<=1&&m.stats.coverage>=0)
+const prior=[]
+forecast(series,now,a=>prior.push(a))
+const later=[]
+forecast(series.map((b,i)=>i===299?{...b,close:9}:b),now,a=>later.push(a))
+assert.deepEqual(prior.map(a=>a.smc),later.map(a=>a.smc))
+const items=[{simbolo:'BTCUSD'}]
+const note='El precio sigue una tendencia diferente a la frecuencia histórica.'
+const secretEnv={OPENROUTER_API_KEY:'mock-router-key',GROQ_API_KEY:'mock-groq-key',AI:{run:async()=>({response:JSON.stringify({BTCUSD:note})})}}
+let providerCalls=0
+const fallback=await generate(secretEnv,items,undefined,async(url,o)=>{
+  providerCalls++
+  assert(!o.body.includes('mock-'))
+  assert.equal(o.redirect,'manual')
+  if(url.includes('openrouter.ai')){
+    const p=JSON.parse(o.body)
+    assert(p.models.every(id=>id.endsWith(':free')||id==='openrouter/free'))
+    return new Response('{}',{status:429})
+  }
+  return new Response('{}',{status:403})
+})
+assert.equal(providerCalls,2)
+assert.equal(fallback.notes.BTCUSD.provider,'Cloudflare')
+assert.equal(decode('{"BTCUSD":"Compra ahora sin analizar los riesgos del mercado."}',items).BTCUSD,undefined)
+assert.equal(decode('malformed',items).BTCUSD,undefined)
+console.log('OK: chart indicators, leakage guard, forecast shrinkage, AI provider fallback and response filtering')
