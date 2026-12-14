@@ -15,7 +15,7 @@ from sklearn.ensemble import ExtraTreesRegressor
 
 MARKETS={'XAUUSD':('GC=F','088691'),'EURUSD':('EURUSD=X','099741'),
          'GBPUSD':('GBPUSD=X','096742'),'BTCUSD':('BTC-USD','133741'),'NAS100':('NQ=F','209742')}
-AUX={'USD':'DX-Y.NYB','WTI':'CL=F','SP':'^GSPC','VIX':'^VIX'}
+AUX={'USD':'DX-Y.NYB','WTI':'CL=F','SP':'^GSPC','VIX':'^VIX','TNX':'^TNX','IRX':'^IRX'}
 FRED=['DFII10','T10Y2Y','DGS10']
 EVENTS={'2022-02-24':'Invasión rusa de Ucrania','2023-10-07':'Ataques en Israel',
         '2024-01-12':'Ataques en Yemen · informe de la ONU','2024-04-13':'Ataque de Irán a Israel'}
@@ -47,8 +47,22 @@ def quotes(sym):
 
 def fetch(k):
     try:
-        if k in FRED:
-            raw=get('https://fred.stlouisfed.org/graph/fredgraph.csv',{'id':k,'cosd':'2000-01-01'})
+        if k=='GPR':
+            # Caldara and Iacoviello (2022), Measuring Geopolitical Risk. CC BY.
+            url='https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.dta'
+            g=pd.read_stata(io.BytesIO(get(url,{}).content),convert_categoricals=False)
+            g.columns=g.columns.str.lower()
+            print('GPR columns',list(g.columns)[:18])
+            date=next((c for c in g if pd.api.types.is_datetime64_any_dtype(g[c])),None)
+            if date is None:
+                date=next(c for c in ['date','day','daten'] if c in g)
+                g[date]=pd.to_datetime(g[date],unit='D',origin='1960-01-01') if pd.api.types.is_numeric_dtype(g[date]) else pd.to_datetime(g[date])
+            value=next(c for c in ['gprd','gpr','gprdaily','gpr_d','gpr_daily'] if c in g)
+            a=g.set_index(date)[value].dropna().sort_index().rolling(7,min_periods=5).mean().dropna()
+            assert a.index.is_unique and a.index.max().year>=2025
+        elif k in FRED:
+            raw=requests.get('https://fred.stlouisfed.org/graph/fredgraph.csv?id='+k,timeout=45)
+            raw.raise_for_status()
             a=pd.read_csv(io.StringIO(raw.text),index_col=0,parse_dates=True,na_values=['.']).iloc[:,0].dropna()
         elif k.startswith('COT'):
             code=MARKETS[k[3:]][1]
@@ -78,20 +92,21 @@ def predictors(s,data):
     x['month']=p.index.month
     tech=len(x.columns)
     coverage={}
-    for k in [*AUX,*FRED,'COT'+s]:
+    for k in [*AUX,*FRED,'COT'+s,'GPR']:
         a=data.get(k)
         if a is None: continue
         cot=k.startswith('COT')
         # Allow for publication and exchange time differences, never backfill.
-        lag=8 if cot else 3 if k in FRED else 1
+        lag=10 if k=='GPR' else 8 if cot else 3 if k in FRED else 1
         a=a.copy()
         a.index+=pd.Timedelta(days=lag)
         z=a.reindex(p.index,method='ffill',tolerance=pd.Timedelta(days=12 if cot else 5))
         coverage[k]=int(z.notna().sum())
-        if cot or k in FRED or k=='VIX': x[k]=z
-        x[k+'Change']=z.diff(5) if cot or k in FRED else z.pct_change(5,fill_method=None)
+        if cot or k in FRED or k in ['VIX','GPR','TNX','IRX']: x[k]=z
+        x[k+'Change']=z.diff(5) if cot or k in FRED or k=='GPR' else z.pct_change(5,fill_method=None)
         x[k+'Known']=z.notna().astype(float)
     if 'VIX' in x:x['risk']=(x.VIX>30).astype(float)
+    if 'GPR' in x:x['shock']=(x.GPR>x.GPR.shift(1).rolling(252,min_periods=120).quantile(.90)).astype(float)
     return x.replace([np.inf,-np.inf],np.nan).fillna(0),tech,coverage
 
 def replay(p,x,tech):
@@ -103,6 +118,7 @@ def replay(p,x,tech):
     months=p.index.to_period('M')
     start=570
     errors=[]
+    direction=np.zeros(X.shape[1]+1)
     rows=[]
     bias=0.
     i=start
@@ -115,6 +131,8 @@ def replay(p,x,tech):
         y=ret[tr]
         cap=np.quantile(abs(y),.99)
         y=y.clip(-cap,cap)
+        center=X[tr].mean(axis=0)
+        sd=X[tr].std(axis=0).clip(1e-8)
         preds=[]
         for m in [tech,X.shape[1]]:
             model=make_pipeline(StandardScaler(),Ridge(alpha=2*len(y)))
@@ -135,16 +153,19 @@ def replay(p,x,tech):
             raw=float(w@cand)
             estimate=raw+.2*bias
             interval=np.quantile(np.array(errors[-252:])[:,-1] if len(errors)>60 else y,[.1,.9])
+            z=np.r_[1.,np.clip((X[t]-center)/sd,-3.,3.)]
+            prob=1/(1+np.exp(-np.clip(direction@z,-6,6)))
             if t==len(p)-1:
                 return pd.DataFrame(rows).set_index('day'),dict(origin=str(p.index[t].date()),base=prices[t],
                     price=prices[t]*(1+estimate/1e4),low=prices[t]*(1+(estimate+interval[0])/1e4),
-                    high=prices[t]*(1+(estimate+interval[1])/1e4),biasBP=.2*bias,weights=w.tolist(),training=len(tr))
+                    high=prices[t]*(1+(estimate+interval[1])/1e4),pUp=prob,biasBP=.2*bias,weights=w.tolist(),training=len(tr))
             if not valid[t]: continue
             actual=ret[t]
             residual=actual-estimate
             rows.append(dict(day=p.index[t+1],origin=p.index[t],base=prices[t],actual=prices[t+1],
-                predicted=prices[t]*(1+estimate/1e4),bp=estimate,move=actual,lo=estimate+interval[0],
-                hi=estimate+interval[1],raw=raw,technical=a,multi=b,forest=trees[t-i],drift=y.mean(),risk=x.iloc[t].get('risk',0)))
+                pUp=prob,predicted=prices[t]*(1+estimate/1e4),bp=estimate,move=actual,lo=estimate+interval[0],
+                hi=estimate+interval[1],raw=raw,technical=a,multi=b,forest=trees[t-i],drift=y.mean(),risk=x.iloc[t].get('risk',0),shock=x.iloc[t].get('shock',0)))
+            if actual!=0:direction=.999*direction+.006*(float(actual>0)-prob)*z
             errors.append([*(actual-cand),residual])
             bias=.97*bias+.03*np.clip(actual-raw,-cap,cap)
         i=j
@@ -153,7 +174,11 @@ def replay(p,x,tech):
 def stats(d):
     valid=(d.move!=0)&(d.bp!=0)
     hits=(d.move*d.bp>0)
-    return dict(n=len(d),calls=int(valid.sum()),hits=int(hits.sum()),up=int((d.move[valid]>0).sum()),
+    q=(d.move!=0)&(d.pUp!=.5)
+    selective=q&((d.pUp-.5).abs()>=.05)
+    right=(d.pUp-.5)*d.move>0
+    return dict(binary=dict(n=int(q.sum()),hits=int(right.sum()),selected=int(selective.sum()),won=int((right&selective).sum()),brier=float(((d.pUp[q]-(d.move[q]>0).astype(int))**2).mean()) if q.any() else None),
+        n=len(d),calls=int(valid.sum()),hits=int(hits.sum()),up=int((d.move[valid]>0).sum()),
         mae=float(abs(d.predicted-d.actual).mean()),baseline=float(abs(d.base-d.actual).mean()),
         mape=float((abs(d.predicted-d.actual)/d.actual).mean()),bias=float((d.predicted-d.actual).mean()),
         cover=float(((d.move>=d.lo)&(d.move<=d.hi)).mean()),
@@ -183,7 +208,7 @@ def build(s,data):
     for year,d in df.groupby(df.index.year):
         years[str(year)]=stats(d)
         # Archive forecast returns, realized residuals and calibrated limits in basis points.
-        write(s+'-'+str(year),[[str(t.date()),str(r.origin.date()),*[round(float(r[k]),6) for k in ['bp','move','lo','hi','technical','multi','raw']]] for t,r in d.iterrows()])
+        write(s+'-'+str(year),[[str(t.date()),str(r.origin.date()),*[round(float(r[k]),6) for k in ['bp','move','lo','hi','technical','multi','raw','pUp']]] for t,r in d.iterrows()])
     events=[]
     for day,label in EVENTS.items():
         after=df[df.origin>=pd.Timestamp(day)+pd.Timedelta(days=1)]
@@ -199,18 +224,18 @@ def build(s,data):
         nextp=p[p.index>pd.Timestamp(item['origin'])]
         if not len(nextp):continue
         item.update(day=str(nextp.index[0].date()),actual=float(nextp.iloc[0]),error=item['price']-float(nextp.iloc[0]))
-        if item['day']<item['issuedDay'] or (nextp.index[0]-pd.Timestamp(item['origin'])).days>5:item['late']=True
-    if not live or live[-1]['origin']<future['origin']:
+        if (item['day']==item['issuedDay'] and item['issued']%86400>=4*3600) or item['day']<item['issuedDay'] or (nextp.index[0]-pd.Timestamp(item['origin'])).days>5:item['late']=True
+    if NOW%86400<4*3600 and (not live or live[-1]['origin']<future['origin']):
         live.append(dict(origin=future['origin'],price=future['price'],base=future['base'],issued=NOW,issuedDay=str(TODAY.date())))
     report=dict(schema=1,asset=s,ticker=MARKETS[s][0],created=NOW,first=str(p.index[0].date()),bars=len(p),
         start=str(df.index[0].date()),end=str(df.index[-1].date()),sources=coverage,years=years,
         all=stats(df),recent=stats(df.tail(252)),risk=stats(df[df.risk==1]) if df.risk.sum()>20 else None,
-        january=jan,events=events,latest=example(df.iloc[-1]),next=future,forward=live)
+        shock=stats(df[df.shock==1]) if df.shock.sum()>20 else None,january=jan,events=events,latest=example(df.iloc[-1]),next=future,forward=live)
     print(s,json.dumps(report['all']),len(jan),len(events),flush=True)
     write(s,report)
 
 if __name__=='__main__':
-    keys=[*MARKETS,*AUX,*FRED,*['COT'+s for s in MARKETS]]
+    keys=[*MARKETS,*AUX,*FRED,'GPR',*['COT'+s for s in MARKETS]]
     with ThreadPoolExecutor(5) as pool:data=dict(zip(keys,pool.map(fetch,keys)))
     count=0
     for symbol in MARKETS:
