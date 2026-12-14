@@ -1,0 +1,68 @@
+name: OpenGravity Markets
+on:
+  schedule:
+    - cron: '27 1 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mesa/lab/**', '.github/workflows/opengravity.yml']
+permissions:
+  contents: read
+concurrency:
+  group: open-gravity-public-models
+  cancel-in-progress: false
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Prepare CPU and market estimators
+        run: |
+          mkdir -p output
+          python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -q -r mesa/lab/requirements.txt
+      - name: Validate time-ordered holdouts and export models
+        run: python -u mesa/lab/train.py
+      - name: Verify exported probabilities in JavaScript
+        run: if test -f mesa/inference.mjs; then node mesa/lab/parity.mjs; fi
+      - name: Public headline sentiment
+        run: if test -f mesa/lab/news.py; then python -u mesa/lab/news.py; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-models
+          path: output/*.json
+          retention-days: 2
+          if-no-files-found: error
+  release:
+    needs: fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: market-models
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-models
+          path: forecasts
+      - name: Publish numeric parameters only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- forecasts/*.json
+          git diff --cached --quiet || git commit -m "Refresh validated market parameters"
+          git push origin HEAD:market-models
