@@ -130,9 +130,12 @@ def train(s,hour,day):
     preds={'XGBoost':xgb.predict_proba(X[n:])[:,1].astype(float),
            'LightGBM':lgb.predict_proba(X[n:])[:,1],'CatBoost':cat.predict_proba(X[n:])[:,1],'LSTM':neural}
     preds['pool']=np.mean(list(preds.values()),axis=0)
+    # One-hour binary classification treats flat returns as non-up. Disclose ties separately.
+    flat=int((rets[n:]==0).sum())
+    nonflat=rets[n:]!=0
     obj=dict(schema=1,symbol=s,created=NOW,start=int(times[0]),end=int(times[-1]),bars=len(p),training=n,
         testStart=int(times[idx[n]]+3600),testEnd=int(times[idx[-1]]+7200),fee=COST[s],
-        daily=daily_view(day),up=int(y[n:].sum()),alwaysUp=bool(b.mean()>.5),
+        daily=daily_view(day),flat=flat,dirHits=int((((preds['pool']>.5)==y[n:])&nonflat).sum()),up=int(y[n:].sum()),alwaysUp=bool(b.mean()>.5),
         results={k:evaluate(v,y[n:],rets[n:],COST[s]) for k,v in preds.items()},
         xgb=[x_tree(json.loads(t)) for t in xgb.get_booster().get_dump(dump_format='json')],
         lgb=[l_tree(t['tree_structure']) for t in lgb.booster_.dump_model()['tree_info']],

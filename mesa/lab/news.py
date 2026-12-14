@@ -21,15 +21,17 @@ def attempt(tag,fn,default=None):
         print(tag,type(e).__name__,str(e)[:160] if 'Finnhub' not in tag else '')
         return default
 
-def rss(q):
-    root=ET.fromstring(get('https://news.google.com/rss/search',{'q':q+' when:1d','hl':'en-US','gl':'US','ceid':'US:en'}).content)
-    data=[]
+def supplemental(source,url):
+    root=ET.fromstring(get(url).content)
+    out=[]
     for node in root.findall('.//item'):
-        t=parsedate_to_datetime(node.findtext('pubDate')).timestamp()
-        if 0<=now-t<86400:
-            data.append((node.findtext('title','').rsplit(' - ',1)[0][:280],int(t),'RSS'))
-    return data[:26]
-
+        try:t=parsedate_to_datetime(node.findtext('pubDate')).timestamp()
+        except Exception:continue
+        if 0<=now-t<86400:out.append((node.findtext('title','')[:280],int(t),source))
+    return out
+def yahoo(sym):
+    a=get('https://query1.finance.yahoo.com/v1/finance/search',{'q':sym,'newsCount':30,'quotesCount':1}).json()
+    return [(i['title'][:280],i['providerPublishTime'],'Yahoo') for i in a.get('news',[]) if 0<=now-i.get('providerPublishTime',0)<86400]
 def gdelt():
     a=get('https://api.gdeltproject.org/api/v2/doc/doc',{'query':'(bitcoin OR Nasdaq OR "gold prices" OR "Bank of England" OR ECB) sourcelang:english','format':'json','mode':'artlist','maxrecords':220,'timespan':'24h','sort':'datedesc'}).json()['articles']
     out=[]
@@ -41,7 +43,9 @@ def trends():
     x=ET.fromstring(get('https://trends.google.com/trending/rss?geo=US').content)
     return [e.findtext('title','') for e in x.findall('.//item') if 0<=now-parsedate_to_datetime(e.findtext('pubDate')).timestamp()<86400]
 def fred():
-    raw=get('https://fred.stlouisfed.org/graph/fredgraph.csv',{'id':'T10Y2Y'}).text
+    raw=requests.get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=T10Y2Y&cosd='+dt.date.fromtimestamp(now-21*86400).isoformat(),timeout=25)
+    raw.raise_for_status()
+    raw=raw.text
     for line in reversed(raw.strip().splitlines()):
         date,spread=line.split(',')
         if spread and spread!='.':return {'day':date,'value':float(spread)}
@@ -83,11 +87,18 @@ def sentiment(headlines):
     return results
 
 if __name__=='__main__':
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    additional={'CNBC':'https://www.cnbc.com/id/100003114/device/rss/rss.html','CNBC-world':'https://www.cnbc.com/id/100727362/device/rss/rss.html',
+        'MarketWatch':'https://feeds.content.dowjones.io/public/rss/mw_topstories',
+        'CoinDesk':'https://www.coindesk.com/arc/outboundfeeds/rss/',
+        'FXStreet':'https://www.fxstreet.com/rss/news','Investing':'https://www.investing.com/rss/news_1.rss'}
+    with ThreadPoolExecutor(max_workers=7) as pool:
         jobs={k:pool.submit(attempt,k,fn) for k,fn in [('FRED',fred),('CFTC',cftc),('Trends',trends),('GDELT',gdelt)]}
-        news={s:pool.submit(attempt,s,lambda q=q:rss(q),[]) for s,q in terms.items()}
+        extra=[pool.submit(attempt,label,lambda l=label,u=url:supplemental(l,u),[]) for label,url in additional.items()]
+        news={s:pool.submit(attempt,s,lambda q=q:yahoo(q),[]) for s,q in {'BTCUSD':'BTC-USD','EURUSD':'EURUSD=X','GBPUSD':'GBPUSD=X','XAUUSD':'GC=F','NAS100':'^NDX'}.items()}
     trend=jobs['Trends'].result() or []
     articles=jobs['GDELT'].result() or []
+    print('GDELT candidates',len(articles))
+    for job in extra:articles.extend(job.result())
     feed={}
     for s,pattern in patterns.items():
         unique={}
