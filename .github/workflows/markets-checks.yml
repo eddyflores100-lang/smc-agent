@@ -1,0 +1,27 @@
+name: AliceLabs market checks
+on:
+  push:
+    paths:
+      - 'mesa/**'
+      - '.github/workflows/markets-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify isolated broker, charts, models and PWA
+        run: |
+          node mesa/build.mjs
+          node mesa/tests.mjs
+          node mesa/mobile.tests.mjs
+          node mesa/agent.tests.mjs
+          node mesa/bayes.tests.mjs
