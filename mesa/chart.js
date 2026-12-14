@@ -2,7 +2,9 @@ import {indicators} from './indicators.mjs'
 const $=id=>document.getElementById(id)
 const el=$('chart'),c=el.getContext('2d')
 let state=null,offset=0,count=0,hover=null,drag=null,step=8,kind='candles',showRef=true,showSMC=true
-const palette={ema20:'#ffb35a',ema50:'#55a3ff',ema200:'#ef83df',sma:'#9ab3c1',bands:'#748ffc'}
+const dayPalette={ema20:'#b65a00',ema50:'#1767bd',ema200:'#af349d',sma:'#57677c',bands:'#5561ac'}
+const night={ema20:'#ffb35a',ema50:'#55a3ff',ema200:'#ef83df',sma:'#9ab3c1',bands:'#748ffc'}
+let palette=document.documentElement.dataset.style==='light'?dayPalette:night
 const labels={ema20:'EMA 20',ema50:'EMA 50',ema200:'EMA 200',sma:'SMA 20',bands:'Bollinger 20 · 2σ'}
 let options={ema20:true,ema50:true,osc:'rsi'},mode='cursor',pending=null,drawings=new Map(),geometry,calc,lastSeries
 try{const saved=JSON.parse(localStorage.getItem('smc.layers'));if(saved&&typeof saved.osc==='string')options=saved}catch{}
@@ -25,7 +27,7 @@ $('indBtn').onclick=()=>$('indicators').showModal()
 $('indClose').onclick=()=>$('indicators').close()
 $('restore').onclick=()=>{options={ema20:true,ema50:true,osc:'rsi'};configure();persist()}
 $('osc').onchange=()=>{options.osc=$('osc').value;persist()}
-window.addEventListener('theme-update',()=>draw())
+window.addEventListener('theme-update',()=>{palette=document.body.classList.contains('light')?dayPalette:night;configure();draw()})
 const tools=['cursor','drawline','level','ruler']
 function selectTool(t){
   mode=t;pending=null
@@ -76,6 +78,7 @@ function draw(){
   const osc=calc[options.osc]?slice(calc[options.osc]):null
   const pad=osc?Math.max(70,Math.min(105,h*.21)):0
   const light=document.body.classList.contains('light')
+  const up=light?'#007b63':'#59e6c2',down=light?'#c92c4a':'#ff7888'
   const axis=w<450?66:85,edge=w-axis,top=19,bottom=h-35-pad
   const key=data.symbol+tf
   const plots=Object.keys(labels).filter(k=>options[k])
@@ -90,7 +93,7 @@ function draw(){
   const span=high-low||high*.0005
   const y=v=>bottom-(v-low)/span*(bottom-top)
   c.font=(w<450?'11':'12')+'px system-ui'
-  const accent=(offset?last.close>=bars[0].close:data.changePct>=0)?'#59e6c2':'#ff7888'
+  const accent=(offset?last.close>=bars[0].close:data.changePct>=0)?up:down
   for(let i=0;i<=4;i++){
     const v=low+span*i/4
     path([[0,y(v)],[edge,y(v)]],light?'#dae1ef':'#202d42',1,[3,4])
@@ -111,13 +114,13 @@ function draw(){
     grad.addColorStop(0,accent+'48');grad.addColorStop(1,accent+'00')
     c.fillStyle=grad;c.fill()
   }else bars.forEach((b,i)=>{
-    const col=b.close>=b.open?'#4bdfbb':'#ff7485'
+    const col=b.close>=b.open?(light?up:'#4bdfbb'):(light?down:'#ff7485')
     path([[x(i),y(b.high)],[x(i),y(b.low)]],col,1.25)
     c.fillStyle=col;c.fillRect(x(i)-step*.32,Math.min(y(b.open),y(b.close)),step*.64,Math.max(1.5,Math.abs(y(b.open)-y(b.close))))
   })
   for(let i=1;i<total;i++){
     const a=ref.get(bars[i-1].time),b=ref.get(bars[i].time)
-    if(Number.isFinite(a)&&Number.isFinite(b))path([[x(i-1),y(a)],[x(i),y(b)]],'#b49aff',1.8)
+    if(Number.isFinite(a)&&Number.isFinite(b))path([[x(i-1),y(a)],[x(i),y(b)]],light?'#7443c2':'#b49aff',1.8)
   }
   for(const [row,color] of lines){
     const points=row.map((v,i)=>Number.isFinite(v)?[x(i),y(v)]:null).filter(Boolean)
@@ -132,7 +135,7 @@ function draw(){
     path([[0,a-8],[w,a-8]],light?'#cbd4e6':'#2c384b')
     if(fixed)for(const level of [30,70]){
       path([[0,y2(level)],[edge,y2(level)]],'#8594b080',1,[3,4])
-      text(level,w-5,y2(level),'#8093ae','right')
+      text(level,w-5,y2(level),light?'#455375':'#8093ae','right')
     }
     if(['volume','hist'].includes(options.osc)){
       osc.forEach((v,i)=>{
@@ -155,7 +158,7 @@ function draw(){
     const a=visible(item.a),b=item.b&&visible(item.b)
     if(item.type==='level'){
       const py=y(item.a.v)
-      path([[0,py],[edge,py]],'#f3ae43',1.4,[6,3]);text(format(item.a.v),5,py-9,'#efab42')
+      path([[0,py],[edge,py]],'#f3ae43',1.4,[6,3]);text(format(item.a.v),5,py-9,light?'#915401':'#efab42')
     }else if(a&&b){
       path([a,b],'#4da7ff',2)
       if(item.type==='ruler')text(((item.b.v/item.a.v-1)*100).toFixed(2)+' %',bound((a[0]+b[0])/2,35,edge-35),Math.min(a[1],b[1])-10,'#4699ff','center')
@@ -167,16 +170,16 @@ function draw(){
   c.restore()
   if(estimate){
     const xx=edge-7,yy=y(estimate.median)
-    path([[x(total-2),y(comparison.price)],[xx,yy]],'#59e6c2',2,[4,3])
-    c.beginPath();c.arc(xx,yy,4,0,2*Math.PI);c.fillStyle='#59e6c2';c.fill()
+    path([[x(total-2),y(comparison.price)],[xx,yy]],up,2,[4,3])
+    c.beginPath();c.arc(xx,yy,4,0,2*Math.PI);c.fillStyle=up;c.fill()
   }
   path([[0,y(last.close)],[edge,y(last.close)]],accent+'a0',1,[4,4])
   c.fillStyle=accent;c.beginPath();c.roundRect(edge+1,y(last.close)-11,axis-1,22,4);c.fill()
-  text(format(last.close),edge+axis/2,y(last.close),'#071b20','center')
+  text(format(last.close),edge+axis/2,y(last.close),light?'#fff':'#071b20','center')
   if(hover!==null){
     const idx=bound(Math.floor((hover-6)/step),0,total-1),b=bars[idx]
-    path([[x(idx),top],[x(idx),bottom]],'#d2e4f5',1,[3,4])
-    path([[0,y(b.close)],[edge,y(b.close)]],'#d2e4f5',1,[3,4])
+    path([[x(idx),top],[x(idx),bottom]],light?'#5d6d8b':'#d2e4f5',1,[3,4])
+    path([[0,y(b.close)],[edge,y(b.close)]],light?'#5d6d8b':'#d2e4f5',1,[3,4])
     $('tip').textContent=day(b.time)+' '+date(b.time)+' · Apertura '+format(b.open)+' · Máx. '+format(b.high)+' · Mín. '+format(b.low)+' · Cierre '+format(b.close)
     $('tip').style.top=y(b.close)<h/2?'auto':'4px'
     $('tip').style.bottom=y(b.close)<h/2?'35px':'auto'

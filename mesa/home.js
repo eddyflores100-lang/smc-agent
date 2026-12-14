@@ -152,12 +152,17 @@ for(const [k,label] of Object.entries({'5m':'5 m','15m':'15 m','1h':'1 h','4h':'
   b.onclick=()=>{tf=k;for(const v of $('times').children)v.setAttribute('aria-pressed',String(v===b));data=null;$('blank').textContent='Cargando precios…';redraw();refresh()}
   $('times').append(b)
 }
+const widgetUrl=()=>'https://smc-insights.eddyflores100.workers.dev/mesa/tv?s='+symbol+'&style='+document.documentElement.dataset.style
+window.addEventListener('theme-update',()=>{
+  const frame=$('tv').querySelector('iframe')
+  if(frame&&frame.src!==widgetUrl())frame.src=widgetUrl()
+})
 $('embed').onclick=()=>{
   if($('tv').children.length){$('tv').replaceChildren();$('embed').textContent='Ver señal de TradingView';return}
   const frame=document.createElement('iframe')
   frame.title='TradingView · '+symbol
   frame.sandbox='allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox'
-  frame.referrerPolicy='no-referrer';frame.src='https://smc-insights.eddyflores100.workers.dev/mesa/tv?s='+symbol
+  frame.referrerPolicy='no-referrer';frame.src=widgetUrl()
   $('tv').append(frame);$('embed').textContent='Ocultar señal'
 }
 $('refresh').onclick=refresh

@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises'
 const files={}
-for(const file of ["index.html","style.css","client.js","account.js","launch.js","home.html","home.css","home.js","chart.js","indicators.mjs","mark.svg","desk.js","politicas.html"]){
+for(const file of ["index.html","style.css","client.js","account.js","launch.js","home.html","home.css","home.js","chart.js","indicators.mjs","mark.svg","desk.js","politicas.html","mobile.js","mobile.css","sw.js","offline.html","app.webmanifest","icon-180.png.b64","icon-192.png.b64","icon-512.png.b64"]){
   files[file]=await readFile(new URL(file,import.meta.url),'utf8')
 }
 files['home.html']=files['home.html'].replace('{{DIALOG}}',files['index.html'].match(/<dialog[\s\S]*?<\/dialog>/)[0])

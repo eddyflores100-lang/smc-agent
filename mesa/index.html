@@ -2,10 +2,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#091119"><title>Mesa de análisis · SMC Agent</title>
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mesa/style.css">
-<script type="module" src="/mesa/client.js"></script></head>
+<script type="module" src="/mesa/client.js"></script><link rel="manifest" href="/mesa/app.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/mesa/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AliceLabs SMC"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/mesa/mobile.css"><script src="/mesa/mobile.js"></script></head>
 <body><header><div class="row wrap"><a class="brand" href="/"><b>SM</b> AliceLabs SMC</a><a class="back" href="/">← Mercados</a>
 <button id="connect" class="primary">Conectar cuenta</button></div></header>
-<main class="wrap"><div class="row top"><div><small>INVESTIGACIÓN &nbsp; / &nbsp; 1 H</small><h1>Mesa de análisis</h1></div>
+<main class="wrap"><div class="prefs reportPrefs"><div role="group" aria-label="Apariencia"><button id="lightMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Claro</button><button id="darkMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9 7 7 0 0 0 9 9Z"/></svg>Oscuro</button></div><button id="installApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Instalar</button></div><div class="row top"><div><small>INVESTIGACIÓN &nbsp; / &nbsp; 1 H</small><h1>Mesa de análisis</h1></div>
 <nav><button id="reload">Actualizar</button><button id="pdf">Imprimir / PDF</button><button id="json">JSON</button></nav></div>
 <div id="symbols" class="row"></div>
 <div id="notice" role="status"></div>
@@ -28,4 +30,12 @@
 <button id="arm" class="primary">Activar una entrada de práctica</button></div>
 <p id="live" hidden>En real se consulta la cuenta y solo se envía un stop después de confirmar el precio. Las entradas automáticas están deshabilitadas.</p>
 <p>Sesión de hasta 1 hora. Cerrar este panel o desconectar borra el token y detiene el seguimiento. El cierre no cancela solicitudes en curso ni órdenes ya enviadas a OANDA.</p>
-<button id="sync">Actualizar cuenta</button></section><p class="status" role="status" id="status"></p></dialog></body></html>
+<button id="sync">Actualizar cuenta</button></section><p class="status" role="status" id="status"></p></dialog><dialog id="installation" aria-labelledby="installTitle">
+<div class="row"><h2 id="installTitle">Instalar SMC</h2><button id="closeInstall">Cerrar</button></div>
+<p>Abre AliceLabs SMC desde la pantalla de inicio de tu dispositivo.</p>
+<button id="nativeInstall" class="primary" hidden>Instalar aplicación</button>
+<div id="installGuides">
+<details id="iosGuide"><summary>iPhone y iPad</summary><p>En Safari, pulsa <b>Compartir</b> y selecciona <b>Añadir a pantalla de inicio</b>. Si aparece <b>Abrir como app web</b>, actívalo. Toca <b>Añadir</b>.</p></details>
+<details id="androidGuide"><summary>Android</summary><p>En Chrome, toca <b>⋮</b> y elige <b>Añadir a pantalla de inicio</b>. Pulsa <b>Instalar</b> o <b>Instalar aplicación</b> y confirma.</p></details>
+<details id="desktopGuide"><summary>Computadora</summary><p>En Chrome o Edge, pulsa el icono de instalación de la barra de direcciones. En Safari para Mac, usa <b>Archivo → Añadir al Dock</b>.</p></details>
+</div><p id="installNote">Si llegaste desde otra app, abre smc.utalabs.tech directamente en el navegador. Los precios y las cuentas necesitan conexión.</p></dialog></body></html>

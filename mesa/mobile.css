@@ -1,0 +1,73 @@
+[hidden]{display:none!important}
+html[data-style=light]{color-scheme:light;background:#f2f5fa}
+html[data-style=light] body{color-scheme:light;--bg:#f2f5fa;--panel:#fff;--ink:#12213c;--muted:#465e7c;--line:#d8e1ef;--blue:#2059be;--up:#007759;--down:#b92746;--gold:#895001;--fill:#edf2fa;--soft:#e6efff;--lav:#6957c4;--teal:var(--blue);background:var(--bg);color:var(--ink)}
+.light header{background:white}
+.light :is(input,select,.pill,#status:not(:empty)),.light:not(:has(#terminalTools)) button:not(.primary):not(.icon):not([aria-pressed=true]){background:var(--fill);border-color:var(--line);color:var(--ink)}
+.light button[aria-pressed=true],.light button:not(.primary):hover{color:var(--blue);border-color:var(--line);background:var(--soft)}
+.light button.primary{background:var(--blue);color:white}
+.light .track{background:#d7e2f2}
+.light .pos{color:var(--up)}.light .neg{color:var(--down)}
+.light :is(p,li){color:var(--muted)}
+.light :is(article h2,main>nav a,p a){color:var(--blue)}
+header:not(.header){padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.bar{flex-wrap:wrap}
+.prefs,.prefs [role=group],.prefs button{display:flex;align-items:center;gap:7px}
+.prefs{justify-content:space-between}
+.prefs [role=group]{background:var(--fill,#1a293c);border-radius:11px;padding:3px;gap:2px}
+.prefs button{min-height:38px;justify-content:center;font-weight:600;font-size:13px;line-height:1.1;padding:7px 11px;white-space:nowrap}
+.prefs svg{display:block;width:17px;height:17px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .prefs [role=group] button[aria-pressed]{color:var(--muted);background:transparent;border:0;border-radius:8px}
+body .prefs [role=group] button[aria-pressed=true]{background:var(--panel);color:var(--blue,#9ac2ff);box-shadow:0 1px 5px #06152d26}
+body .prefs #installApp{background:var(--soft,#142e47);color:var(--blue,#a1c6ff);border:1px solid var(--line);min-height:44px}
+.reportPrefs{margin:14px auto;max-width:1160px;width:94%}
+#installation{width:min(440px,94%);padding:20px}
+#installation h2{font-size:21px;letter-spacing:-.5px}
+#installation details{border-top:1px solid var(--line);padding-top:14px}
+#installation summary{font-weight:600;min-height:34px}
+#installation p{font-size:15px}
+#installNote{font-size:13px!important}
+#nativeInstall{width:100%;margin-top:10px}
+@media(max-width:1180px){nav.desk{gap:12px!important}.bar{gap:6px}.account{gap:7px}}
+@media(max-width:1100px){nav.desk{display:none}}
+@media(max-width:850px){
+ .bar{width:100%;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));row-gap:10px}
+ .bar .account{display:contents}.bar #connect{order:1;min-height:42px}
+ .bar .prefs{order:2;flex:0 0 100%}
+ header:not(.header){padding-bottom:10px}
+ .prefs button{min-height:40px}
+ .reportPrefs{max-width:680px}
+ .bar .wordmark{white-space:nowrap}
+}
+@media(max-width:385px){.prefs button{gap:5px;padding-inline:8px}.prefs{gap:4px}.prefs svg{width:15px;height:15px}}
+@media(max-width:343px){.prefs [role=group] svg{display:none}.prefs button{padding-inline:10px}.bar #connect{font-size:12px}}
+@media print{.prefs{display:none!important}}
+
+body:has(#terminalTools){--ink:var(--text);--muted:var(--text-dim);--line:var(--border);--fill:var(--panel-2)}
+body.light:has(#terminalTools){--text:#12213c;--text-dim:#465e7c;--border:#d8e1ef;--panel-2:#edf2fa;--green:#007759;--red:#b92746;--purple:#7654b4;--yellow:#905702}
+body.light .tooltip{background:#fff}
+#terminalTools{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+#terminalTools a{color:var(--text);font-size:15px;font-weight:650;text-decoration:none;padding:8px 0}
+#terminalTools .prefs button{font-size:13px}
+#terminalTools~.app{height:calc(100dvh - var(--toolbar,58px))}
+body:has(#terminalTools) #installation{margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;line-height:1.5}
+#terminalTools~#installation .row{display:flex;justify-content:space-between;align-items:center}
+#terminalTools~#installation button{border:1px solid var(--border);border-radius:8px;padding:10px}
+#terminalTools~#installation p{margin-block:10px}
+@media(max-width:850px){
+ body:has(#terminalTools){overflow:auto;height:auto}
+ #terminalTools~.app{display:block;height:auto;padding-bottom:env(safe-area-inset-bottom)}
+ .app .header{gap:9px;padding:10px}
+ .app .main{display:block}
+ .app .chart-col{border-right:0}
+ .app .chart-wrap{flex:none;height:clamp(300px,49svh,500px)}
+ .app .chart-top{flex-wrap:wrap;gap:8px}
+ .app .legend{flex-wrap:nowrap;overflow:auto;white-space:nowrap;padding-block:12px}
+ .app .side{width:100%;overflow:visible}
+ .app .side .card{max-width:100%;overflow:auto}
+ .app .symbol-tabs,.app .tf-tabs{width:100%;overflow:auto}
+ .app .tab{min-height:40px;flex:1}
+ .app .session-badge{margin-left:0}
+}
+@media(max-width:460px){#terminalTools .prefs{flex:0 0 100%}}
+
+@media(max-width:420px){.app .symbol-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.app .symbol-tabs button.tab{font-size:clamp(10px,2.8vw,12px);padding:6px 1px}.app .symbol-tabs .sub{font-size:clamp(9px,2.5vw,11px)}}

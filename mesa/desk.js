@@ -1,15 +1,9 @@
 import {summarize} from './indicators.mjs'
 const $=id=>document.getElementById(id)
 const icon=path=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
-const paths={theme:'M21 12a9 9 0 11-9-9 7 7 0 009 9Z',cursor:'M3 12h18M12 3v18M19 12a7 7 0 11-14 0 7 7 0 0114 0Z',level:'M2 12h7m6 0h7M9 9h6v6H9Z',drawline:'M6 18L18 6M2 18h4v4H2zM18 2h4v4h-4z',undo:'M9 4 3 10l6 6M3 10h10a7 7 0 017 7v2',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',ruler:'M2 16 16 2l6 6L8 22ZM6 12l3 3m1-7 3 3m1-7 3 3',saveChart:'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',syncTF:'M20 4v6h-6M4 20v-6h6M4 9a8 8 0 0114-3l2 4M20 15a8 8 0 01-14 3l-2-4'}
+const paths={cursor:'M3 12h18M12 3v18M19 12a7 7 0 11-14 0 7 7 0 0114 0Z',level:'M2 12h7m6 0h7M9 9h6v6H9Z',drawline:'M6 18L18 6M2 18h4v4H2zM18 2h4v4h-4z',undo:'M9 4 3 10l6 6M3 10h10a7 7 0 017 7v2',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',ruler:'M2 16 16 2l6 6L8 22ZM6 12l3 3m1-7 3 3m1-7 3 3',saveChart:'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',syncTF:'M20 4v6h-6M4 20v-6h6M4 9a8 8 0 0114-3l2 4M20 15a8 8 0 01-14 3l-2-4'}
 for(const [key,d] of Object.entries(paths))$(key).innerHTML=icon(d)
 $('indBtn').insertAdjacentHTML('afterbegin',icon('M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zm6 10h4v4h-4z'))
-function theme(light){
-  document.body.classList.toggle('light',light);$('theme').setAttribute('aria-pressed',String(light))
-  window.dispatchEvent(new Event('theme-update'))
-}
-try{theme(localStorage.getItem('smc.style')==='light')}catch{}
-$('theme').onclick=()=>{const next=!document.body.classList.contains('light');theme(next);try{localStorage.setItem('smc.style',next?'light':'dark')}catch{}}
 const series={}
 export function mini(s){
   const v=series[s]

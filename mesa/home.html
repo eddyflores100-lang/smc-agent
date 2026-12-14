@@ -1,11 +1,13 @@
 <!doctype html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090f19"><title>SMC · AliceLabs Markets</title>
-<link rel="icon" href="/mesa/mark.svg"><link rel="stylesheet" href="/mesa/style.css"><link rel="stylesheet" href="/mesa/home.css"><script type="module" src="/mesa/home.js"></script></head>
+<link rel="icon" href="/mesa/mark.svg"><link rel="stylesheet" href="/mesa/style.css"><link rel="stylesheet" href="/mesa/home.css"><script type="module" src="/mesa/home.js"></script><link rel="manifest" href="/mesa/app.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/mesa/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AliceLabs SMC"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/mesa/mobile.css"><script src="/mesa/mobile.js"></script></head>
 <body>
 <header><div class="shell bar"><a class="wordmark" href="/"><img width="36" height="36" src="/mesa/mark.svg" alt="">AliceLabs <span>SMC</span></a>
 <nav class="desk"><a href="#grafico">Gráficos</a><a href="#tecnica">Indicadores</a><a href="#comparar">Comparativa</a><a id="reportTop" href="/mesa">Informes</a><a href="/mesa/terminal">Terminal</a></nav>
-<div class="account"><button class="icon" id="theme" title="Cambiar tema" aria-label="Cambiar tema"></button><button class="primary" id="connect">Conectar cuenta</button></div></div></header>
+<div class="account"><div class="prefs"><div role="group" aria-label="Apariencia"><button id="lightMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Claro</button><button id="darkMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9 7 7 0 0 0 9 9Z"/></svg>Oscuro</button></div><button id="installApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Instalar</button></div><button class="primary" id="connect">Conectar cuenta</button></div></div></header>
 <main class="shell layout">
 <section id="activos"><div class="watchTitle"><h2>Mercados</h2><div><span id="stamp"></span><button class="icon" id="refresh" aria-label="Actualizar cotizaciones" title="Actualizar"></button></div></div><div id="list"></div></section>
 <section id="grafico" class="box">
@@ -39,4 +41,12 @@
 <dialog id="indicators"><div class="heading"><h2>Indicadores</h2><button id="indClose">Listo</button></div><p>Elige las capas de precio y un panel inferior. Tus ajustes quedan en este navegador.</p><div id="options"></div>
 <label for="osc">Panel inferior</label><select id="osc"><option value="rsi">RSI · 14</option><option value="hist">MACD · histograma 12 / 26 / 9</option><option value="stoch">Estocástico · %K 14</option><option value="volume">Volumen</option><option value="atr">ATR · 14</option><option value="none">Ocultar</option></select>
 <p>Supertrend y la mediana de SMC se muestran en el gráfico de una hora.</p><button id="restore">Restablecer indicadores</button></dialog>
-{{DIALOG}}</body></html>
+{{DIALOG}}<dialog id="installation" aria-labelledby="installTitle">
+<div class="row"><h2 id="installTitle">Instalar SMC</h2><button id="closeInstall">Cerrar</button></div>
+<p>Abre AliceLabs SMC desde la pantalla de inicio de tu dispositivo.</p>
+<button id="nativeInstall" class="primary" hidden>Instalar aplicación</button>
+<div id="installGuides">
+<details id="iosGuide"><summary>iPhone y iPad</summary><p>En Safari, pulsa <b>Compartir</b> y selecciona <b>Añadir a pantalla de inicio</b>. Si aparece <b>Abrir como app web</b>, actívalo. Toca <b>Añadir</b>.</p></details>
+<details id="androidGuide"><summary>Android</summary><p>En Chrome, toca <b>⋮</b> y elige <b>Añadir a pantalla de inicio</b>. Pulsa <b>Instalar</b> o <b>Instalar aplicación</b> y confirma.</p></details>
+<details id="desktopGuide"><summary>Computadora</summary><p>En Chrome o Edge, pulsa el icono de instalación de la barra de direcciones. En Safari para Mac, usa <b>Archivo → Añadir al Dock</b>.</p></details>
+</div><p id="installNote">Si llegaste desde otra app, abre smc.utalabs.tech directamente en el navegador. Los precios y las cuentas necesitan conexión.</p></dialog></body></html>
