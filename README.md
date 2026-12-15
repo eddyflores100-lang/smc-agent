@@ -2,6 +2,16 @@
 
 [Políticas](https://smc.utalabs.tech/mesa/politicas.html) · [Licencia](./LICENSE) · [Créditos](./THIRD_PARTY_NOTICES.md)
 
+## Empieza aquí
+
+**SMC es una mesa de mercados y un laboratorio de evaluación, no un servicio de señales verificadas.** Agrupa gráficos, contexto de fuentes públicas y resultados históricos para que puedas ver qué se observó y qué pudo medir el modelo.
+
+1. Abre el [panel web](https://smc.utalabs.tech/) y elige un instrumento.
+2. En oro, revisa si la fuente indica **XAU/USD al contado** o **GC futuros**. Son instrumentos distintos.
+3. En **Informes**, compara el resultado histórico con la referencia y mira cuántas observaciones se evaluaron. Un acierto de dirección no equivale a rentabilidad; el informe histórico sin costes no demuestra una ventaja operativa.
+
+No necesitas conectar un bróker para explorar el panel público. El código Next.js de la raíz corresponde a una versión anterior; consulta las notas de arquitectura antes de usarlo o desplegarlo.
+
 ## Herramientas del gráfico
 
 La barra de dibujo incluye líneas de tendencia, niveles horizontales, medición porcentual, deshacer y borrado. El gráfico permite zoom, desplazamiento, exportación PNG y visualización clara u oscura. El selector de indicadores configura EMA de 20, 50 y 200, SMA de 20 y Bollinger de 20 con dos desviaciones. El panel inferior alterna RSI, histograma MACD, estocástico, ATR y volumen. La tabla compara 5 minutos, 15 minutos, 1 hora y 4 horas. Los ajustes visuales se guardan en el navegador.
