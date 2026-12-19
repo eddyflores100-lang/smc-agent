@@ -1,3 +1,4 @@
+import {livePanel,recordSpotHour} from './radar.mjs'
 import {trialReport} from './gravity.mjs'
 import {spotRecord,spotStats} from './spot.mjs'
 import {findSession,replayData} from './streams.mjs'
@@ -12,11 +13,17 @@ const security={'Cache-Control':'private, no-store, no-transform','X-Content-Typ
   'Content-Security-Policy':"default-src 'none'; base-uri 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://smc-insights.eddyflores100.workers.dev; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'"}
 const json=(object,status=200)=>Response.json(object,{status,headers:security})
 export default {
-  async scheduled(event,env){await Promise.all([recordAll(env),spotRecord(env).catch(()=>console.error('Spot snapshot unavailable'))])},
+  async scheduled(event,env){
+    if(event.cron==='*/5 * * * *')return recordSpotHour(env,event)
+    await Promise.all([recordAll(env),spotRecord(env).catch(()=>console.error('Spot snapshot unavailable'))])},
   async fetch(req,env,ctx){
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/oro/datos'&&req.method==='GET'){
+      try{return json(await livePanel(env))}
+      catch{return json({error:'No se pudo comprobar el registro del oro.'},503)}
+    }
     if(path==='/mesa/neural'&&req.method==='GET'){
       const s=u.searchParams.get('s')
       if(!assets.includes(s))return json({error:'Activo no válido'},400)
@@ -42,6 +49,10 @@ export default {
       if(!assets.includes(s))return json({error:'Activo no válido'},400)
       ctx.waitUntil(ensureHour(env).catch(()=>{}))
       try{return json(await comparison(env,s))}catch{return json({error:'Serie sin verificar'},503)}
+    }
+    if(['GET','HEAD'].includes(req.method)&&(path==='/mesa/oro'||((path==='/'||path==='/mesa/inicio')&&
+      (!u.searchParams.has('s')||u.searchParams.get('s')==='XAUUSD')&&u.searchParams.get('modo')!=='mesa'&&!u.searchParams.has('guia')))){
+      return new Response(files['oro.html'],{headers:{...security,'Content-Type':'text/html; charset=utf-8'}})
     }
     if(['GET','HEAD'].includes(req.method)&&(path==='/'||path==='/mesa/inicio')){
       return new Response(files['home.html'],{headers:{...security,'Content-Type':'text/html; charset=utf-8'}})

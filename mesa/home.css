@@ -153,3 +153,8 @@ body.wide .plot{height:auto;min-height:235px}body.wide{overflow:hidden}
 @media(max-width:365px){#fastStats{font-size:12px;padding-inline:10px}}
 #status:not(:empty){background:var(--soft);color:var(--ink)}
 #stamp:empty:before{display:none}
+
+/* Keep the advanced charts in the same palette as the spot workspace. */
+body:not(.light){--bg:#0b1417;--panel:#112024;--line:#294045;--muted:#a2b6b7;--ink:#f0f4ee;--blue:#f5cd7a;--fill:#1a3034;--soft:#28413c;--gold:#f5cd7a}
+body.light{--bg:#f4f5f0;--panel:#fff;--ink:#12282d;--muted:#536669;--line:#d9e2df;--blue:#805716;--fill:#eef3f0;--soft:#f7edd9;--gold:#875815}
+.watchTitle{flex-wrap:wrap;gap:6px}.toSpot{color:var(--blue);font-size:13px;font-weight:600}

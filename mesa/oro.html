@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es" data-theme="dark" data-mode="dummy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Oro al contado · AliceLabs</title>
+<link rel="icon" href="/mesa/mark.svg">
+<link rel="apple-touch-icon" href="/mesa/icon-180.png">
+<link rel="manifest" href="/mesa/app.webmanifest">
+<link rel="stylesheet" href="/mesa/oro.css">
+<script defer src="/mesa/oro.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M13 5l-7 7 7 7m-7-7h15"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M11 5l7 7-7 7m7-7H3"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6h12v12"/></symbol>
+<symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M4 9a8.3 8.3 0 0 1 15-2l1 3M20 15A8.3 8.3 0 0 1 5 17l-1-3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3c1 7 3 9 9 10-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-10zm8-2v6m-3-3h6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-ledger" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h4"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<a href="/mesa/oro" class="brand" aria-label="AliceLabs Oro, inicio">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M1 34 17 5h8L9 34zM25 10l14 24h-9l-9-16z"/><path fill="currentColor" opacity=".6" d="m14 34 6-11 6 11z"/></svg>AliceLabs</a>
+<nav aria-label="Secciones"><a href="#mercado">Mercado</a><a href="#resultados">Resultados</a><a href="/mesa/inicio?s=XAUUSD&amp;modo=mesa">Otros mercados <svg><use href="#i-open"/></svg></a></nav>
+<div class="actions">
+<div class="segment mode" role="group" aria-label="Nivel de detalle"><button id="dummy" aria-pressed="true">Modo Dummy</button><button id="pro" aria-pressed="false">Pro</button></div>
+<button class="icon" id="theme" aria-label="Tema claro"><svg><use href="#i-theme"/></svg></button>
+<button class="icon install" id="install" aria-label="Instalar aplicación" hidden><svg><use href="#i-down"/></svg></button>
+</div>
+</div></header>
+<main class="wrap">
+<div id="mercado" class="titlebar"><div class="instrument">
+<svg class="coin" viewBox="0 0 54 54" aria-hidden="true"><defs>
+<linearGradient id="rim" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff6c2"/><stop offset=".38" stop-color="#efc063"/><stop offset=".64" stop-color="#aa7020"/><stop offset="1" stop-color="#fae58d"/></linearGradient>
+<linearGradient id="core" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ffea9c"/><stop offset=".86" stop-color="#d99931"/></linearGradient></defs>
+<circle cx="27" cy="27" r="26" fill="url(#rim)"/><circle cx="27" cy="27" r="22.5" fill="url(#core)" stroke="#8b611a" stroke-width="1"/>
+<path d="M11 34h32l-3-7H14zM20 25h14l-3-7h-8z" fill="#855216"/><path d="M16 29h22l1 2H15zM24 20h6l1 2h-8z" fill="#ffe79a"/><path d="M27 27l2 7h-4z" fill="#e7ab44"/></svg>
+<div><div class="instrument-title"><h1>Oro al contado</h1><span>XAU/USD</span></div><p>Precio de una onza troy en dólares</p></div>
+</div>
+<div class="sync"><div><span id="badge" class="badge">Verificando</span><span id="asof">Hora de Quito</span></div><button class="icon" id="reload" aria-label="Actualizar datos"><svg><use href="#i-refresh"/></svg></button></div>
+</div>
+<p id="notice" class="warning" role="alert" hidden></p>
+<div class="layout">
+<section class="card prices" aria-label="Precio del oro">
+<div class="chart-head"><div><span class="label" id="priceTitle">Última cotización</span><div class="number" id="price">—</div></div>
+<div class="segment" role="group" aria-label="Periodo del gráfico"><button data-range="ticks" hidden>5 min</button><button data-range="week">5 días</button><button data-range="all" aria-pressed="true">Todo</button></div></div>
+<div class="source-line"><span id="source">Comprobando la fuente…</span><span id="spread" class="advanced"></span></div>
+<div class="plot"><canvas id="plot" role="img" tabindex="0" aria-label="Precios observados. Usa las flechas para consultarlos."></canvas><p class="blank" id="blank">Consultando precios…</p><output id="tooltip" hidden></output></div>
+<div class="chart-note"><span id="chartSource">Cierres observados</span><span id="change"></span></div>
+<details id="pricesText"><summary>Precios por fecha</summary><div id="observations"></div></details>
+</section>
+<aside class="card reading" id="reading">
+<div class="between"><h2>Próxima hora</h2><span class="mini">1 h</span></div>
+<div class="summary" aria-live="polite">
+<div class="advice" id="signal">Consultando…</div>
+<p id="why">Comprobando la hora y la última cotización disponible.</p>
+</div>
+<div class="next"><svg><use href="#i-clock"/></svg><span id="next">Hora de Quito</span></div>
+<div class="help"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Tu guía de mercado</span></div></div>
+<button class="cta" id="guide" aria-haspopup="dialog">Guíame paso a paso <svg><use href="#i-go"/></svg></button></div>
+</aside>
+</div>
+<section id="technical" class="card advanced">
+<div class="between"><h2>Lectura técnica</h2><span id="cut" class="muted"></span></div>
+<div id="votes" class="cells"></div><div id="moves" class="cells"></div>
+<p class="muted">Los cuatro modelos estiman la dirección de la misma hora. Un segundo modelo evalúa el riesgo de error. Los votos del cálculo se muestran aunque el filtro lo descarte.</p>
+<div class="between split"><h3>Contexto económico</h3><span id="publication" class="muted"></span></div><div class="cells" id="macro"></div>
+<p class="muted">Cada dato lleva su fecha de referencia. Los indicadores se incorporan con retrasos de 2 a 10 días. El índice geopolítico resume noticias publicadas y puede revisarse.</p>
+</section>
+<section class="card results" id="resultados">
+<div class="between"><h2>Resultados en vivo</h2><span class="mini" id="goal">Meta del 70 %</span></div>
+<div class="scores">
+<div><span class="label">Acierto</span><strong id="accuracy">—</strong><span id="record">Aún sin verificar</span></div>
+<div><span class="label">Señales cerradas</span><strong id="closed">—</strong><span id="waiting">Pendientes de cierre</span></div>
+<div><span class="label">Horas con señal</span><strong id="coverage">—</strong><span id="volume">Cobertura</span></div>
+<div><span class="label">Semanas con datos</span><strong id="weeks">—</strong><span>Objetivo mínimo de 8</span></div>
+</div>
+<p id="proof" class="muted">Solo cuentan pronósticos registrados antes del cierre de la hora.</p>
+<details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary><div id="rows"></div></details>
+<details id="historical"><summary>Pruebas con precios históricos</summary><p>Datos de Dukascopy. Estas pruebas reconstruyen decisiones con información anterior a cada cierre y quedan fuera del registro en vivo de Swissquote.</p><div id="study"></div></details>
+<details><summary>Cómo se mide el 70 %</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
+<p>Para validar la dirección exigimos al menos 100 señales resueltas, 8 semanas con datos y 56 días entre el inicio y el cierre, cobertura mínima del 5 %, ningún cierre perdido y un resultado mejor que responder siempre «sube» o siempre «baja» en las mismas horas. La rentabilidad requeriría comprobar por separado gastos y precios de ejecución.</p>
+<p>Tomamos muestras cada cinco minutos. El horario de evaluación va de lunes a viernes, de 00 a 15 h de Nueva York, a la hora en punto. Una hora sin los datos necesarios queda marcada. El sistema no rellena precios ausentes.</p></details>
+</section>
+<footer><div><strong>AliceLabs · Oro</strong><p>Seguimiento experimental. Esta pantalla no envía órdenes.</p></div><a class="external" href="/mesa/inicio?s=XAUUSD&amp;modo=mesa">Futuros y otros mercados <svg><use href="#i-open"/></svg></a></footer>
+</main>
+<dialog id="tutor" aria-labelledby="stepTitle">
+<div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Modo Dummy</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
+<div id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div aria-live="polite"><p id="stage" class="label"></p><h2 id="stepTitle"></h2><p id="lesson"></p></div>
+<div id="questions"><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Ya llegó al 70 %?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
+<p id="reply" aria-live="polite" hidden></p>
+<div class="between"><button id="prev" class="icon" aria-label="Paso anterior"><svg><use href="#i-back"/></svg></button><button id="advance" class="cta">Siguiente</button></div>
+</dialog>
+</body></html>

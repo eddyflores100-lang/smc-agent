@@ -30,9 +30,10 @@
     }
   ],
   "shortcuts": [
+    { "name": "Oro · Modo Dummy", "url": "/mesa/oro?modo=dummy" },
     {
       "name": "Mercados",
-      "url": "/mesa/inicio"
+      "url": "/mesa/inicio?modo=mesa"
     },
     {
       "name": "Informe de mercado",

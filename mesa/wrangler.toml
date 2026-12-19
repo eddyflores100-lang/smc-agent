@@ -23,5 +23,10 @@ binding = "HISTORY"
 database_name = "smc-insights-eval"
 database_id = "04efa949-de81-40d8-a464-4b5283cb5c9c"
 
+[[d1_databases]]
+binding = "GOLD_CONTEXT"
+database_name = "smc-oro-radar-publico"
+database_id = "af9df60e-54b6-4414-a8e6-29804552db20"
+
 [triggers]
-crons = ["6 * * * *"]
+crons = ["6 * * * *", "*/5 * * * *"]

@@ -60,4 +60,29 @@ with sync_playwright() as p:
         assert '/mesa/broker' not in requests
         print('OK',width,theme,'periods, tabs, ledger, specialist, Alicia, no overflow, no orders')
         page.close()
+        page=browser.new_page(viewport={'width':width,'height':800},locale='es-EC')
+        page.set_default_timeout(4000)
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.route('**/*',local)
+        page.goto('https://smc.test/mesa/oro.html?modo=dummy',wait_until='networkidle')
+        page.locator('#notice').wait_for()
+        assert page.locator('#accuracy').inner_text()=='—'
+        assert not page.locator('#technical').is_visible()
+        page.locator('#theme').click()
+        assert page.locator('html').get_attribute('data-theme')=='light'
+        page.locator('#guide').click()
+        page.locator('[data-answer=score]').click()
+        assert '100' in page.locator('#reply').inner_text()
+        for i in range(4):
+            assert f'Paso {i+1}' in page.locator('#stage').inner_text()
+            page.locator('#advance').click()
+        assert page.locator('#ledger').evaluate('e=>e.open')
+        page.locator('#pro').click()
+        assert page.locator('#technical').is_visible() and 'modo=pro' in page.url
+        page.locator('#dummy').click()
+        assert not page.locator('#technical').is_visible()
+        assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1
+        assert '/mesa/broker' not in requests and not errors,errors
+        print('OK spot landing, offline data guard, guided flow and modes',width)
+        page.close()
     browser.close()

@@ -1,0 +1,308 @@
+'use strict'
+const el=id=>document.getElementById(id)
+const root=document.documentElement
+const set=(k,text)=>{el(k).textContent=text}
+const num=(v,n=2)=>Number.isFinite(v)?v.toLocaleString('es-EC',{minimumFractionDigits:n,maximumFractionDigits:n}):'—'
+const pct=v=>Number.isFinite(v)?num(v*100)+' %':'—'
+const time=(t,daily=false,short=false)=>new Date(t*1000).toLocaleString('es-EC',{
+  timeZone:daily?'UTC':'America/Guayaquil',day:'numeric',month:'short',
+  ...(daily?{}:{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),...(!short?{year:'numeric'}:{})})
+const memory=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}}
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
+const url=new URL(location.href)
+let report=null,step=0,range='all',selected=null,graph=[],busy=false,installPrompt=null
+const reasonText={
+  weekend:['Mercado cerrado','El oro está en pausa por el fin de semana. Puedes revisar el último precio y los resultados ya registrados.'],
+  break:['Pausa diaria','Las cotizaciones están en pausa. El sistema necesita precios recientes para volver a evaluar.'],
+  outside:['Fuera de horario','Se siguen recogiendo precios. La evaluación horaria utiliza una ventana fija para poder comparar los resultados.'],
+  collect:['Esperar','Aún no hay una lectura de esta hora. El sistema necesita cotizaciones tomadas a tiempo.'],
+  stale:['Esperar','La cotización más reciente no está verificada para esta hora. Se ha detenido la lectura.'],
+  gap:['Esperar','Faltó la cotización de inicio. Esa hora quedará sin pronóstico.'],
+  history:['Reuniendo datos','Faltan observaciones de los últimos cinco minutos a cuatro horas para comparar el movimiento del oro.'],
+  context:['Esperar','Falta una actualización de los indicadores económicos. La lectura seguirá en pausa hasta que estén disponibles.'],
+  spread:['Esperar','Hay demasiada diferencia entre los precios de compra y venta. El filtro descartó esta hora.'],
+  filter:['Sin señal','El modelo hizo un cálculo, pero el filtro de errores descartó esta hora. La decisión quedó registrada.'],
+  selected:['En observación','El modelo registró una dirección para esta hora. Todavía falta el cierre para saber si acertó.']
+}
+const cardNames={selected:'Con señal',filter:'Sin señal',spread:'Diferencial alto',history:'Datos insuficientes',gap:'Sin precio inicial',context:'Faltó contexto'}
+const results={hit:'Acierto',miss:'Fallo',flat:'Empate',missing:'Sin cierre',open:'Pendiente',skip:'Sin pronóstico'}
+const labels={USD:'Índice dólar',WTI:'Petróleo WTI',TNX:'Bono a 10 años',VIX:'Volatilidad VIX',GPR:'Riesgo geopolítico',DFII10:'Tasa real a 10 años',T10Y2Y:'Curva 10 y 2 años'}
+function mode(value,remember=false){
+  const pro=value==='pro'
+  root.dataset.mode=pro?'pro':'dummy'
+  el('dummy').setAttribute('aria-pressed',!pro)
+  el('pro').setAttribute('aria-pressed',pro)
+  if(remember){
+    save('oro.mode',root.dataset.mode)
+    url.searchParams.set('modo',root.dataset.mode)
+    url.hash=location.hash
+    history.replaceState(null,'',url)
+  }
+}
+function theme(value){
+  const dark=value==='dark'
+  root.dataset.theme=dark?'dark':'light'
+  document.querySelector('meta[name=theme-color]').content=dark?'#0b1417':'#f4f5f0'
+  el('theme').setAttribute('aria-label',dark?'Tema claro':'Tema oscuro')
+  el('theme').querySelector('use').setAttribute('href',dark?'#i-theme':'#i-moon')
+  draw()
+}
+function node(name,s){
+  const item=document.createElement(name)
+  if(s!=null)item.textContent=s
+  return item
+}
+function row(parent,l,s,r,t){
+  const line=node('div')
+  line.className='item'
+  for(const [title,caption] of [[l,s],[r,t]]){
+    const div=node('div')
+    div.append(node('strong',title),node('span',caption))
+    line.append(div)
+  }
+  el(parent).append(line)
+}
+function cell(parent,k,value,small){
+  const d=node('div')
+  d.append(node('span',k),node('strong',value))
+  if(small)d.append(node('small',small))
+  el(parent).append(d)
+}
+const localNY=new Intl.DateTimeFormat('en-US',{weekday:'short',hour:'2-digit',hourCycle:'h23',timeZone:'America/New_York'})
+function nextHour(now){
+  for(let t=now-now%3600+3600;t<now+5*86400;t+=3600){
+    const a=Object.fromEntries(localNY.formatToParts(new Date(t*1000)).map(v=>[v.type,v.value]))
+    if(a.weekday!=='Sat'&&a.weekday!=='Sun'&&+a.hour<16)return time(t,false,true)
+  }
+  return 'pendiente'
+}
+function render(){
+  const {stats,reason,status,bbo,now,daily,study,source,macro,latest,fresh}=report
+  const active=reason==='selected'
+  const end=stats.recent[0]
+  const [signal,why]=reasonText[reason]||reasonText.collect
+  const last=daily.at(-1)
+  set('priceTitle',bbo?(fresh?'Precio medio':'Último precio medio'):'Último cierre diario')
+  set('price',num(bbo?.mid??last?.price))
+  if(bbo||last)el('price').append(node('small','USD'))
+  const state={weekend:'Mercado cerrado',outside:'Fuera de horario',break:'Pausa diaria',stale:'Fuente pendiente',context:'Falta contexto',open:'Datos recientes'}
+  set('badge',state[status]||'Verificando')
+  el('badge').classList.toggle('active',status==='open')
+  set('asof',time(now,false,true)+' · Quito')
+  set('source',bbo?source+' · '+time(bbo.stamp,false,true)+' Quito':last?'Gold API · '+time(last.day,true):'Sin precio confirmado')
+  set('spread',bbo?'Diferencial de '+num(bbo.ask-bbo.bid,3)+' USD':'')
+  set('signal',active?(end.side>0?'Posible subida':'Posible bajada'):signal)
+  set('why',why)
+  set('next',active?'Cierre previsto el '+time(end.slot+3600,false,true)+' en Quito':'Próxima evaluación el '+nextHour(now)+' en Quito')
+  set('goal',stats.directionalGoal?'Meta direccional alcanzada':'Meta del 70 %')
+  set('accuracy',pct(stats.accuracy))
+  set('record',stats.n?stats.hits+' de '+stats.n+' aciertos':'Sin cierres evaluables')
+  set('closed',String(stats.n))
+  set('waiting',stats.open===1?'1 señal pendiente':stats.open+' señales pendientes')
+  set('coverage',pct(stats.coverage))
+  set('volume',stats.selected+' de '+stats.total+' horas')
+  set('weeks',String(stats.weeks))
+  set('proof',stats.total?'Se registraron '+stats.total+' horas, con '+stats.gaps+' descartadas por falta de datos o por el diferencial. De las señales emitidas, '+stats.flat+' terminaron en empate y '+stats.missing+' quedaron sin cierre verificable.':
+    'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
+  for(const key of ['rows','study','votes','moves','macro'])el(key).replaceChildren()
+  if(!stats.recent.length)el('rows').append(node('p','Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
+  for(const r of stats.recent){
+    const label=r.selected?(r.side>0?'Subida':'Bajada'):cardNames[r.reason]||'Descartada'
+    const endPrice=r.endBid&&r.endAsk?num((r.endBid+r.endAsk)/2):null
+    row('rows',label,'Registro del '+time(r.issued,false,true)+' Quito',r.selected?results[r.outcome]:'Sin señal',
+      r.bid?'Inicio '+num((r.bid+r.ask)/2)+(endPrice?' · Fin '+endPrice:''):'Sin cotización')
+  }
+  for(const [key,name] of [['archive','Ene. 2024 a sep. 2026'],['extra','2 nov. a 4 dic. 2026']]){
+    const {total,accepted:a}=study[key]
+    row('study',name,'Filtro aplicado a '+a.n+' de '+total.n+' horas',pct(a.hits/a.n),a.hits+' aciertos de '+a.n)
+    const ref=Math.max(a.up,a.n-a.up)
+    el('study').append(node('p','Sin filtro, el modelo acertó '+total.hits+' de '+total.n+' horas. En las horas filtradas, elegir siempre la dirección más frecuente habría dado '+ref+' de '+a.n+' aciertos.'))
+  }
+  set('cut',latest?'Lectura del '+time(latest.slot,false,true)+' Quito':'Sin cálculo horario')
+  if(latest?.votes){
+    latest.votes.forEach((v,i)=>cell('votes',['Regresión','Sesión','Red neuronal','Árboles'][i],v>=.5?'Subida':'Bajada'))
+    latest.moves.forEach((v,i)=>cell('moves',['5 min','15 min','1 h','4 h','24 h'][i],Number.isFinite(v)?pct(v/1e4):'Sin dato'))
+  }else el('votes').append(node('p','Todavía no hay una hora con suficientes precios y contexto para calcular los cuatro votos.'))
+  set('publication',macro?'Actualizado el '+time(macro.created,false,true)+' Quito':'En espera de actualización')
+  for(const [k,item] of Object.entries(macro?.sources||{})){
+    if(k==='T10Y2Y')continue
+    cell('macro',labels[k],num(item.value)+(k==='TNX'||k==='DFII10'?' %':''),time(Date.parse(item.day)/1000,true,true))
+  }
+  if(!macro)el('macro').append(node('p','El panel solo utiliza indicadores económicos publicados y verificados.'))
+  el('notice').hidden=true
+  chart()
+  if(el('tutor').open)lesson()
+}
+
+function chart(){
+  const daily=report.daily.map(x=>[x.day,x.price])
+  const ticks=report.ticks.map(x=>[x.stamp,(x.ask+x.bid)/2])
+  const intraday=ticks.filter(x=>x[0]>=report.now-24*3600)
+  const button=document.querySelector('[data-range=ticks]')
+  button.hidden=intraday.length<2
+  if(range==='ticks'&&button.hidden)range='all'
+  if(daily.length<2&&!button.hidden)range='ticks'
+  for(const b of document.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',b.dataset.range===range)
+  graph=range==='ticks'?intraday:range==='week'?daily.slice(-5):daily
+  selected=null
+  el('blank').hidden=graph.length>=2
+  el('tooltip').hidden=true
+  set('blank','Aún faltan cierres para trazar el gráfico.')
+  const isDay=range!=='ticks'
+  set('chartSource',isDay?'Gold API · '+graph.length+' cierres diarios':'Swissquote · muestras de 5 min')
+  const change=graph.length>1?graph.at(-1)[1]/graph[0][1]-1:null
+  el('change').className=change>0?'positive':change<0?'negative':''
+  set('change',change===null?'':(change>0?'+':'')+pct(change)+' en el período')
+  el('observations').replaceChildren()
+  for(const [t,v] of graph.slice().reverse())row('observations',time(t,isDay),isDay?'Cierre diario':'Hora de Quito',num(v)+' USD','')
+  draw()
+}
+function draw(){
+  const canvas=el('plot'),ctx=canvas.getContext('2d')
+  const scale=Math.min(devicePixelRatio||1,3)
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h||graph.length<2)return
+  canvas.width=Math.round(w*scale)
+  canvas.height=Math.round(h*scale)
+  ctx.scale(scale,scale)
+  const style=getComputedStyle(root),color=k=>style.getPropertyValue('--'+k).trim()
+  const money=graph.map(x=>x[1]),min=Math.min(...money),max=Math.max(...money)
+  const pad=Math.max((max-min)*.14,.1),bottom=h-24,right=w-(w<340?50:62),top=10,left=4
+  const y=v=>top+(bottom-top)*(max+pad-v)/(max-min+2*pad)
+  const x=i=>left+(right-left)*i/(graph.length-1)
+  ctx.font='11px system-ui'
+  ctx.fillStyle=color('muted')
+  ctx.textAlign='right'
+  ctx.textBaseline='middle'
+  ctx.lineWidth=1
+  for(let n=0;n<=4;n++){
+    const v=min-pad+(max-min+2*pad)*n/4
+    ctx.strokeStyle=color('line')
+    ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke()
+    ctx.fillText(num(v,max-min<3?2:0),w-1,y(v))
+  }
+  const labels=Math.min(graph.length,w<440?3:5)
+  for(let j=0;j<labels;j++){
+    const i=Math.round((graph.length-1)*j/(labels-1))
+    ctx.textAlign=j===0?'left':j===labels-1?'right':'center'
+    const label=range==='ticks'?new Date(graph[i][0]*1000).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'America/Guayaquil'}):time(graph[i][0],true,true)
+    ctx.fillText(label,x(i),h-6)
+  }
+  const wash=ctx.createLinearGradient(0,0,0,bottom)
+  wash.addColorStop(0,color('shade'));wash.addColorStop(1,'transparent')
+  let start=0
+  for(let j=1;j<=graph.length;j++){
+    if(j<graph.length&&(range!=='ticks'||graph[j][0]-graph[j-1][0]<440))continue
+    ctx.beginPath()
+    for(let i=start;i<j;i++)i===start?ctx.moveTo(x(i),y(money[i])):ctx.lineTo(x(i),y(money[i]))
+    ctx.strokeStyle=color('chart');ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.stroke()
+    ctx.lineTo(x(j-1),bottom);ctx.lineTo(x(start),bottom);ctx.closePath();ctx.fillStyle=wash;ctx.fill()
+    start=j
+  }
+  const pos=selected??graph.length-1,px=x(pos),py=y(money[pos])
+  if(selected!==null){
+    ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom)
+    ctx.lineWidth=1;ctx.strokeStyle=color('muted');ctx.stroke();ctx.setLineDash([])
+    const info=el('tooltip')
+    info.textContent=time(graph[pos][0],range!=='ticks',true)+' · '+num(money[pos])+' USD'
+    info.hidden=false
+    info.style.left=Math.max(0,Math.min(w-info.offsetWidth,px-info.offsetWidth/2))+'px'
+  }
+  ctx.fillStyle=color('chart')
+  for(const size of [9,4]){
+    ctx.globalAlpha=size===9?.22:1
+    ctx.beginPath();ctx.arc(px,py,size,0,2*Math.PI);ctx.fill()
+  }
+}
+function lesson(){
+  const s=report?.stats,bbo=report?.bbo,last=report?.daily.at(-1)
+  const price=bbo?'Swissquote publicó un precio medio de '+num(bbo.mid)+' dólares el '+time(bbo.stamp)+' en Quito.':
+    last?'El último cierre diario de Gold API fue de '+num(last.price)+' dólares el '+time(last.day,true)+'.':'Todavía no se ha verificado un precio.'
+  const lessons=[
+    ['Reconoce el precio',price+' XAU representa una onza troy de oro. USD indica que el precio está en dólares.'],
+    ['Lee la señal',el('signal').textContent+'. '+el('why').textContent+' Solo se evalúa si el oro sube o baja durante esa hora.'],
+    ['Comprueba el cierre','Al terminar la hora, compara el precio final con el inicial en el registro. Si la dirección coincide, el sistema cuenta un acierto. Un empate queda aparte.'],
+    ['Mira cuántas veces acertó',(s?.n?'En vivo se han acertado '+s.hits+' de '+s.n+' señales, un '+pct(s.accuracy)+'.':'Todavía no hay señales cerradas con resultado verificable.')+' El 70 % es la meta. No indica cuánto puedes ganar.']
+  ]
+  set('stage','Paso '+(step+1)+' de '+lessons.length)
+  set('stepTitle',lessons[step][0]);set('lesson',lessons[step][1])
+  el('prev').disabled=step===0
+  set('advance',step===3?'Ver registro':'Siguiente')
+  document.querySelectorAll('#steps i').forEach((v,i)=>v.classList.toggle('done',i<=step))
+  el('reply').hidden=true
+}
+function question(k){
+  const s=report?.stats,bbo=report?.bbo
+  const reply={
+    market:report?el('why').textContent+' '+el('next').textContent+'.':'Faltan datos verificados. Es mejor esperar a que la consulta termine.',
+    score:(s?.directionalGoal?'Sí, en el registro de dirección. ':'Aún no está validado. ')+(s?.n?'El registro suma '+s.hits+' aciertos de '+s.n+' señales. ':'Aún no hay resultados cerrados. ')+'Hacen falta 100 resultados como mínimo y al menos ocho semanas de seguimiento.',
+    cost:'Es la distancia entre el precio al que se compra y el precio al que se vende.'+(bbo?' En la última cotización, la compra estaba en '+num(bbo.ask,3)+' y la venta en '+num(bbo.bid,3)+' USD.':'')+' Por eso acertar la dirección no garantiza una ganancia.'
+  }
+  set('reply',reply[k]);el('reply').hidden=false
+}
+async function refresh(){
+  if(busy)return
+  busy=true;el('reload').setAttribute('aria-busy','true')
+  try{
+    const response=await fetch('/mesa/oro/datos',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+    if(!response.ok)throw Error()
+    const data=await response.json()
+    if(!data.stats||!Array.isArray(data.daily)||!Number.isFinite(data.now)||!data.study?.archive)throw Error()
+    report=data
+    render()
+  }catch{
+    set('notice','No se pudo actualizar el registro. '+(report?'Se conservan los últimos datos verificados. ':'')+'Pulsa el botón de actualizar para reintentar.')
+    el('notice').hidden=false
+    set('signal','Esperar');set('badge','Sin conexión');set('why','Hace falta una consulta reciente para interpretar esta hora.')
+    set('next','Actualización pendiente');el('badge').classList.remove('active')
+    if(!report){set('blank','Sin precios verificados');set('source','Fuente pendiente');set('asof','')}
+    if(el('tutor').open)lesson()
+  }finally{busy=false;el('reload').setAttribute('aria-busy','false')}
+}
+el('plot').addEventListener('pointermove',event=>{
+  if(graph.length<2)return
+  const box=el('plot').getBoundingClientRect()
+  selected=Math.max(0,Math.min(graph.length-1,Math.round((event.clientX-box.left-4)/(box.width-(box.width<340?54:66))*(graph.length-1))))
+  draw()
+})
+function reset(){selected=null;el('tooltip').hidden=true;draw()}
+el('plot').addEventListener('pointerleave',reset)
+el('plot').addEventListener('blur',reset)
+el('plot').addEventListener('keydown',e=>{
+  if(e.key==='Escape')return reset()
+  if(!['ArrowRight','ArrowLeft'].includes(e.key)||graph.length<2)return
+  e.preventDefault()
+  selected=Math.max(0,Math.min(graph.length-1,(selected??graph.length-1)+(e.key==='ArrowLeft'?-1:1)))
+  draw()
+})
+new ResizeObserver(draw).observe(el('plot'))
+for(const b of document.querySelectorAll('[data-range]'))b.onclick=()=>{range=b.dataset.range;if(report)chart()}
+for(const b of document.querySelectorAll('[data-answer]'))b.onclick=()=>question(b.dataset.answer)
+el('guide').onclick=()=>{step=0;lesson();el('tutor').showModal()}
+el('exit').onclick=()=>el('tutor').close()
+el('prev').onclick=()=>{step=Math.max(0,step-1);lesson()}
+el('advance').onclick=()=>{
+  if(step<3){step++;lesson();return}
+  el('tutor').close()
+  el('ledger').open=true;el('ledger').querySelector('summary').focus()
+  el('ledger').scrollIntoView({block:'center'})
+}
+el('reload').onclick=refresh
+el('pro').onclick=()=>mode('pro',true)
+el('dummy').onclick=()=>mode('dummy',true)
+el('theme').onclick=()=>{theme(root.dataset.theme==='dark'?'light':'dark');save('smc.style',root.dataset.theme)}
+mode(url.searchParams.get('modo')||memory('oro.mode','dummy'))
+theme(memory('smc.style','dark'))
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/mesa/sw.js',{scope:'/'}).catch(()=>{})
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();installPrompt=e;el('install').hidden=false
+})
+el('install').onclick=async()=>{
+  if(!installPrompt)return
+  const ev=installPrompt;installPrompt=null;el('install').hidden=true
+  await ev.prompt()
+}
+window.addEventListener('appinstalled',()=>{el('install').hidden=true})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},60000)

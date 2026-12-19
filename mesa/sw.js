@@ -1,4 +1,4 @@
-const name='alicelabs-smc-offline-v1'
+const name='alicelabs-smc-offline-v2'
 const page='/mesa/offline.html'
 const icon='/mesa/icon-192.png'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||url.origin!==self.location.origin)return
   if(url.pathname===icon&&!url.search){
     event.respondWith(caches.open(name).then(async c=>await c.match(icon)||fetch(req)))
-  }else if(req.mode==='navigate'&&['/','/mesa','/mesa/','/mesa/inicio','/mesa/terminal','/mesa/politicas.html'].includes(url.pathname)){
+  }else if(req.mode==='navigate'&&['/','/mesa','/mesa/','/mesa/inicio','/mesa/oro','/mesa/terminal','/mesa/politicas.html'].includes(url.pathname)){
     event.respondWith(fetch(req).catch(async()=>await (await caches.open(name)).match(page)||Response.error()))
   }
 })

@@ -1,0 +1,109 @@
+import model from './radar-weights.mjs'
+import {market,parseBBO,validTick,predict,scorecard} from './radar-engine.mjs'
+const feed='https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD'
+const factors='https://raw.githubusercontent.com/eddyflores100-lang/smc-agent/market-models/radar/context.json'
+const unix=()=>Math.floor(Date.now()/1000)
+const day=86400
+const version=model.version
+const query=async(url,cache=false)=>{
+  const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500),
+    cf:{cacheEverything:cache,cacheTtl:cache?600:0},headers:{Accept:'application/json'}})
+  if(!res.ok)throw Error('Missing public data')
+  return res.json()
+}
+const quote=async()=>parseBBO(await query(feed),unix())
+const fullContext=c=>Array.isArray(c?.x)&&c.x.every(Number.isFinite)&&c.x.length===model.columns.length-model.core&&
+  JSON.stringify(c.columns)===JSON.stringify(model.columns.slice(model.core))&&c.sources&&typeof c.sources==='object'&&
+  ['USD','WTI','VIX','TNX','GPR','DFII10'].every(k=>Number.isFinite(c.sources[k]?.value))&&Number.isSafeInteger(c.created)&&c.day===new Date(c.created*1000).toISOString().slice(0,10)
+export async function context(db,now,refresh=false){
+  const saved=await db.prepare("SELECT payload FROM gravity_cache WHERE asset='h1-macro'").first()
+  let c=JSON.parse(saved?.payload||'null')
+  if(refresh&&(!fullContext(c)||now-c.created>5*3600)){
+    try{
+      const a=await query(factors,true)
+      if(fullContext(a)&&a.created<=now&&a.created>now-48*3600&&(!fullContext(c)||a.created>c.created)){
+        await db.prepare("INSERT INTO gravity_cache(asset,created,payload) VALUES('h1-macro',?,?) ON CONFLICT(asset) DO UPDATE SET created=excluded.created,payload=excluded.payload WHERE gravity_cache.created<excluded.created").bind(a.created,JSON.stringify(a)).run()
+        c=a
+      }
+    }catch{/* Keep the last verified publication until its expiry. */}
+  }
+  return fullContext(c)&&c.created<=now&&c.created>=now-48*3600?c:null
+}
+
+export async function recordSpotHour(env,event){
+  const db=env.HISTORY,slot=Math.floor(event.scheduledTime/300000)*300
+  const start=unix()
+  if(!Number.isSafeInteger(slot)||start<slot||start>slot+75)return
+  const trading=market(slot)
+  const hourly=slot%3600===0
+  // During weekends only check the closing BBO and factor feed once per hour.
+  if(trading==='weekend'&&!hourly&&(await db.prepare('SELECT checked FROM spot_h1_state WHERE id=1').first())?.checked>start-3600)return
+  const [q,c]=await Promise.all([quote().catch(()=>null),
+    hourly?context(db,start,true).catch(()=>null):null])
+  const now=unix()
+  const valid=trading!=='weekend'&&trading!=='break'&&validTick(q,slot,now)
+  const status=trading==='weekend'||trading==='break'?trading:valid?'ok':q?'stale':'unavailable'
+  const writes=[db.prepare('INSERT INTO spot_h1_state(id,checked,status,quote) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET checked=excluded.checked,status=excluded.status,quote=CASE WHEN excluded.quote IS NULL THEN spot_h1_state.quote ELSE excluded.quote END WHERE excluded.checked>spot_h1_state.checked')
+    .bind(now,status,q?JSON.stringify(q):null)]
+  if(valid)writes.push(db.prepare('INSERT OR IGNORE INTO spot_h1_ticks(slot,stamp,received,bid,ask) VALUES(?,?,?,?,?)').bind(slot,q.stamp,now,q.bid,q.ask))
+  await db.batch(writes)
+  if(!hourly||trading!=='open'||now>slot+90)return
+  const ticks=(await db.prepare('SELECT slot,stamp,bid,ask FROM spot_h1_ticks WHERE slot BETWEEN ? AND ? ORDER BY slot').bind(slot-day,slot).all()).results
+  const current=ticks.at(-1)
+  const byTime=new Map(ticks.map(t=>[t.slot,(t.ask+t.bid)/2]))
+  const prices=model.offsets.map(min=>byTime.get(slot-min*60)??null)
+  let reason='gap',result=null
+  if(current?.slot===slot){
+    if((current.ask-current.bid)/prices[0]*1e4>4)reason='spread'
+    else if(!c)reason='context'
+    else {
+      // A column never trained on observations cannot become active due to a later data release.
+      const inputs=c.x.map((v,i)=>model.columns[model.core+i].startsWith('T10Y2Y')?0:v)
+      result=predict(model,slot,prices,inputs)
+      reason=!result?'history':result.selected?'selected':'filter'
+    }
+  }
+  const issued=unix()
+  if(issued>slot+90)return
+  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result})
+  await db.prepare('INSERT OR IGNORE INTO spot_h1_calls(slot,issued,version,reason,side,selected,detail) VALUES(?,?,?,?,?,?,?)')
+    .bind(slot,issued,version,reason,result?.side??null,Number(!!result?.selected),detail).run()
+}
+
+const historySql=`SELECT a.slot,a.issued,a.side,a.selected,a.reason,
+    b.stamp,b.bid,b.ask,e.stamp endStamp,e.bid endBid,e.ask endAsk
+    FROM spot_h1_calls a
+    LEFT JOIN spot_h1_ticks b ON b.slot=a.slot
+    LEFT JOIN spot_h1_ticks e ON e.slot=a.slot+3600
+    WHERE a.version=? ORDER BY a.slot DESC`
+export async function livePanel(env,now=unix()){
+  const db=env.HISTORY
+  const [state,macro,days,points,calls,latest]=await Promise.all([
+    db.prepare('SELECT checked,status,quote FROM spot_h1_state WHERE id=1').first(),
+    context(db,now).catch(()=>null),
+    db.prepare('SELECT day,price FROM spot_closes WHERE day+86400<=? ORDER BY day DESC LIMIT 60').bind(now).all(),
+    db.prepare('SELECT slot,stamp,bid,ask FROM spot_h1_ticks WHERE slot>=? ORDER BY slot DESC LIMIT 576').bind(now-7*day).all(),
+    db.prepare(historySql).bind(version).all(),
+    db.prepare('SELECT slot,detail FROM spot_h1_calls WHERE version=? ORDER BY slot DESC LIMIT 1').bind(version).first()
+  ])
+  const marketState=market(now)
+  const quotes=points.results.reverse()
+  // A read can show the actual last closing quote before the first cron run. Never seed a call from a page view.
+  const bbo=state?.quote?JSON.parse(state.quote):await quote().catch(()=>null)
+  const fresh=bbo&&bbo.stamp>=now-390&&bbo.stamp<=now+2&&state?.status==='ok'&&state.checked>=now-390
+  const status=marketState!=='open'?marketState:!fresh?'stale':!macro?'context':'open'
+  const last=latest?JSON.parse(latest.detail):null
+  const stats=scorecard(calls.results,now)
+  const current=stats.recent[0]
+  const reason=status!=='open'?status:
+    current?.slot===now-now%3600&&current.outcome==='open'&&current.selected?'selected':
+    current?.slot===now-now%3600?current.reason:'collect'
+  const sources=macro?Object.fromEntries(['USD','WTI','VIX','DFII10','TNX','T10Y2Y','GPR']
+    .filter(k=>Number.isFinite(macro.sources[k]?.value)&&/^\d{4}-\d{2}-\d{2}$/.test(macro.sources[k]?.day))
+    .map(k=>[k,{day:macro.sources[k].day,value:macro.sources[k].value}])):null
+  return {version,now,checked:state?.checked??null,status,reason,bbo,
+    source:'Swissquote · AT Standard',fresh:!!fresh,
+    daily:days.results.reverse(),ticks:quotes,stats,study:model.study,
+    latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context}:null,
+    macro:macro?{created:macro.created,sources}:null}
+}
