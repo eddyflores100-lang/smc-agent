@@ -9,7 +9,6 @@ const time=(t,daily=false,short=false)=>new Date(t*1000).toLocaleString('es-EC',
   ...(daily?{}:{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),...(!short?{year:'numeric'}:{})})
 const memory=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}}
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
-const url=new URL(location.href)
 let report=null,step=0,range='all',selected=null,graph=[],busy=false,receivedAt=0,installPrompt=null
 const reasonText={
   weekend:['Mercado cerrado','El oro está en pausa por el fin de semana. Puedes revisar el último precio y los resultados ya registrados.'],
@@ -27,18 +26,6 @@ const reasonText={
 const cardNames={selected:'Con señal',filter:'Sin señal',spread:'Diferencial alto',history:'Datos insuficientes',gap:'Sin precio inicial',context:'Faltó contexto'}
 const results={hit:'Acierto',miss:'Fallo',flat:'Empate',missing:'Sin cierre',open:'Pendiente',skip:'Sin pronóstico'}
 const labels={USD:'Índice dólar',WTI:'Petróleo WTI',TNX:'Bono a 10 años',VIX:'Volatilidad VIX',GPR:'Riesgo geopolítico',DFII10:'Tasa real a 10 años',T10Y2Y:'Curva 10 y 2 años'}
-function mode(value,remember=false){
-  const pro=value==='pro'
-  root.dataset.mode=pro?'pro':'dummy'
-  el('dummy').setAttribute('aria-pressed',!pro)
-  el('pro').setAttribute('aria-pressed',pro)
-  if(remember){
-    save('oro.mode',root.dataset.mode)
-    url.searchParams.set('modo',root.dataset.mode)
-    url.hash=location.hash
-    history.replaceState(null,'',url)
-  }
-}
 function theme(value){
   const dark=value==='dark'
   root.dataset.theme=dark?'dark':'light'
@@ -312,10 +299,7 @@ el('advance').onclick=()=>{
   el('ledger').scrollIntoView({block:'center'})
 }
 el('reload').onclick=refresh
-el('pro').onclick=()=>mode('pro',true)
-el('dummy').onclick=()=>mode('dummy',true)
 el('theme').onclick=()=>{theme(root.dataset.theme==='dark'?'light':'dark');save('smc.style',root.dataset.theme)}
-mode(url.searchParams.get('modo')||memory('oro.mode','dummy'))
 theme(memory('smc.style','dark'))
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/mesa/sw.js',{scope:'/'}).catch(()=>{})
 window.addEventListener('beforeinstallprompt',e=>{

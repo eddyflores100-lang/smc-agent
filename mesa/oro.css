@@ -163,17 +163,25 @@ dialog::backdrop{background:#030a0db8;backdrop-filter:blur(5px)}
  header:has(.install:not([hidden]))+.wrap .instrument{padding-right:42px}
 }
 
-/* Visibilidad de los cinco mercados también en el modo móvil. */
-.market-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 2px;min-width:0}
-.market-switch a{display:grid;align-content:center;justify-items:start;min-height:52px;padding:6px 10px;white-space:nowrap;border:1px solid currentColor;border-radius:10px;text-decoration:none;line-height:1.15;font-weight:700}
-.market-switch a small{display:block;font-size:.69rem;font-weight:500;opacity:.84;margin-top:3px}
-.market-switch a[aria-current=page]{color:var(--accent,#ffd67d);outline:2px solid currentColor;outline-offset:-2px}
-.market-switch a:hover,.market-switch a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.direction-model{margin-top:8px;font-weight:650;line-height:1.4}
-.direction-model[hidden]{display:none}
-@media(max-width:650px){
-  .market-switch{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0;gap:5px}
-  .market-switch a{min-height:46px;font-size:.8rem;padding:5px 7px}
-  .market-switch a small{font-size:.63rem}
-  #tutor{max-width:calc(100% - 20px);max-height:88vh;overflow-y:auto}
+
+/* Navegación compacta. El encabezado no compite con el gráfico. */
+.top{min-height:47px}
+.market-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:9px 0 2px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--bar)}
+.market-switch a{display:grid;place-items:center;min-height:44px;padding:3px;border:1px solid transparent;border-radius:8px;text-decoration:none;font-weight:680;font-size:.79rem;line-height:1.05;white-space:nowrap;color:var(--muted);touch-action:manipulation}
+.market-switch a[aria-current=page]{color:var(--accent);background:var(--fill);border-color:var(--line)}
+.market-switch a:hover,.market-switch a:focus-visible{color:var(--text);outline:2px solid var(--accent);outline-offset:-2px}
+.direction-model{margin-top:8px;font-weight:650;line-height:1.4}.direction-model[hidden]{display:none}
+.technical-more{margin-top:14px}.technical-more>summary{min-height:44px}.technical-more #technical{margin-top:6px}
+.footer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}footer .icon{touch-action:manipulation}footer .install[hidden]{display:none}
+#guide{touch-action:manipulation}
+@media(max-width:760px){
+ .top{min-height:43px}.brand{font-size:17px}.brand svg{width:23px;height:23px}
+ .market-switch{margin:6px 0 1px;gap:3px;padding:2px}.market-switch a{font-size:.7rem}
+ .titlebar{margin:11px 0 9px;gap:4px}.instrument .coin{width:34px;height:34px}.sync .icon{height:38px;min-width:38px}
+ .layout{gap:8px}.card{padding:13px}
+ .plot{height:clamp(138px,22vh,175px);margin:7px 0}
+ .summary{margin-top:8px}.next{margin:8px 0}.help{padding-top:9px}
+ .help .cta{min-height:44px}.help .helper span{display:none}
+ footer .install:not([hidden]){display:inline-flex}
+ #tutor{max-width:calc(100% - 20px);max-height:88vh;overflow-y:auto}
 }
