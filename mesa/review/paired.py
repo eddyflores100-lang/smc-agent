@@ -15,6 +15,7 @@ from walk import (study_month, H, START, STOP, OUT, direction, meta, transform, 
 
 
 from forward import sessions
+from weekly import archived
 import rotation
 
 
@@ -117,13 +118,22 @@ def report(t):
 
 def main():
     from test_rotation import test_chronology
+    from test_weekly import test_archive
     test_chronology()
+    test_archive()
     check_causality()
     keys = [(y,m) for y in range(2010,2027) for m in range(1,13) if (y,m)<=(2026,10)]
     with ThreadPoolExecutor(5) as pool:
         data = list(pool.map(study_month,keys))
     assert sum(t[2] for t in data[:-1])==8771002
-    followup, status = sessions()
+    details = None
+    try:
+        from gold import minute_side, quote_features
+        followup, details = archived(minute_side,quote_features)
+        status = "verified_weekly"
+    except (OSError, ValueError, EOFError) as exc:
+        print("Weekly archive rejected", type(exc).__name__, str(exc)[:160], flush=True)
+        followup, status = sessions()
     data.extend(followup)
     x = pd.concat([t[0] for t in data])
     d = pd.concat([t[1] for t in data])
@@ -184,9 +194,13 @@ def main():
         assert sum((r[i]>500000)==r[4] for r in samples)==r["selected"][k]["hits"]
     out = dict(version=1,commit=os.environ.get("GITHUB_SHA"),run=int(os.getenv("GITHUB_RUN_ID",0)),
                mode="simulation",core=r,extension=report(october),examples=samples,friction=limit,
-               directStatus=status,forward=report(extension) if len(extension)>100 else None)
+               archive=details,directStatus=status,forward=report(extension) if len(extension)>100 else None)
     out["rotation"] = dict(version=1,settings=settings,core=rotation.audit(past),
         october=rotation.audit(october),forward=rotation.audit(extension) if len(extension)>100 else None)
+    if len(extension)>100:
+        out["rotation"]["months"] = {str(m):rotation.audit(g) for m,g in
+            extension.groupby(extension.index.to_period("M"))}
+        print("ADDITIONAL SAMPLE",out["rotation"]["forward"]["all"],details)
     for key in ("all","selected"):
         c = out["rotation"]["core"][key]
         assert c["hybrid"]["hits"]==r[key]["hybrid"]["hits"]
