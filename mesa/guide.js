@@ -123,7 +123,7 @@ function render(){
   if(current.quiz)newExample()
   const quick=by('egPrompts')
   quick.replaceChildren()
-  for(const q of [step===1?'¿Qué es una vela?':s==='XAUUSD'?'¿53 % o 48 %?':'¿Cómo funciona?', '¿Cuánto acertó?', '¿Sin señal?']){
+  for(const q of [step===1?'¿Qué es una vela?':s==='XAUUSD'?(page==='sim'?'¿Datos nuevos?':'¿53 % o 48 %?'):'¿Cómo funciona?', '¿Cuánto acertó?', '¿Sin señal?']){
     const b=document.createElement('button')
     b.type='button'
     b.textContent=q
@@ -143,6 +143,7 @@ function openGuide(){
 }
 function closeGuide(){
   seq++
+  questionId++
   sheet.close()
   clearMark()
   by('egText').value=''

@@ -23,7 +23,9 @@ async function snapshot(env,key,now){
     const r=await env.HISTORY.prepare('SELECT payload FROM gravity_cache WHERE asset=?').bind(key).first()
     if(r?.payload)saved=JSON.parse(r.payload)
   }catch{}
-  if(saved?.created&&now-saved.created<20*3600)return saved
+  // An older model may predate the shadow experts. Refresh it once eligible,
+  // retaining the last complete version on a network error.
+  if(saved?.created&&now-saved.created<20*3600&&(key==='context'||saved.committee?.v===1))return saved
   try{
     const item=await read(base+key+'.json'+revision,600)
     recent(item.created,now,72*3600)

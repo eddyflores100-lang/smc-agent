@@ -53,3 +53,48 @@ console.log('Guided steps, historical exercises, result attribution and paired f
 
 assert.match(answer('¿Qué es el 51,25 %?'),/5.802 de 11.320/)
 assert.match(answer('¿Estamos al 70 %?'),/No se ha demostrado/)
+
+import {periodSummary} from './paired-view.js'
+assert.match(answer('¿Datos nuevos?'),/42 de 81/)
+assert.match(answer('¿Qué es el sesgo?'),/Sesgo y fiabilidad/)
+assert.match(answer('¿Para qué sirven los especialistas?'),/24 cierres/)
+assert.match(answer('¿Me conviene comprar en diciembre?'),/No envía órdenes/)
+assert.match(answer('¿Qué hace el corregido?'),/adaptativo/)
+for(const key of ['core','extension','forward']){
+  const item=study[key]
+  for(const where of ['all','selected']){
+    const group=item[where]
+    for(const kind of ['rotation','corrected']){
+      const r=group[kind]
+      assert.equal(r.n,group.n)
+      assert.equal(r.hits,r.upHits+r.downHits)
+      assert.equal(r.trades,group.n+group.flat)
+      assert.equal(r.callsUp,r.upHits+r.n-r.up-r.downHits)
+    }
+  }
+  assert.equal(item.cost.rotation.n,item.cost.hybrid.n)
+  assert.ok(!item.passes)
+  assert.doesNotMatch(periodSummary(key),/NaN|undefined|Infinity/)
+}
+assert.equal(study.archive.control.matched,6900)
+assert.equal(study.forward.all.n,396)
+assert.equal(study.forward.selected.n,81)
+assert.equal(study.forward.selected.hybrid.hits,42)
+assert.equal(study.forward.selected.hybrid.callsUp,81)
+assert.equal(study.forward.byMonth.reduce((s,m)=>s+m.base.n,0),81)
+assert.equal(study.forward.byMonth.reduce((s,m)=>s+m.base.hits,0),42)
+assert.equal(periodSummary('__proto__'),periodSummary('core'))
+assert.match(pairedPanel('forward'),/solo pronosticó subidas/)
+console.log('Verified tick overlap, later periods, rolling screen and guide responses passed')
+assert.equal(study.core.all.mixed.hits,5889)
+assert.equal(study.core.all.corrected.hits,5884)
+assert.equal(study.forward.all.mixed.hits,216)
+assert.equal(study.forward.all.corrected.hits,207)
+assert.equal(study.forward.selected.corrected.hits,33)
+for(const item of [study.core,study.extension,study.forward]){
+  const {all,selected}=item
+  assert.equal(all.mixed.hits,all.corrected.hits-selected.corrected.hits+selected.hybrid.hits)
+  assert.equal(selected.mixed.hits,selected.hybrid.hits)
+  assert.equal(all.mixed.trades,all.n+all.flat)
+}
+assert.match(answer('¿Y el mixto?'),/216 de 396/)

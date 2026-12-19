@@ -29,3 +29,8 @@ jobs:
           node mesa/fusion-ui.tests.mjs
           node --check mesa/guide.js
           node mesa/guide.tests.mjs
+      - name: Test the simulator and guide on phone and desktop widths
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install -q playwright==1.55.0
+          "$RUNNER_TEMP/browser/bin/python" mesa/browser.tests.py

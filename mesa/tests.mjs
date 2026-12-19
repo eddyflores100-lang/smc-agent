@@ -87,9 +87,17 @@ assert.equal(result.ref,0)
 assert.equal(result.leader,null)
 assert.equal(score(Array.from({length:30},()=>({result:1,trend:1,smc:.25}))).leader,'Supertrend')
 const db=new Map()
+let archived=false
 const mockEnv={
   SMC:{fetch:async url=>Response.json({symbol:new URL(url).searchParams.get('symbol'),source:'yahoo',candles:series})},
-  HISTORY:{prepare:sql=>({bind:(k,val)=>({first:async()=>db.get(k),run:async()=>{
+  HISTORY:{prepare:sql=>({run:async()=>{
+    if(sql.includes('INTO prediction_history')){
+      assert.ok(sql.includes("json_remove(j.value,'$.result','$.exit')"))
+      assert.ok(sql.includes('WHERE prediction_history.outcome IS NULL'))
+      archived=true
+    }
+    return {meta:{changes:0}}
+  },bind:(k,val)=>({first:async()=>db.get(k),run:async()=>{
     if(sql.includes('INTO evaluations'))db.set(k,{payload:val})
     return {meta:{changes:1}}
   }})})},
@@ -100,6 +108,7 @@ try{
   globalThis.fetch=async()=>{throw Error('Offline')}
   await recordAll(mockEnv)
   assert.equal(db.size,assets.length)
+  assert.equal(archived,true)
   const offline=JSON.parse(db.get('BTCUSD').payload)
   assert.equal(offline.provider,'Cálculo local')
   assert.equal(offline.model,'SMC')

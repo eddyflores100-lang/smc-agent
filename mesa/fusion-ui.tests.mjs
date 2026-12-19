@@ -62,3 +62,18 @@ assert.match(page,/GC=F/)
 assert.match(page,/Aún no hay pronósticos/)
 assert.doesNotMatch(page,/undefined|NaN|Infinity/)
 assert.match(hourlyPanel('BTCUSD',{live:{logged:0}}),/pendiente de verificación/)
+import {committeePanel} from './neural-view.js'
+assert.equal(committeePanel({live:{}}),'')
+const measure={rows:100,n:99,hits:52,up:50,upHit:25,downHit:27,tripleHits:36,upPred:50,
+  signals:0,correct:0,positive:0,trades:0,meanBP:null}
+const paper=committeePanel({committee:measure,live:{},fee:4})
+assert.match(paper,/Tres escenarios/)
+assert.match(paper,/próximo cierre válido/)
+assert.doesNotMatch(paper,/NaN|Infinity|undefined/)
+const settled=committeePanel({committee:{...measure,signals:10,correct:7,trades:11,positive:4,meanBP:-2.5},fee:4,
+  live:{committee:{logged:2,closed:2,pending:0,last:{reason:'drift',recorded:3600},paired:{n:2,control:1,hits:2},
+    tripleHits:1,trades:1,positive:0,meanBP:-6}}})
+assert.match(settled,/70,00/)
+assert.match(settled,/pausa por aumento de errores/)
+assert.match(settled,/-2,50 pb/)
+assert.doesNotMatch(settled,/NaN|Infinity|undefined/)

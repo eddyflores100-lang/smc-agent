@@ -60,7 +60,7 @@ export function renderFusion(box,key){
  const buttons=box.querySelectorAll('[data-choice]')
  const draw=k=>{
    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.choice===k))
-   box.querySelector('#fusionResults').innerHTML=k==='SPOT1H'?pairedPanel()+part('Primera fusión neuronal · detalle',spotReport())+part('Estudio anterior · cinco modelos',result(scores[k])):result(scores[k])
+   box.querySelector('#fusionResults').innerHTML=k==='SPOT1H'?pairedPanel(new URLSearchParams(location.search).get('periodo'))+part('Primera fusión neuronal · detalle',spotReport())+part('Estudio anterior · cinco modelos',result(scores[k])):result(scores[k])
    if(k==='SPOT1H')wireLedger(box.querySelector('#fusionResults'))
    box.querySelector('#runLink').href='https://github.com/eddyflores100-lang/smc-agent/actions/runs/'+(k==='SPOT1H'?hourlyRun:run)
  }

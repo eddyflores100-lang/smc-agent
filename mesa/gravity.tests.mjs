@@ -73,3 +73,60 @@ assert.deepEqual(previousOnly.recentControl,{n:1,hits:1,up:1})
 assert.equal(previousOnly.logged,0)
 assert.equal(previousOnly.n,0)
 assert.equal(trialStats([{at:0,gravity:{v:1,recorded:360,p:.59},result:-1,exit:102}],2700).recentControl.n,0)
+
+import {specialist,shadow,committeeStats,errorShift} from './committee.mjs'
+import {trialReport} from './gravity.mjs'
+const head=(n,b)=>[Array(n).fill(0),b]
+const specialistModel={...m,schema:1,symbol:'XAUUSD',testEnd:closed,created:closed,
+  committee:{v:1,heads:[head(18,2),head(18,-1),head(18,-2)],meta:head(12,2),cutoff:.5,
+  summary:{n:94,signals:30}},trial:{v:1,test:{}}}
+const point=Array(10).fill(0)
+const decision=shadow(specialistModel,point,[],closed,closed+90)
+assert.equal(decision.accepted,true)
+assert.equal(decision.reason,'paper')
+assert.equal(specialist(null,point,4),null)
+assert.equal(specialist({...specialistModel.committee,meta:head(3,0)},point,4),null)
+assert.equal(shadow(specialistModel,point,[],closed,closed+1200),null)
+assert.equal(shadow({...specialistModel,created:closed+91},point,[],closed,closed+90),null)
+assert.equal(shadow({...specialistModel,testEnd:closed+1},point,[],closed,closed+90),null)
+assert.equal(shadow(specialistModel,[3,...point.slice(1)],[],closed,closed+90).reason,'shock')
+assert.equal(shadow({...specialistModel,committee:{...specialistModel.committee,cutoff:.99}},point,[],closed,closed+90).reason,'cost')
+const record=(i,result,accepted=true)=>({at:i*3600,result,price:100,exit:100+result,
+  gravity:{p:.46,v:1,fee:4,model:0,recorded:i*3600+360,committee:{...decision,accepted}}})
+const partial=[record(0,1),record(1,-1,false),record(2,0),record(3,1),record(4,1)]
+const summary=committeeStats(partial,3*3600+400)
+assert.deepEqual(summary.paired,{n:2,hits:1,control:1})
+assert.deepEqual([summary.logged,summary.pending,summary.closed,summary.n,summary.signals,summary.trades,summary.positive],[4,1,3,2,1,2,1])
+assert.ok(Math.abs(summary.meanBP-46)<1e-8)
+assert.equal(committeeStats([],closed).meanBP,null)
+assert.equal(committeeStats([{...record(0,1),exit:99}],closed).closed,0)
+assert.equal(committeeStats([{...record(0,1),gravity:{...record(0,1).gravity,recorded:1200}}],closed).logged,0)
+const drift=Array.from({length:72},(_,i)=>record(i,i<60?1:-1))
+assert.equal(errorShift(drift,60*3600).remaining,0)
+assert.ok(errorShift(drift,72*3600).remaining>0)
+assert.equal(shadow(specialistModel,point,drift,72*3600,72*3600+2).reason,'drift')
+assert.equal(errorShift([...drift,...Array.from({length:24},(_,i)=>record(i+72,1))],96*3600).remaining,0)
+const next=assess('XAUUSD',obs,[],specialistModel,{},closed+60)
+assert.ok(next.record.committee)
+assert.equal(next.signal,g.signal)
+assert.equal(next.p,g.p)
+const testEnv={HISTORY:{prepare:()=>({bind:()=>({first:async()=>({payload:JSON.stringify(specialistModel)}),
+  all:async()=>({results:partial.map(r=>({...r,entry:JSON.stringify(r.gravity)}))})})})}}
+const summaryReport=await trialReport(testEnv,'XAUUSD',closed+60)
+assert.deepEqual(summaryReport.committee,specialistModel.committee.summary)
+assert.ok(!JSON.stringify(summaryReport).includes('"heads"'))
+assert.equal(summaryReport.live.committee.n,4)
+console.log('Shadow costs, matched records, late data, drift pause and incumbent isolation passed')
+
+import {modelData} from './streams.mjs'
+const prevFetch=globalThis.fetch
+let fetches=0
+try{
+  globalThis.fetch=async()=>{fetches++;return Response.json({...specialistModel,created:closed+1})}
+  const oldCache={HISTORY:{prepare:()=>({bind:()=>({first:async()=>({payload:JSON.stringify({...specialistModel,committee:null})})})})}}
+  assert.equal((await modelData('XAUUSD',closed+60,oldCache)).committee.v,1)
+  assert.equal((await modelData('XAUUSD',closed+60,testEnv)).created,closed)
+  assert.equal(fetches,1)
+  globalThis.fetch=async()=>{throw Error('Network failure')}
+  assert.equal((await modelData('XAUUSD',closed+60,oldCache)).created,closed)
+}finally{globalThis.fetch=prevFetch}

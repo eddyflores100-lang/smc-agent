@@ -250,6 +250,7 @@ export function hourlyPanel(s,data){
     '<div class="nn-metrics">'+mark('Dirección equilibrada',rate(b),spread(b))+mark('Media anterior',rate(t.Pool),spread(t.Pool))+'</div>'+
     '<div class="nn-note"><b>Control de sesgo</b>'+line(bias)+'<div class="nn-split" role="img" aria-label="Pronósticos al alza de la versión equilibrada, '+pct(b.upCalls/b.n)+'"><i style="width:'+100*b.upCalls/b.n+'%"></i></div>'+
     line('La variante equilibrada pronosticó '+n(b.upCalls,0)+' subidas y '+n(b.n-b.upCalls,0)+' bajadas. Detectó '+n(b.correctUp,0)+' de '+n(b.up,0)+' subidas y '+n(b.correctDown,0)+' de '+n(b.n-b.up,0)+' bajadas.')+'</div>'+
+    committeePanel(data)+
     part('Comparar acierto y equilibrio',grid(['Método','Acierto','Por clase'],classes.concat([['Siempre al alza',pct(a.up/a.n),pct(.5)],['Siempre a la baja',pct(1-a.up/a.n),pct(.5)]]))+
       line('La última columna promedia el porcentaje de subidas detectadas y el de bajadas detectadas. Predecir siempre una dirección obtiene el 50 % en esa columna.')+
       line('La media anterior combina XGBoost, LightGBM, CatBoost y LSTM. Las dos fusiones nuevas combinan una red densa, una red convolucional, una regresión y la frecuencia por hora. La equilibrada da el mismo peso a las dos clases y solo indica dirección.'))+
@@ -268,4 +269,37 @@ export async function showTrial(box,s){
   }catch{
     box.textContent='No se ha podido verificar el seguimiento neuronal de este activo. Vuelve a cargar la página para actualizarlo.'
   }
+}
+
+export function committeePanel(data){
+  const a=data.committee, l=data.live?.committee
+  if(!a?.rows||!a.n||!Number.isInteger(a.signals))return ''
+  const reasons={range:'movimiento lateral',shock:'volatilidad extrema',cost:'margen insuficiente',
+    drift:'pausa por aumento de errores',paper:'incluido en la simulación'}
+  const count=(v,t)=>n(v,0)+' / '+n(t,0)
+  const ratio=(v,t)=>t?pct(v/t):'—'
+  const net=v=>Number.isFinite(v)?n(v)+' pb':'pendiente'
+  const recent=l?.logged?line('Último registro del '+when(l.last.recorded,true)+' en Quito · '+(reasons[l.last.reason]||'en revisión')+'. '+
+    n(l.logged,0)+' registros, '+n(l.pending,0)+' sin resolución.')+
+    (l.paired.n?grid(['En las mismas horas','Aciertos','Tasa'],[
+      ['Sistema actual',count(l.paired.control,l.paired.n),ratio(l.paired.control,l.paired.n)],
+      ['Especialistas',count(l.paired.hits,l.paired.n),ratio(l.paired.hits,l.paired.n)]])
+      :line('Aún no hay cierres comparables.'))+
+    (l.closed?line('Tres escenarios · '+count(l.tripleHits,l.closed)+' correctos. El filtro dejó pasar '+n(l.trades,0)+' casos. '+
+     (l.trades?count(l.positive,l.trades)+' positivos después de costes, con una media de '+net(l.meanBP)+'.':'')):''):
+    line('El registro empieza con el próximo cierre válido. No se reconstruyen pronósticos pasados.')
+  return '<section class="nn-special" aria-label="Prueba de especialistas"><div class="ft-head"><h3>Tres escenarios</h3><span class="ft-tag">EN PRUEBA</span></div>'+
+    line('El modelo distingue subida, caída y movimiento lateral. La segunda etapa estima si el cambio cubriría los costes.')+
+    '<div class="nn-metrics">'+mark('Dirección con filtro',ratio(a.correct,a.signals),count(a.correct,a.signals)+' aciertos')+
+    mark('Saldo medio simulado',net(a.meanBP),count(a.positive,a.trades)+' en positivo')+'</div>'+
+    line('El filtro incluyó el '+ratio(a.signals,a.n)+' de los cambios de precio. Los saldos descuentan '+n(data.fee,0)+' puntos básicos por operación y cuentan también los empates.')+
+    part('Revisar los tres escenarios',grid(['Medida','Aciertos','Tasa'],[
+      ['Dirección sin filtro',count(a.hits,a.n),ratio(a.hits,a.n)],
+      ['Subidas detectadas',count(a.upHit,a.up),ratio(a.upHit,a.up)],
+      ['Bajadas detectadas',count(a.downHit,a.n-a.up),ratio(a.downHit,a.n-a.up)],
+      ['Tres escenarios',count(a.tripleHits,a.rows),ratio(a.tripleHits,a.rows)]])+
+      line('La dirección compara alza y baja aun si domina el escenario lateral. Se pronosticaron '+n(a.upPred,0)+' subidas y '+n(a.n-a.upPred,0)+' bajadas en las horas con cambio. '+
+      'La tercera clase incluye variaciones que no rebasan el mayor valor entre el coste y el 35 % de la volatilidad horaria reciente.')+
+      line('La selección descarta movimientos laterales y saltos bruscos. En vivo también se suspende durante 24 cierres con dirección si el detector Page-Hinkley identifica un aumento de errores. El modelo principal sigue igual.'))+
+    part('Comprobar resultados nuevos en vivo',recent+line('Se utiliza el último cierre disponible al emitir el pronóstico. Los saldos son estimaciones a precios de cierre sin ejecución real.'))+'</section>'
 }

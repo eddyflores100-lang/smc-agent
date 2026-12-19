@@ -1,3 +1,4 @@
+import {shadow,committeeStats} from './committee.mjs'
 import {infer,regime,features,inferTrial} from './inference.mjs'
 import {modelData,sources,focus,replayData} from './streams.mjs'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -93,14 +94,16 @@ export function trialStats(rows,now){
 }
 export async function trialReport(env,s,now){
   const [model,data]=await Promise.all([modelData(s,now,env),
-    env.HISTORY.prepare(`SELECT at,outcome AS result,exit_price AS exit,json_extract(snapshot,'$.gravity') AS entry
+    env.HISTORY.prepare(`SELECT at,outcome AS result,exit_price AS exit,json_extract(snapshot,'$.price') AS price,json_extract(snapshot,'$.gravity') AS entry
     FROM prediction_history WHERE symbol=? AND json_extract(snapshot,'$.gravity.v')=1
     ORDER BY at DESC LIMIT 720`).bind(s).all()])
-  const live=trialStats(data.results.map(r=>({...r,gravity:JSON.parse(r.entry)})),now)
+  const rows=data.results.map(r=>({...r,gravity:JSON.parse(r.entry)}))
+  const live=trialStats(rows,now)
+  live.committee=committeeStats(rows,now)
   if(model?.trial?.v!==1)return {live}
   const {test,fit,calibration,selected,netBP}=model.trial
   return {live,created:model.created,first:model.testStart,last:model.testEnd,flat:model.flat,fee:model.fee,
-    test,fit,calibration,selected,netBP}
+    test,fit,calibration,selected,netBP,committee:model.committee?.v===1?model.committee.summary:null}
 }
 export function assess(s,obs,rows,model,external,at,replay=null){
   const market=focus(external,s,at)
@@ -114,6 +117,7 @@ export function assess(s,obs,rows,model,external,at,replay=null){
   const x=features(recent)
   if(x.length!==8||recent.at(-1).time+3600!==obs.closed)return {...summary,reason:'Se necesitan seis horas consecutivas'}
   const prediction=infer(model,x),stress=regime(model.hmm,x),technical=structure(recent),mc=simulate(recent,fee)
+  const committee=shadow(model,x.at(-1),rows,obs.closed,at)
   const trial=model.testEnd<=obs.closed?adaptTrial(inferTrial(model.trial,x,obs.closed),rows,obs.closed):null
   const earlier=rows.filter(r=>r.gravity?.v===1&&r.at+3600<=obs.closed&&finite(r.result))
   const errors=engines.map((name,i)=>earlier.reduce((e,r)=>{
@@ -166,7 +170,7 @@ export function assess(s,obs,rows,model,external,at,replay=null){
     competition:obs.context?.odds??null,breadth:obs.context?.breadth??null,depth:obs.context?.depth??null,
     rate:obs.rate??null,pooled}
   return {...summary,trial,technical,mc,stress,prediction,weights,agreement,filters,signal,p,evidence,earlier:earlier.length,correction,
-    record:{v:1,recorded:at,model:created,...(trial?{trial}:{}),replay:replay?.fresh?replay.created:null,p,signal,fee,votes:votes.map(round),vector:vector.map(round)}}
+    record:{v:1,recorded:at,model:created,...(trial?{trial}:{}),...(committee?{committee}:{}),replay:replay?.fresh?replay.created:null,p,signal,fee,votes:votes.map(round),vector:vector.map(round)}}
 }
 export async function loadLab(env,s,obs,rows,shared){
   const now=Math.floor(Date.now()/1000)
