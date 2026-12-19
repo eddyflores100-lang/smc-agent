@@ -16,7 +16,8 @@ def classify(q,macro,expected):
     mid=(q.bid+q.ask)/2
     prices=pd.DataFrame({k:mid.reindex(x.index-pd.Timedelta(minutes=k)).values for k in range(240,-1,-5)},index=x.index).dropna()
     ix=prices.index
-    assert len(ix)==expected
+    print('Cohort',ix.min(),ix.max(),len(ix),'expected',expected,flush=True)
+    assert len(ix)==expected,(len(ix),expected)
     args=[[int(t.timestamp()),a.tolist(),float(v) if pd.notna(v) else None,c.tolist()]
           for t,a,v,c in zip(ix,prices.values,p.loc[ix,1440].values,x.loc[ix,macro.columns].values)]
     preds=subprocess.run(['node',str(here/'read-models.mjs')],
@@ -41,13 +42,15 @@ def count(g,k):
 
 def main():
     macro=daily()
-    months=[(y,m) for y in range(2023,2027) for m in range(1,13) if (2023,12)<=(y,m)<=(2026,10)]
+    months=[(y,m) for y in range(2023,2027) for m in range(1,13) if (2023,12)<=(y,m)<=(2026,9)]
     with ThreadPoolExecutor(4) as tp:
         q=pd.concat(tp.map(month,months))
     # First 4h after a weekend cannot cross archive boundaries. Match production cohorts.
     old=classify(q.loc['2024-01-01':'2026-09-30'],macro,11218)
     ext=pd.concat([sample(weekly.week(n)) for n in range(44,50)])
-    october=classify(pd.concat([q.loc['2026-10-01':],ext.loc[:'2026-10-31']]),macro,232)
+    archive=month((2026,10))
+    assert archive.index.max()<ext.index.min()
+    october=classify(pd.concat([archive,ext.loc[:'2026-10-31']]).loc['2026-10-01':],macro,232)
     recent=classify(ext.loc['2026-11-01':'2026-12-04'],macro,396)
     d=pd.concat([old,october,recent])
     assert d.index.is_unique and d.index.is_monotonic_increasing
