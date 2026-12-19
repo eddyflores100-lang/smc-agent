@@ -244,7 +244,7 @@ async function refresh(){
   if(busy)return
   busy=true;el('reload').setAttribute('aria-busy','true')
   try{
-    const response=await fetch('/mesa/oro/datos',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+    const response=await fetch('/mesa/spot/datos',{cache:'no-store',signal:AbortSignal.timeout(12000)})
     if(!response.ok)throw Error()
     const data=await response.json()
     if(!data.stats||!Array.isArray(data.daily)||!Number.isFinite(data.now)||!data.study?.archive)throw Error()

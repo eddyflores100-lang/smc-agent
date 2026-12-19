@@ -18,7 +18,7 @@ def local(r):
     requests.append(path)
     if path=='/mesa/neural':return r.fulfill(json=response)
     if path=='/mesa/daily':return r.fulfill(status=503,json={})
-    p=base/Path(path).name
+    p=base/({'/mesa/spot.js':'oro.js','/mesa/spot.css':'oro.css'}.get(path,Path(path).name))
     if p.is_file():return r.fulfill(path=p,content_type=mimetypes.guess_type(str(p))[0] or "text/plain")
     r.fulfill(status=404,body='')
 with sync_playwright() as p:

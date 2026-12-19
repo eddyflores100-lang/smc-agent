@@ -20,7 +20,7 @@ export default {
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
-    if(path==='/mesa/oro/datos'&&req.method==='GET'){
+    if(path==='/mesa/spot/datos'&&req.method==='GET'){
       try{return json(await livePanel(env))}
       catch{return json({error:'No se pudo comprobar el registro del oro.'},503)}
     }
@@ -50,7 +50,7 @@ export default {
       ctx.waitUntil(ensureHour(env).catch(()=>{}))
       try{return json(await comparison(env,s))}catch{return json({error:'Serie sin verificar'},503)}
     }
-    if(['GET','HEAD'].includes(req.method)&&(path==='/mesa/oro'||((path==='/'||path==='/mesa/inicio')&&
+    if(['GET','HEAD'].includes(req.method)&&(path==='/mesa/spot'||((path==='/'||path==='/mesa/inicio')&&
       (!u.searchParams.has('s')||u.searchParams.get('s')==='XAUUSD')&&u.searchParams.get('modo')!=='mesa'&&!u.searchParams.has('guia')))){
       return new Response(files['oro.html'],{headers:{...security,'Content-Type':'text/html; charset=utf-8'}})
     }
@@ -96,7 +96,7 @@ export default {
       return json(await attachReading(env,await report(key,env)))
     }
     if(['GET','HEAD'].includes(req.method)&&(path==='/mesa'||path.startsWith('/mesa/'))){
-      const name=path.slice(6)||'index.html'
+      const name=path==='/mesa/spot.js'?'oro.js':path==='/mesa/spot.css'?'oro.css':path.slice(6)||'index.html'
       if(/^icon-(180|192|512)\.png$/.test(name)){
         const icon=Uint8Array.from(atob(files[name+'.b64'].trim()),c=>c.charCodeAt(0))
         return new Response(icon,{headers:{...security,'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}})

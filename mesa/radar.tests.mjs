@@ -39,7 +39,7 @@ assert.equal(grade({...up,side:-1},ts+3600),'miss')
 assert.equal(grade({...up,issued:ts+150},ts+3600),'missing')
 assert.equal(scorecard([{...up,selected:0}],ts+3600).n,0)
 assert.equal(scorecard([up],ts+3600).directionalGoal,false)
-for(const [url,marker] of [['/','id="dummy"'],['/mesa/oro?modo=dummy','id="tutor"'],['/mesa/inicio?s=XAUUSD','id="signal"'],['/mesa/inicio?s=XAUUSD&modo=mesa','id="grafico"'],['/mesa/inicio?s=BTCUSD','id="grafico"']]){
+for(const [url,marker] of [['/','id="dummy"'],['/mesa/spot?modo=dummy','id="tutor"'],['/mesa/inicio?s=XAUUSD','id="signal"'],['/mesa/inicio?s=XAUUSD&modo=mesa','id="grafico"'],['/mesa/inicio?s=BTCUSD','id="grafico"']]){
   const r=await handler.fetch(new Request('https://smc.utalabs.tech'+url),{})
   assert.equal(r.status,200)
   assert.ok((await r.text()).includes(marker))

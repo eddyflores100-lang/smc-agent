@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||url.origin!==self.location.origin)return
   if(url.pathname===icon&&!url.search){
     event.respondWith(caches.open(name).then(async c=>await c.match(icon)||fetch(req)))
-  }else if(req.mode==='navigate'&&['/','/mesa','/mesa/','/mesa/inicio','/mesa/oro','/mesa/terminal','/mesa/politicas.html'].includes(url.pathname)){
+  }else if(req.mode==='navigate'&&['/','/mesa','/mesa/','/mesa/inicio','/mesa/spot','/mesa/terminal','/mesa/politicas.html'].includes(url.pathname)){
     event.respondWith(fetch(req).catch(async()=>await (await caches.open(name)).match(page)||Response.error()))
   }
 })

@@ -30,7 +30,7 @@
     }
   ],
   "shortcuts": [
-    { "name": "Oro · Modo Dummy", "url": "/mesa/oro?modo=dummy" },
+    { "name": "Oro · Modo Dummy", "url": "/mesa/spot?modo=dummy" },
     {
       "name": "Mercados",
       "url": "/mesa/inicio?modo=mesa"
