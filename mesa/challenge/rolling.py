@@ -75,36 +75,9 @@ def original(x,d):
     return p,quality>=m['cutoff']
 
 
-def restore_yields(macro):
-    import io
-    import xml.etree.ElementTree as tree
-    from time import sleep
-    values={}
-    for year in range(2015,2027):
-        url='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml'
-        r=requests.get(url,params={'data':'daily_treasury_real_yield_curve','field_tdr_date_value':year},timeout=25)
-        r.raise_for_status()
-        for row in tree.fromstring(r.content).findall('.//{*}properties'):
-            day=row.findtext('{*}NEW_DATE')
-            val=row.findtext('{*}TC_10YEAR')
-            if day and val:
-                values[pd.Timestamp(day[:10])]=float(val)
-        sleep(.35)
-    if not values:raise ValueError('Missing Treasury observations')
-    real=pd.Series(values).sort_index()
-    real.index+=pd.Timedelta(days=4)
-    aligned=real.reindex(macro.index,method='ffill',tolerance=pd.Timedelta(days=8)).diff(7)
-    macro['DFII10Valid']=aligned.notna().astype(int)
-    macro['DFII10']=aligned.fillna(0)
-    print('US Treasury real yields',len(real))
-    return macro
-
-
 def run():
     macro=daily()
     # Never substitute missing yield history for the exact factors used by the frozen model.
-    if macro.DFII10Valid.loc['2024-01-01':'2026-12-04'].mean()<.98:
-        macro=restore_yields(macro)
     macro[['T10Y2Y','T10Y2YValid']]=0
     assert macro.DFII10Valid.loc['2024-01-01':'2026-12-04'].mean()>.98
     keys=[(y,m) for y in range(2016,2027) for m in range(1,13) if (y,m)<=(2026,9)]

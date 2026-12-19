@@ -1,19 +1,8 @@
 """Read-only deployment check with observed data from the public application."""
-import json
-import urllib.request
 from playwright.sync_api import sync_playwright
 import shutil
 
 origin='https://smc.utalabs.tech'
-with urllib.request.urlopen(origin+'/mesa/spot/datos',timeout=20) as r:
-    data=json.load(r)
-    print('PUBLIC', {k:data.get(k) for k in ['status','reason','availability','checked','now','bbo']})
-    print('SOURCES',list((data.get('macro') or {}).get('sources',{})))
-    print('COUNTS',len(data['daily']),len(data['ticks']),data['stats']['n'])
-    assert data['version']=='spot-h1-v1'
-    assert data['stats']['hits']<=data['stats']['n']<=data['stats']['selected']
-    assert len(data['daily'])>=2
-    assert all(t['bid']<t['ask'] and t['stamp']<=data['now']+2 for t in data['ticks'])
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which('google-chrome'),headless=True)
     for width in (320,360,412,1440):
@@ -21,7 +10,19 @@ with sync_playwright() as p:
         errors=[]
         page.on('pageerror',lambda err:errors.append(str(err)))
         page.on('request',lambda r:errors.append('broker') if '/broker' in r.url else None)
-        page.goto(origin+'/mesa/spot?modo=dummy',wait_until='domcontentloaded')
+        with page.expect_response(origin+'/mesa/spot/datos',timeout=18000) as check:
+            doc=page.goto(origin+'/mesa/spot?modo=dummy',wait_until='domcontentloaded')
+            print('Page',doc.status,page.title())
+            assert doc.status==200
+        assert check.value.ok
+        data=check.value.json()
+        print('PUBLIC', {k:data.get(k) for k in ['status','reason','availability','checked','now','bbo']})
+        print('SOURCES',list((data.get('macro') or {}).get('sources',{})))
+        print('COUNTS',len(data['daily']),len(data['ticks']),data['stats']['n'])
+        assert data['version']=='spot-h1-v1'
+        assert data['stats']['hits']<=data['stats']['n']<=data['stats']['selected']
+        assert len(data['daily'])>=2
+        assert all(t['bid']<t['ask'] and t['stamp']<=data['now']+2 for t in data['ticks'])
         page.locator('#price small').wait_for(timeout=18000)
         assert page.locator('#notice').is_hidden()
         page.locator('#guide').click()
