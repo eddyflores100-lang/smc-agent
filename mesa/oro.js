@@ -124,9 +124,9 @@ function render(){
     'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
   displayLive(stats)
   renderDuel()
-  const history=study?.extra?.accepted
+  const history=report?.comparisons?.combined?.strategies?.base
   const reference=history&&Number.isInteger(history.n)&&history.n>0&&Number.isInteger(history.hits)&&history.hits>=0&&history.hits<=history.n
-  if(reference)set('referenceScore','Del 2 nov. al 4 dic. de 2026 el modelo obtuvo '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales) en la prueba histórica.')
+  if(reference)set('referenceScore','En los tres períodos históricos, el modelo principal obtuvo '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales).')
   el('referenceScore').hidden=!reference
   for(const key of ['rows','study','votes','moves','macro'])el(key).replaceChildren()
   if(!stats.recent.length)el('rows').append(node('p','Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
@@ -136,7 +136,15 @@ function render(){
     row('rows',label,'Registro del '+time(r.issued,false,true)+' Quito',r.selected?results[r.outcome]:'Sin señal',
       r.bid?'Inicio '+num((r.bid+r.ask)/2)+(endPrice?' · Fin '+endPrice:''):'Sin cotización')
   }
-  for(const [key,name] of [['archive','Ene. 2024 a sep. 2026'],['extra','2 nov. a 4 dic. 2026']]){
+  for(const [key,name] of [['archive','Ene. 2024 a sep. 2026'],['october','Oct. 2026 · 15 días'],['extra','2 nov. a 4 dic. 2026']]){
+    if(key==='october'){
+      const o=report?.comparisons?.october
+      if(o?.n){
+        const a=o.strategies.base
+        row('study',name,'Filtro aplicado a '+a.n+' de '+o.n+' horas',pct(a.hits/a.n),a.hits+' aciertos de '+a.n)
+      }
+      continue
+    }
     const {total,accepted:a}=study[key]
     row('study',name,'Filtro aplicado a '+a.n+' de '+total.n+' horas',pct(a.hits/a.n),a.hits+' aciertos de '+a.n)
     const ref=Math.max(a.up,a.n-a.up)
@@ -369,7 +377,7 @@ function renderDuel(){
     set('compareCaption','Aún no hay horas cerradas comparables. Selecciona un período histórico para revisar las pruebas por separado.')
     return
   }
-  const start={live:'Registro en vivo de Swissquote',recent:'Del 2 de noviembre al 4 de diciembre de 2026',archive:'De enero de 2024 a septiembre de 2026'}
+  const start={live:'Registro en vivo de Swissquote',combined:'Total de los tres períodos históricos, con octubre parcial',october:'Octubre de 2026, con datos de 15 días',recent:'Del 2 de noviembre al 4 de diciembre de 2026',archive:'De enero de 2024 a septiembre de 2026'}
   set('compareCaption',start[comparisonPeriod]+' · '+data.n+' horas con cuatro horas de precios previos completos. '+(comparisonPeriod==='live'?'':'Datos históricos de Dukascopy.'))
   const a=data.strategies.base,b=data.strategies[k]
   for(const [label,r] of [['Modelo principal',a],[name,b]]){
@@ -390,6 +398,7 @@ function renderDuel(){
   }
   set('overlap',b.common?'En las '+b.common+' horas en que ambos dieron señal, el modelo principal acertó '+b.baseHits+' y el otro método acertó '+b.commonHits+'.':'No hubo cierres con señal de ambos métodos en este período.')
   const warnings=[]
+  if(b.n)warnings.push('Superar el 76 % en una muestra de este tamaño requiere '+(Math.floor(76*b.n/100)+1)+' aciertos de '+b.n+'.')
   if(b.n<100)warnings.push('La muestra del método elegido tiene menos de 100 señales.')
   if(b.n/data.n<.05)warnings.push('Su cobertura es menor al 5 %.')
   if(b.n&&b.hits<=Math.max(b.up,b.n-b.up))warnings.push('El método elegido no supera la dirección mayoritaria en su muestra.')
@@ -400,7 +409,10 @@ for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{
   renderDuel()
 }
 el('strategy').onchange=renderDuel
-if(location.hash==='#comparativa')el('comparativa').open=true
+if(location.hash==='#comparativa'){
+  el('comparativa').open=true
+  comparisonPeriod='combined'
+}
 
 refresh()
 setInterval(()=>{if(!document.hidden)refresh()},60000)

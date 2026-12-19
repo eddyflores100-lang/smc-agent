@@ -1,4 +1,4 @@
-import technical from './technical-weights.mjs'
+import technical,{october} from './technical-weights.mjs'
 import {factors as technicalFactors,rate,liveComparison} from './ratings.mjs'
 import model from './radar-weights.mjs'
 import {market,parseBBO,validTick,predict,scorecard} from './radar-engine.mjs'
@@ -7,6 +7,16 @@ const factors='https://raw.githubusercontent.com/eddyflores100-lang/smc-agent/ma
 const unix=()=>Math.floor(Date.now()/1000)
 const day=86400
 const version=model.version
+// Pool counts, never percentages. The result remains separate from prospective calls.
+const blocks={...technical.observed,october}
+export const combined={n:0,strategies:{}}
+for(const sample of Object.values(blocks)){
+  combined.n+=sample.n
+  for(const [k,record] of Object.entries(sample.strategies)){
+    const dest=combined.strategies[k]??={}
+    for(const [field,v] of Object.entries(record))dest[field]=(dest[field]??0)+v
+  }
+}
 const query=async(url,cache=false)=>{
   const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(5500),
     cf:{cacheEverything:cache,cacheTtl:cache?600:0},headers:{Accept:'application/json'}})
@@ -106,7 +116,7 @@ export async function livePanel(env,now=unix()){
   const status=marketState!=='open'?marketState:!fresh?'stale':!macro?'context':'open'
   const last=latest?JSON.parse(latest.detail):null
   const stats=scorecard(calls.results,now)
-  const comparisons={...technical.observed,live:liveComparison(calls.results,now)}
+  const comparisons={...blocks,combined,live:liveComparison(calls.results,now)}
   const current=stats.recent[0]
   const reason=status!=='open'?status:
     current?.slot===now-now%3600&&current.outcome==='open'&&current.selected?'selected':
