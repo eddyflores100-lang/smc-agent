@@ -105,11 +105,9 @@ def report(t):
     guarded = selected[selected.agree & ~selected.news & selected.liquid]
     active = t[t.move.ne(0)]
     ci = interval(active.assign(correct=active.adaptive.gt(.5)==active.move.gt(0),
-                                baseOK=active.prior.gt(.5)==active.move.gt(0)))
+                                baseOK=active.prior.gt(.5)==active.move.gt(0))) if len(active)>640 else [None]*3
     hybrid = interval(active.assign(correct=active.hybrid.gt(.5)==active.move.gt(0),
                                     baseOK=active.prior.gt(.5)==active.move.gt(0))) if len(active)>640 else [None]*3
-    if len(active)<=640:
-        ci = [None]*3
     return dict(hybridLift=hybrid[1],hybridVsUp=hybrid[2],first=str(t.index[0].date()),last=str(t.index[-1].date()),
                 all=paired(t),selected=paired(selected),guarded=paired(guarded),
                 interval=ci[0],lift=ci[1],liftUp=ci[2],
@@ -159,6 +157,7 @@ def main():
     r = report(past)
     assert r["selected"]["hybrid"] == r["selected"]["prior"]
     assert r["all"]["adaptive"]["hits"]==5798
+    assert r["all"]["hybrid"]["hits"]==5802 and r["selected"]["hybrid"]["hits"]==372
     assert (r["all"]["n"],r["all"]["prior"]["hits"],r["all"]["neural"]["hits"]) == (11320,5754,5768)
     assert (r["selected"]["n"],r["selected"]["prior"]["hits"],r["selected"]["neural"]["hits"]) == (690,372,371)
     assert len(october)>100 and october.index.min()>=STOP
