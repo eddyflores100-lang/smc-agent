@@ -8,7 +8,7 @@ const version=model.version
 const query=async(url,cache=false)=>{
   const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500),
     cf:{cacheEverything:cache,cacheTtl:cache?600:0},headers:{Accept:'application/json'}})
-  if(!res.ok)throw Error('Missing public data')
+  if(!res.ok)throw Error('HTTP '+res.status)
   return res.json()
 }
 const quote=async()=>parseBBO(await query(feed),unix())
@@ -80,7 +80,7 @@ export async function livePanel(env,now=unix()){
   const db=env.HISTORY
   const [state,macro,days,points,calls,latest]=await Promise.all([
     db.prepare('SELECT checked,status,quote FROM spot_h1_state WHERE id=1').first(),
-    context(db,now).catch(()=>null),
+    context(db,now,true).catch(()=>null),
     db.prepare('SELECT day,price FROM spot_closes WHERE day+86400<=? ORDER BY day DESC LIMIT 60').bind(now).all(),
     db.prepare('SELECT slot,stamp,bid,ask FROM spot_h1_ticks WHERE slot>=? ORDER BY slot DESC LIMIT 576').bind(now-7*day).all(),
     db.prepare(historySql).bind(version).all(),
@@ -89,7 +89,13 @@ export async function livePanel(env,now=unix()){
   const marketState=market(now)
   const quotes=points.results.reverse()
   // A read can show the actual last closing quote before the first cron run. Never seed a call from a page view.
-  const bbo=state?.quote?JSON.parse(state.quote):await quote().catch(()=>null)
+  let availability=state?.quote?'saved':'read'
+  const bbo=state?.quote?JSON.parse(state.quote):await quote().catch(e=>{
+    availability=/^HTTP [0-9]{3}$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':'unavailable'
+    return null
+  })
+  if(!bbo&&availability==='read')availability='invalid'
+
   const fresh=bbo&&bbo.stamp>=now-390&&bbo.stamp<=now+2&&state?.status==='ok'&&state.checked>=now-390
   const status=marketState!=='open'?marketState:!fresh?'stale':!macro?'context':'open'
   const last=latest?JSON.parse(latest.detail):null
@@ -101,7 +107,7 @@ export async function livePanel(env,now=unix()){
   const sources=macro?Object.fromEntries(['USD','WTI','VIX','DFII10','TNX','T10Y2Y','GPR']
     .filter(k=>Number.isFinite(macro.sources[k]?.value)&&/^\d{4}-\d{2}-\d{2}$/.test(macro.sources[k]?.day))
     .map(k=>[k,{day:macro.sources[k].day,value:macro.sources[k].value}])):null
-  return {version,now,checked:state?.checked??null,status,reason,bbo,
+  return {version,now,availability,checked:state?.checked??null,status,reason,bbo,
     source:'Swissquote · AT Standard',fresh:!!fresh,
     daily:days.results.reverse(),ticks:quotes,stats,study:model.study,
     latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context}:null,
