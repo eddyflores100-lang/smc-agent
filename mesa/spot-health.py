@@ -1,6 +1,8 @@
 """Read-only deployment check with observed data from the public application."""
 from playwright.sync_api import sync_playwright
 import shutil
+import csv
+import io
 
 origin='https://smc.utalabs.tech'
 with sync_playwright() as p:
@@ -28,7 +30,52 @@ with sync_playwright() as p:
         page.locator('#guide').click()
         page.locator('[data-answer=score]').click()
         assert '100' in page.locator('#reply').inner_text()
+        page.locator('[data-answer=events]').click()
+        assert 'empleo' in page.locator('#reply').inner_text()
         for _ in range(4):page.locator('#advance').click()
+        assert page.locator('#ledger').evaluate('e=>e.open')
+        month=page.locator('#archiveMonth').input_value()
+        with page.expect_response(origin+'/mesa/spot/registro?mes='+month) as archive:
+            page.locator('#loadArchive').click()
+        assert archive.value.ok
+        rows=archive.value.json()['rows']
+        page.locator('#csv').wait_for()
+        assert page.locator('#rows .item').count()==len(rows)
+        with page.expect_download(timeout=12000) as saved:
+            page.locator('#csv').click()
+        file=saved.value
+        assert month in file.suggested_filename and file.suggested_filename.endswith('.csv')
+        contents=list(csv.reader(io.StringIO(file.path().read_text(encoding='utf-8'))))
+        assert contents[0][0]=='modelo' and all(len(row)==19 for row in contents)
+        assert len(contents)>=len(rows)+1
+        page.locator('#recentRows').click()
+        assert page.locator('#csv').is_hidden()
+        page.locator('#agenda summary').click()
+        assert page.locator('#calendarList a').count()==min(3,len(data['agenda']['upcoming']))
+        assert len(data['evidence']['events'])==3
+        assert data['evidence']['events']['fomc']['hours']==22
+        assert page.locator('#impacts .item').count()==3
+        for cat in ['cpi','empsit','fomc']:
+            page.locator('[data-event='+cat+']').click()
+            assert page.locator('#impacts .item').count()==1
+            assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,cat)
+        page.locator('[data-event=all]').click()
+        page.locator('#reminder').check()
+        with page.expect_download(timeout=12000) as cal:
+            page.locator('#ics').click()
+        calendar=cal.value.path().read_text(encoding='utf-8')
+        assert calendar.count('BEGIN:VEVENT')==32 and calendar.count('TRIGGER:-PT15M')==32
+        assert 'DTSTART:20270108T133000Z' in calendar
+        page.locator('#calidad summary').click()
+        assert '0,25014' in page.locator('#calibration').inner_text()
+        assert page.locator('#bands .item').count()==4
+        for key in ['duo','trained','joint','blend','symmetric','base']:
+            page.locator('#testModel').select_option(key)
+            assert page.locator('#yearAudit .item').count()==5
+            assert 'NaN' not in page.locator('#calidad').inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,key)
+        print('Evidence',width,month,len(rows),'actual records, 6 analyses, 32 releases, calendars and CSV checked')
+
         page.locator('#historical summary').click()
         assert '973' in page.locator('#study').inner_text() and '109' in page.locator('#study').inner_text()
         assert data.get('bbo') and data['bbo']['ask']>data['bbo']['bid']>0
