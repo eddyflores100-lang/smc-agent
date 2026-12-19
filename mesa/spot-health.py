@@ -36,6 +36,11 @@ with sync_playwright() as p:
         assert '76 %' in page.locator('#goal').inner_text()
         assert page.locator('.market-switch a').count()==5
         page.locator('#comparativa summary').first.click()
+        page.locator('[data-period=combined]').click()
+        assert '11846' in page.locator('#compareCaption').inner_text()
+        assert '53,61' in page.locator('#duel').inner_text()
+        page.locator('[data-period=october]').click()
+        assert '232' in page.locator('#compareCaption').inner_text()
         page.locator('[data-period=recent]').click()
         assert '59,38' in page.locator('#duel').inner_text()
         assert '26 horas' in page.locator('#overlap').inner_text()
