@@ -6,7 +6,7 @@ const unix=()=>Math.floor(Date.now()/1000)
 const day=86400
 const version=model.version
 const query=async(url,cache=false)=>{
-  const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500),
+  const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(5500),
     cf:{cacheEverything:cache,cacheTtl:cache?600:0},headers:{Accept:'application/json'}})
   if(!res.ok)throw Error('HTTP '+res.status)
   return res.json()
