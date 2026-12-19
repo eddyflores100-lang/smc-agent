@@ -31,6 +31,47 @@ La combinación con dos filtros cubrió solo el 3,74 % del período largo. En la
 
 El nuevo modelo técnico no reemplaza al principal. En las 26 horas recientes en las que ambos emitieron una señal, los dos acertaron 17 veces. En el mismo tramo, 34 de las 64 señales del modelo técnico y 61 de las 109 del principal cubrieron el diferencial según los precios observados en los extremos de la hora. Acertar la dirección no equivale a obtener ganancias.
 
+## Qué falta frente a otros servicios
+
+El problema principal sigue siendo la capacidad de anticipar la dirección. En las mismas 2.085 señales, responder siempre «sube» habría dado 1.091 aciertos frente a 1.057 del modelo principal. El técnico pierde 13 aciertos frente a esa referencia en sus propias horas. El doble filtro suma cuatro y deja sin señal el 96,18 % de las horas. La referencia es descriptiva y se conoce al final del período.
+
+El [desglose de errores](https://smc.utalabs.tech/mesa/spot?modo=pro#calidad) separa los años y las direcciones. La precisión equilibrada promedia la proporción de subidas detectadas y la proporción de bajadas detectadas entre las señales emitidas. El [error de Brier](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.brier_score_loss.html) promedia el cuadrado de la diferencia entre la probabilidad de subida y el resultado binario. El modelo principal obtiene 0,25014 y el técnico 0,24881 en sus muestras respectivas. Asignar siempre el 50 % da 0,25. En el tramo en el que el principal mostró al menos el 60 % de confianza acertó 7 de 9. Siempre predijo subidas y la dirección constante también acertó esas siete.
+
+### Dos fusiones nuevas
+
+Combinamos las cuatro estimaciones del modelo principal y la estimación técnica mediante regresión logística. Los cinco predictores se entrenaron antes de 2022. Se ajustaron los pesos de la combinación y el umbral del percentil 90 de distancia al 50 % con 8.200 horas de 2022 y 2023. Las dos variantes son exploratorias. Los años de evaluación ya se han utilizado para contrastar otros métodos.
+
+| Método | Acierto | Precisión equilibrada | Movimientos que cubrieron el diferencial |
+|---|---:|---:|---:|
+| Con término constante | 771/1.547 · 49,84 % | 50,00 % | 705 |
+| Sin término constante | 712/1.345 · 52,94 % | 51,42 % | 670 |
+
+La primera solo anticipó bajadas en las horas seleccionadas. La segunda acertó 240 de 444 señales compartidas con el modelo principal, frente a 241 del principal. Se mantienen como pruebas históricas. El modelo de producción y el umbral de validación permanecen iguales.
+
+### Anuncios de EE. UU.
+
+[Trading Central](https://www.tradingcentral.com/tc-products/tc-economic-calendar) ofrece contexto histórico de los anuncios económicos. El [calendario de AliceLabs](https://smc.utalabs.tech/mesa/spot?modo=dummy#agenda) muestra los próximos anuncios en hora de Quito y estima la magnitud del movimiento histórico. En las horas de noticias se incluyeron también intervalos con diferenciales altos para reducir el sesgo de selección. Se requieren precios observados en ambos extremos.
+
+| Hora local de Nueva York | Anuncios con ambos extremos | Movimiento absoluto mediano | Referencia a la misma hora |
+|---|---:|---:|---:|
+| IPC de 08 a 09 h | 34 | 0,339 % | 0,168 % en 689 horas |
+| Empleo de 08 a 09 h | 35 | 0,369 % | 0,168 % en 689 horas |
+| Fed de 14 a 15 h | 22 | 0,586 % | 0,085 % en 730 horas |
+
+Es una asociación horaria que incluye parte de la hora previa a los informes de las 08:30. La referencia incluye jornadas laborables sin esos tres tipos de anuncio en la misma hora. Las horas con información suficiente para el modelo fueron 34, 34 y 3 respectivamente. El principal solo emitió cinco señales en esas 71 horas y acertó una. Al excluir la hora del anuncio el acierto pasaría a 1.056/2.080 (50,77 %). Excluir además las dos horas contiguas produciría 1.034/2.020 (51,19 %). Los resultados respaldan un aviso de volatilidad. No activamos otro filtro direccional.
+
+Se usaron los [horarios históricos](review/release-times.csv), los calendarios del [BLS](https://www.bls.gov/schedule/2027/01_sched_list.htm) y las [fechas tentativas de la Fed](https://www.federalreserve.gov/newsevents/pressreleases/monetary20250905a.htm). Las 32 entradas de 2027 se revisaron el 19 de diciembre de 2026. La hora prevista para el comunicado de la Fed es las 14 h de Nueva York. La descarga ICS es una copia. Si se cambia una fecha, hay que comprobarla en la fuente. Los avisos opcionales dependen del calendario que importa el archivo.
+
+### Registro y prioridades
+
+[FredSignals](https://fredsignals.com/signals) publica un archivo con demora y mensajes de seguimiento. Nuestro [registro mensual](https://smc.utalabs.tech/mesa/spot?modo=dummy#ledger) admite consultar un mes de Quito completo y exportar un CSV con marcas UTC, cotizaciones, señales, descartes y resultados. Las lecturas técnicas se guardan antes del cierre. Un campo en blanco corresponde a un dato ausente o no aplicable. Las señales descartadas no se puntúan como aciertos. El servidor conserva junto a la lectura el evento conocido a la hora de emisión.
+
+1. Reunir suficientes cierres prospectivos del mismo proveedor y vigilar los datos perdidos. Comparar las alternativas ya registradas solo en las horas comunes y publicar la cobertura de cada una.
+2. Comparar con pronósticos externos emitidos antes de las mismas horas y calificados sobre las mismas cotizaciones. Una cifra agregada de otro sitio no sirve para declarar un ganador.
+3. Antes de hablar de rentabilidad, contar con costos y precios de ejecución verificables. El diferencial observado entre dos extremos solo responde a una parte de esa pregunta.
+
+[Resultados reproducibles de esta revisión](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50550521668) · [Programa de evaluación](evidence/audit.py) · [Datos publicados](evidence.mjs)
+
 ## Validación en vivo
 
 El registro de oro al contado obtiene el precio de compra y de venta del mismo perfil de Swissquote. Las observaciones se identifican por intervalos de cinco minutos. En las horas de evaluación se guarda una sola lectura, durante los primeros 90 segundos. El resultado se determina con la observación de la hora siguiente. No se crean señales retrospectivas. La serie diaria de Gold API sirve para el gráfico. Los resultados de futuros llevan su propio registro.

@@ -9,8 +9,8 @@
 <link rel="icon" href="/mesa/mark.svg">
 <link rel="apple-touch-icon" href="/mesa/icon-180.png">
 <link rel="manifest" href="/mesa/app.webmanifest">
-<link rel="stylesheet" href="/mesa/spot.css?v=balance3">
-<script defer src="/mesa/spot.js?v=balance3"></script>
+<link rel="stylesheet" href="/mesa/spot.css?v=agenda1">
+<script defer src="/mesa/spot.js?v=agenda1"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
@@ -68,6 +68,7 @@
 <div class="between"><h2>Próxima hora</h2><span class="mini">1 h</span></div>
 <div class="summary" aria-live="polite">
 <div class="advice" id="signal">Consultando…</div>
+<p id="macroAlert" role="status" hidden></p>
 <p id="why">Comprobando la hora y la última cotización disponible.</p>
 <p class="direction-model" id="directionModel" hidden></p>
 </div>
@@ -76,6 +77,23 @@
 <button class="cta" id="guide" aria-haspopup="dialog">Guíame paso a paso <svg><use href="#i-go"/></svg></button></div>
 </aside>
 </div>
+<details id="agenda" class="card calendar">
+<summary><svg><use href="#i-clock"/></svg><span><strong>Calendario económico</strong><span id="nextEvent">Hora de Quito</span></span></summary>
+<div class="agenda-layout">
+<section><h3>Próximos anuncios en Quito</h3>
+<div class="event-types" role="group" aria-label="Filtrar anuncios">
+<button data-event="all" aria-pressed="true">Todos</button><button data-event="empsit" aria-pressed="false">Empleo</button><button data-event="cpi" aria-pressed="false">IPC</button><button data-event="fomc" aria-pressed="false">Fed</button></div>
+<div id="calendarList" aria-live="polite"></div>
+<label class="alarm"><input type="checkbox" id="reminder"> Incluir un aviso 15 minutos antes</label>
+<a class="export" id="ics" download href="/mesa/spot/agenda.ics"><svg><use href="#i-down"/></svg>Calendario 2027 · ICS</a>
+<p>Las 32 fechas se consultaron el 19 de diciembre de 2026 y pueden cambiar. Importa el archivo en tu calendario. Los avisos dependen de tu aplicación y las fechas guardadas no se actualizan solas.</p>
+</section>
+<section><h3>¿Cuánto se movió el oro?</h3>
+<p>Se compara la variación absoluta mediana de la hora que incluyó el anuncio con la de otras jornadas a la misma hora de Nueva York.</p>
+<div id="impacts"></div><p id="releaseEffect"></p><p>Datos de enero de 2024 al 4 de diciembre de 2026 con ambos precios observados. Octubre de 2026 es parcial. El tamaño del movimiento no indica hacia dónde irá el precio.</p>
+</section>
+</div>
+</details>
 <details id="technicalMore" class="technical-more"><summary>Detalles técnicos</summary><section id="technical" class="card">
 <div class="between"><h2>Lectura técnica</h2><span id="cut" class="muted"></span></div>
 <div id="votes" class="cells"></div><div id="moves" class="cells"></div>
@@ -98,7 +116,21 @@
 <div class="cells" id="segments"></div>
 </div>
 <p id="referenceScore" class="muted" hidden></p>
-<details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary><div id="rows"></div></details>
+<details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary>
+<p>Consulta hasta 32 horas recientes o elige un mes completo de registros en vivo. Las horas del panel se muestran en Quito y el CSV usa UTC.</p>
+<div class="month-controls">
+<label>Mes de inicio<input id="archiveMonth" type="month" min="2026-12" placeholder="AAAA-MM" required></label>
+<button id="loadArchive">Consultar</button><button id="recentRows" hidden>Ver recientes</button>
+<a class="export" id="csv" hidden download><svg><use href="#i-down"/></svg>Descargar CSV</a></div>
+<p role="status" id="ledgerMessage"></p><div id="rows"></div></details>
+<details id="calidad"><summary>¿Cuándo falla el modelo?</summary>
+<p>Compara cada método con la dirección más frecuente de las horas que eligió. Esa referencia se calcula después del cierre. La precisión equilibrada da el mismo peso a las subidas y a las bajadas.</p>
+<label class="field" for="testModel">Método histórico</label>
+<select id="testModel"><option value="base">Modelo principal</option><option value="trained">Modelo técnico</option><option value="duo">Doble filtro</option><option value="joint">Al menos un filtro</option><option value="blend">Fusión de cinco predictores</option><option value="symmetric">Fusión sin sesgo inicial</option></select>
+<div id="scoreAudit" aria-live="polite"></div><div id="yearAudit"></div>
+<p id="calibration"></p><div id="bands"></div><p id="methodNote"></p>
+<p>El período abarca enero de 2024 al 4 de diciembre de 2026. Octubre de 2026 es parcial. Las pruebas históricas no cuentan para validar la meta en vivo.</p>
+</details>
 <details id="comparativa"><summary>Comparar modelos y competidores</summary>
 <p>¿Con qué frecuencia acierta cada método? Comparamos nuestras reglas con los mismos precios de oro y un plazo de una hora. Cada regla elige cuándo dar una señal.</p>
 <div class="periods" role="group" aria-label="Período de comparación">
@@ -123,6 +155,8 @@
 <p><a href="https://xaucloud.io/gold-research" target="_blank" rel="noopener noreferrer">XauCloud ↗</a> publicó 486 direcciones correctas de 870 a 60 minutos (55,9 %) en la consulta del 19 de diciembre de 2026. Es una cifra del proveedor. Sus horas y precios pueden ser distintos.</p>
 <p><a href="https://www.tradingview.com/support/solutions/43000614331-technical-ratings/" target="_blank" rel="noopener noreferrer">TradingView ↗</a> combina medias y osciladores. Nuestra regla usa dos intervalos y exige que ambos coincidan. Es una implementación propia.</p>
 <p><a href="https://tradersupport.autochartist.com/en/knowledgebase/article/performance-statistics" target="_blank" rel="noopener noreferrer">Autochartist ↗</a> desglosa sus datos por dirección y hora de detección. Aquí puedes contrastar subidas y bajadas por separado y consultar tres franjas horarias.</p>
+<p><a href="https://www.tradingcentral.com/tc-products/tc-economic-calendar" target="_blank" rel="noopener noreferrer">Trading Central ↗</a> compara reacciones a noticias económicas. Nuestro calendario mide el movimiento horario del oro frente a otras jornadas.</p>
+<p><a href="https://fredsignals.com/signals" target="_blank" rel="noopener noreferrer">FredSignals ↗</a> conserva señales y seguimientos. Nuestro registro mensual permite revisar las horas sin señal y los precios de cada cierre.</p>
 <p>Los resultados de esta tabla se calculan con nuestras reglas. Para comparar dos proveedores directamente harían falta pronósticos publicados antes de los mismos cierres.</p></details></details>
 <details id="historical"><summary>Pruebas con precios históricos</summary><p>Datos de Dukascopy. Estas pruebas reconstruyen decisiones con información anterior a cada cierre y quedan fuera del registro en vivo de Swissquote.</p><div id="study"></div></details>
 <details><summary>Cómo se valida la meta</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
@@ -135,7 +169,7 @@
 <div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Modo Dummy</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
 <div id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div aria-live="polite"><p id="stage" class="label"></p><h2 id="stepTitle"></h2><p id="lesson"></p></div>
-<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Supera el 76 %?</button><button data-answer="compare">¿Cuál acierta más?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
+<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Supera el 76 %?</button><button data-answer="compare">¿Cuál acierta más?</button><button data-answer="events">¿Qué cambia con las noticias?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
 <p id="reply" aria-live="polite" hidden></p>
 <div class="between"><button id="prev" class="icon" aria-label="Paso anterior"><svg><use href="#i-back"/></svg></button><button id="advance" class="cta">Siguiente</button></div>
 </dialog>

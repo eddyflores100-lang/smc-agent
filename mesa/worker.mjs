@@ -1,4 +1,5 @@
-import {livePanel,recordSpotHour} from './radar.mjs'
+import {livePanel,recordSpotHour,archive,archiveCSV} from './radar.mjs'
+import {eventFile} from './calendar.mjs'
 import {trialReport} from './gravity.mjs'
 import {spotRecord,spotStats} from './spot.mjs'
 import {findSession,replayData} from './streams.mjs'
@@ -12,6 +13,8 @@ const security={'Cache-Control':'private, no-store, no-transform','X-Content-Typ
   'Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; base-uri 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://smc-insights.eddyflores100.workers.dev; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'"}
 const json=(object,status=200)=>Response.json(object,{status,headers:security})
+const download=(content,mime,name)=>new Response(content,{headers:{...security,
+  'Content-Type':mime+'; charset=utf-8','Content-Disposition':'attachment; filename="'+name+'"'}})
 export default {
   async scheduled(event,env){
     if(event.cron==='*/5 * * * *')return recordSpotHour(env,event)
@@ -20,6 +23,16 @@ export default {
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/spot/agenda.ics'&&req.method==='GET'){
+      return download(eventFile(u.searchParams.get('aviso')==='15'),'text/calendar','AliceLabs-Oro-2027.ics')
+    }
+    if((path==='/mesa/spot/registro'||path==='/mesa/spot/registro.csv')&&req.method==='GET'){
+      try{
+        const data=await archive(env.HISTORY,u.searchParams.get('mes'))
+        if(!data)return json({error:'Elige un mes válido hasta el mes actual de Quito.'},400)
+        return path.endsWith('.csv')?download(archiveCSV(data),'text/csv','AliceLabs-Oro-'+data.month+'.csv'):json(data)
+      }catch{return json({error:'No se pudo leer el registro mensual.'},503)}
+    }
     if(path==='/mesa/spot/datos'&&req.method==='GET'){
       try{return json(await livePanel(env))}
       catch{return json({error:'No se pudo comprobar el registro del oro.'},503)}

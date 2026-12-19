@@ -104,3 +104,69 @@ assert.equal(combined.strategies.duo.hits,259)
 assert.equal(combined.strategies.duo.above,243)
 assert.equal(combined.strategies.duo.commonHits,combined.strategies.duo.baseHits)
 console.log('Additional October dates and pooled observed counts verified')
+
+import {DatabaseSync} from 'node:sqlite'
+import {events,agenda,eventAt,eventFile} from './calendar.mjs'
+import {archive,archiveCSV} from './radar.mjs'
+import evidence from './evidence.mjs'
+assert.equal(events.length,32)
+assert.ok(events.every((x,i)=>i===0||x.at>events[i-1].at))
+assert.equal(new Set(events.map(x=>x.at)).size,32)
+const first=events[0].at
+assert.equal(first,Date.parse('2027-01-08T13:30:00Z')/1000)
+assert.equal(events[7].at,Date.parse('2027-03-17T18:00:00Z')/1000)
+assert.equal(agenda(first-3601).active,null)
+assert.equal(agenda(first-3600).active.at,first)
+assert.equal(agenda(first+3600).active,null)
+assert.equal(agenda(first).upcoming.length,31)
+assert.equal(agenda(events.at(-1).at+7200).upcoming.length,0)
+assert.equal(eventAt(first-1800).category,'empsit')
+assert.equal(eventAt(first+1800),null)
+assert.ok(eventFile().split('\r\n').every(s=>Buffer.byteLength(s)<=75))
+assert.equal(eventFile().match(/BEGIN:VEVENT/g).length,32)
+assert.equal(eventFile(true).match(/TRIGGER:-PT15M/g).length,32)
+assert.ok(!eventFile().includes('VALARM'))
+const icsRoute=await handler.fetch(new Request('https://smc.utalabs.tech/mesa/spot/agenda.ics'),{})
+assert.equal(await icsRoute.text(),eventFile())
+assert.match(icsRoute.headers.get('Content-Type'),/^text\/calendar/)
+for(const field of ['','abc','2027-00','2026-13','2026-1','2026-12%27']){
+  const response=await handler.fetch(new Request('https://smc.utalabs.tech/mesa/spot/registro?mes='+field),{})
+  assert.equal(response.status,400)
+}
+// SQLite exercises the production joins on test-only boundary cases. It never touches D1.
+const mem=new DatabaseSync(':memory:')
+mem.exec('CREATE TABLE spot_h1_calls(slot INTEGER,issued INTEGER,version TEXT,side INTEGER,selected INTEGER,reason TEXT,detail TEXT); CREATE TABLE spot_h1_ticks(slot INTEGER PRIMARY KEY,stamp INTEGER,bid REAL,ask REAL)')
+const historyDB={prepare:sql=>({bind:(...args)=>({all:()=>({results:mem.prepare(sql).all(...args)})})})}
+const dec=Date.parse('2026-12-01T05:00:00Z')/1000
+assert.equal(await archive(historyDB,'2027-01',dec),null)
+assert.equal((await archive(historyDB,'2026-12',dec)).rows.length,0)
+const add=mem.prepare('INSERT INTO spot_h1_calls VALUES(?,?,?,?,?,?,?)')
+const tick=mem.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?)')
+for(let i=-1;i<=34;i++){
+  const t=dec+i*3600
+  tick.run(t,t+.523,100+i,100.25+i)
+  if(i<34)add.run(t,t+5,model.version,1,+(i!==0),i===0?'filter':'selected','{}')
+}
+const reportMonth=await archive(historyDB,'2026-12',dec+35*3600)
+assert.equal(reportMonth.rows.length,34)
+assert.equal(reportMonth.rows[0].outcome,'hit')
+assert.equal(reportMonth.rows[0].cleared,true)
+assert.equal(reportMonth.rows.at(-1).outcome,'skip')
+assert.equal(reportMonth.rows.at(-1).side,null)
+assert.equal(reportMonth.rows.at(-1).slot,dec)
+assert.match(archiveCSV(reportMonth),/\.523Z/)
+assert.equal(archiveCSV(reportMonth).trim().split('\r\n').length,35)
+assert.ok(archiveCSV(reportMonth).trim().split('\r\n').every(line=>line.split(',').length===19))
+mem.close()
+assert.equal(evidence.hours,combined.n)
+for(const k of ['base','trained','duo','joint']){
+  const x=evidence.profiles.combined[k],y=combined.strategies[k]
+  for(const field of ['n','hits','above','up'])assert.equal(x[field],y[field])
+  assert.equal(x.n,evidence.blocks.release[k].n+evidence.blocks.without[k].n)
+}
+for(const [k,x] of Object.entries(evidence.profiles.combined)){
+  assert.ok(x.hits<=x.n&&x.above<=x.hits&&x.balanced>=0&&x.balanced<=1)
+  assert.equal(x.n,Object.values(evidence.years).reduce((n,year)=>n+year[k].n,0))
+}
+for(const x of Object.values(evidence.events))assert.ok(x.hours>=x.eligible&&x.controlHours>100&&x.median>0)
+console.log('OK calendar, uncapped monthly evidence, paired endpoints and model quality')

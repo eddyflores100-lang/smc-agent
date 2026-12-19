@@ -1,7 +1,9 @@
 import technical,{october} from './technical-weights.mjs'
 import {factors as technicalFactors,rate,liveComparison} from './ratings.mjs'
 import model from './radar-weights.mjs'
-import {market,parseBBO,validTick,predict,scorecard} from './radar-engine.mjs'
+import {market,parseBBO,validTick,predict,scorecard,grade,clearSpread} from './radar-engine.mjs'
+import {agenda,eventAt,eventNames} from './calendar.mjs'
+import evidence from './evidence.mjs'
 const feed='https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD'
 const factors='https://raw.githubusercontent.com/eddyflores100-lang/smc-agent/market-models/radar/context.json'
 const unix=()=>Math.floor(Date.now()/1000)
@@ -80,18 +82,56 @@ export async function recordSpotHour(env,event){
   const benchmark=result?rate(technical,technicalFactors(slot,tape),result):null
   const issued=unix()
   if(issued>slot+90)return
-  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result,benchmark,benchmarkVersion:benchmark?technical.version:null})
+  const release=eventAt(slot)
+  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result,benchmark,benchmarkVersion:benchmark?technical.version:null,
+    event:release?{at:release.at,category:release.category}:null})
   await db.prepare('INSERT OR IGNORE INTO spot_h1_calls(slot,issued,version,reason,side,selected,detail) VALUES(?,?,?,?,?,?,?)')
     .bind(slot,issued,version,reason,result?.side??null,Number(!!result?.selected),detail).run()
 }
 
 const historySql=`SELECT a.slot,a.issued,a.side,a.selected,a.reason,
+    json_extract(a.detail,'$.event.category') category,json_extract(a.detail,'$.event.at') eventAt,
     CASE WHEN json_extract(a.detail,'$.benchmarkVersion')=? THEN json_extract(a.detail,'$.benchmark.sides') END alternatives,
     b.stamp,b.bid,b.ask,e.stamp endStamp,e.bid endBid,e.ask endAsk
     FROM spot_h1_calls a
     LEFT JOIN spot_h1_ticks b ON b.slot=a.slot
     LEFT JOIN spot_h1_ticks e ON e.slot=a.slot+3600
-    WHERE a.version=? ORDER BY a.slot DESC`
+    WHERE a.version=?`
+const descending=' ORDER BY a.slot DESC'
+// Quito observes UTC-5 during the entire life of this record. Days are selected
+// by forecast origin, even when the closing quote falls in the next month.
+export async function archive(db,month,now=unix()){
+  if(typeof month!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))return null
+  const [year,m]=month.split('-').map(Number)
+  const start=Date.UTC(year,m-1,1,5)/1000,stop=Date.UTC(year,m,1,5)/1000
+  if(start>now)return null
+  const query=historySql+' AND a.slot>=? AND a.slot<? AND a.issued<=?'+descending
+  const {results}=await db.prepare(query).bind(technical.version,version,start,stop,now).all()
+  const rows=results.map(r=>{
+    const outcome=r.selected?grade(r,now):'skip'
+    const closed=['hit','miss','flat'].includes(outcome)
+    const alternatives=r.alternatives?JSON.parse(r.alternatives):null
+    const signals=Object.fromEntries(['trained','duo','joint'].map(k=>[k,alternatives?.[k]??null]))
+    return {...r,side:r.selected?r.side:null,alternatives:signals,outcome,
+      cleared:closed?clearSpread(r):null}
+  })
+  return {version,benchmark:technical.version,month,now,rows}
+}
+const iso=t=>Number.isFinite(t)?new Date(t*1000).toISOString().replace('.000Z',''):''
+const sideLabel=v=>v===1?'sube':v===-1?'baja':v===0?'sin_senal':''
+const causes={filter:'filtro',selected:'seleccionada',gap:'sin_precio',spread:'diferencial',history:'faltan_datos',context:'sin_contexto'}
+const outcomes={hit:'acierto',miss:'fallo',flat:'empate',missing:'sin_cierre',open:'pendiente',skip:'sin_senal'}
+export function archiveCSV(data){
+  const lines=['modelo,hora_utc,emitido_utc,direccion,motivo,resultado,inicio_utc,bid_inicial,ask_inicial,cierre_utc,bid_final,ask_final,cubrio_diferencial,evento,hora_evento_utc,version_tecnica,tecnico,doble_filtro,un_filtro']
+  for(const r of data.rows){
+    const c=r.alternatives
+    lines.push([data.version,iso(r.slot),iso(r.issued),sideLabel(r.side),causes[r.reason]||'',outcomes[r.outcome],
+      iso(r.stamp),r.bid,r.ask,iso(r.endStamp),r.endBid,r.endAsk,r.cleared==null?'':r.cleared?'si':'no',
+      Object.hasOwn(eventNames,r.category)?r.category:'',iso(r.eventAt),data.benchmark,
+      sideLabel(c.trained),sideLabel(c.duo),sideLabel(c.joint)].join(','))
+  }
+  return lines.join('\r\n')+'\r\n'
+}
 export async function livePanel(env,now=unix()){
   const db=env.HISTORY
   const [state,macro,days,points,calls,latest]=await Promise.all([
@@ -99,7 +139,7 @@ export async function livePanel(env,now=unix()){
     context(db,now,true).catch(()=>null),
     db.prepare('SELECT day,price FROM spot_closes WHERE day+86400<=? ORDER BY day DESC LIMIT 60').bind(now).all(),
     db.prepare('SELECT slot,stamp,bid,ask FROM spot_h1_ticks WHERE slot>=? ORDER BY slot DESC LIMIT 576').bind(now-7*day).all(),
-    db.prepare(historySql).bind(technical.version,version).all(),
+    db.prepare(historySql+descending).bind(technical.version,version).all(),
     db.prepare('SELECT slot,detail FROM spot_h1_calls WHERE version=? ORDER BY slot DESC LIMIT 1').bind(version).first()
   ])
   const marketState=market(now)
@@ -124,7 +164,7 @@ export async function livePanel(env,now=unix()){
   const sources=macro?Object.fromEntries(['USD','WTI','VIX','DFII10','TNX','T10Y2Y','GPR']
     .filter(k=>Number.isFinite(macro.sources[k]?.value)&&/^\d{4}-\d{2}-\d{2}$/.test(macro.sources[k]?.day))
     .map(k=>[k,{day:macro.sources[k].day,value:macro.sources[k].value}])):null
-  return {version,now,availability,checked:state?.checked??null,status,reason,bbo,
+  return {version,now,availability,checked:state?.checked??null,status,reason,bbo,agenda:agenda(now),evidence,
     source:'Swissquote · AT Standard',fresh:!!fresh,
     daily:days.results.reverse(),ticks:quotes,stats,study:model.study,comparisons,
     latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context,technical:last.benchmark??null}:null,

@@ -85,7 +85,10 @@ function directionModel(report){
   if(!Array.isArray(values)||values.length!==4||values.some(x=>!Number.isFinite(x)||x<0||x>1))return null
   const up=values.reduce((a,b)=>a+b,0)/values.length
   if((up>=.5?1:-1)!==current.side)return null
-  return 'Estimación a 1 h · subida '+pct(up)+' · bajada '+pct(1-up)+'. La dirección puede acertarse incluso si el movimiento no cubre los costos.'
+  const level=Math.abs(up-.5)+.5
+  const group=report.evidence?.buckets?.base.find(b=>level>=b.low&&level<b.high)
+  const historical=group?.n?' Con una confianza similar, el modelo acertó '+group.hits+' de '+group.n+' señales históricas.'+(group.n<100?' Muestra pequeña.':''):''
+  return 'Estimación a 1 h · subida '+pct(up)+' · bajada '+pct(1-up)+'.'+historical
 }
 function presentDirection(value){
   set('directionModel',value||'')
@@ -128,14 +131,14 @@ function render(){
   const reference=history&&Number.isInteger(history.n)&&history.n>0&&Number.isInteger(history.hits)&&history.hits>=0&&history.hits<=history.n
   if(reference)set('referenceScore','En los tres períodos históricos, el modelo principal obtuvo '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales).')
   el('referenceScore').hidden=!reference
-  for(const key of ['rows','study','votes','moves','macro'])el(key).replaceChildren()
-  if(!stats.recent.length)el('rows').append(node('p','Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
-  for(const r of stats.recent){
-    const label=r.selected?(r.side>0?'Subida':'Bajada'):cardNames[r.reason]||'Descartada'
-    const endPrice=r.endBid&&r.endAsk?num((r.endBid+r.endAsk)/2):null
-    row('rows',label,'Registro del '+time(r.issued,false,true)+' Quito',r.selected?results[r.outcome]:'Sin señal',
-      r.bid?'Inicio '+num((r.bid+r.ask)/2)+(endPrice?' · Fin '+endPrice:''):'Sin cotización')
-  }
+  for(const key of ['study','votes','moves','macro'])el(key).replaceChildren()
+  const month=new Date((now-5*3600)*1000).toISOString().slice(0,7)
+  const field=el('archiveMonth')
+  field.max=month
+  if(!field.value)field.value=month
+  if(!viewingMonth)paintRows(stats.recent)
+  calendar()
+  quality()
   for(const [key,name] of [['archive','Ene. 2024 a sep. 2026'],['october','Oct. 2026 · 15 días'],['extra','2 nov. a 4 dic. 2026']]){
     if(key==='october'){
       const o=report?.comparisons?.october
@@ -269,6 +272,7 @@ function question(k){
     market:report?el('why').textContent+' '+el('next').textContent+'.':'Faltan datos verificados. Es mejor esperar a que la consulta termine.',
     score:(s?.directionalGoal?'Sí, en el registro de dirección. ':'Aún no está validado. ')+(s?.n?'El registro suma '+s.hits+' aciertos de '+s.n+' señales. ':'Aún no hay resultados cerrados. ')+'La meta exige más del 76 %. Con 100 resultados harían falta 77 aciertos y al menos ocho semanas de seguimiento.',
     compare:'Un porcentaje puede subir al dar menos señales. Abre «Comparar modelos y competidores» y mira primero las horas en las que ambos respondieron. El acierto en esas horas permite una comparación directa.',
+    events:report?.evidence?'Durante la hora del anuncio de empleo de EE. UU., el oro se movió una mediana del '+num(report.evidence.events.empsit.median,3)+' %. En otras jornadas a esa misma hora fue del '+num(report.evidence.events.empsit.typical,3)+' %. El aviso sirve para reconocer una hora de mayor movimiento. El precio puede subir o bajar.':'La agenda está pendiente de verificación.',
     cost:'Es la distancia entre el precio al que se compra y el precio al que se vende.'+(bbo?' En la última cotización, la compra estaba en '+num(bbo.ask,3)+' y la venta en '+num(bbo.bid,3)+' USD.':'')+' Por eso acertar la dirección no garantiza una ganancia.'
   }
   set('reply',reply[k]);el('reply').hidden=false
@@ -289,6 +293,8 @@ async function refresh(){
     el('notice').hidden=false
     set('signal','Esperar');set('badge','Actualización no disponible');set('why','La lectura quedó en pausa porque no hay datos recientes. Pulsa actualizar para volver a comprobarla.');presentDirection(null)
     set('next','Actualización pendiente');el('badge').classList.remove('active')
+    el('macroAlert').hidden=true
+    set('nextEvent','Actualización pendiente')
     if(!report){set('blank','Sin precios verificados');set('source','Fuente pendiente');set('asof','')}
     if(el('tutor').open)lesson()
   }finally{busy=false;el('reload').setAttribute('aria-busy','false')}
@@ -412,6 +418,136 @@ el('strategy').onchange=renderDuel
 if(location.hash==='#comparativa'){
   el('comparativa').open=true
   comparisonPeriod='combined'
+}
+
+el('reminder').onchange=()=>{el('ics').href='/mesa/spot/agenda.ics'+(el('reminder').checked?'?aviso=15':'')}
+const releaseNames={empsit:'Empleo',cpi:'Inflación (IPC)',fomc:'Reserva Federal'}
+let eventChoice='all'
+function calendar(){
+  const a=report?.agenda,ev=report?.evidence
+  if(!a||!ev)return
+  const current=a.active,next=a.upcoming[0]
+  const message=current?(current.at>report.now?'Próximo anuncio · ':'Anuncio reciente · ')+current.title+' · '+time(current.at,false,true)+' Quito':''
+  el('agenda').classList.toggle('near',!!current)
+  el('macroAlert').hidden=!current
+  set('macroAlert',message)
+  set('nextEvent',message||(next?next.title+' · '+time(next.at,false,true)+' Quito':'Sin fechas posteriores verificadas'))
+  for(const b of document.querySelectorAll('[data-event]'))b.setAttribute('aria-pressed',String(b.dataset.event===eventChoice))
+  const list=el('calendarList')
+  const events=a.upcoming.filter(x=>eventChoice==='all'||x.category===eventChoice)
+  list.replaceChildren()
+  for(const e of events.slice(0,3)){
+    const link=node('a')
+    link.href=e.url;link.target='_blank';link.rel='noopener noreferrer'
+    link.append(node('strong',e.title),node('span',time(e.at)+' ↗'))
+    list.append(link)
+  }
+  if(!events.length)list.append(node('p','No quedan fechas verificadas para este filtro.'))
+  el('impacts').replaceChildren()
+  for(const [k,x] of Object.entries(ev.events)){
+    if(eventChoice!=='all'&&eventChoice!==k)continue
+    row('impacts',releaseNames[k],x.hours+' anuncios · '+x.up+' subidas',
+      num(x.median,3)+' %',num(x.typical,3)+' % en otras '+x.controlHours+' horas')
+  }
+  const {release,without,withoutAdjacent}=ev.blocks
+  const total=ev.profiles.combined.base
+  set('releaseEffect','El modelo principal emitió '+release.base.n+' señales durante los anuncios. Acertó '+release.base.hits+
+    '. Al excluir esas horas, el acierto total pasaría de '+pct(total.hits/total.n)+' a '+pct(without.base.hits/without.base.n)+
+    '. Al excluir también la hora anterior y la siguiente, sería del '+pct(withoutAdjacent.base.hits/withoutAdjacent.base.n)+'. La muestra es pequeña.')
+}
+for(const b of document.querySelectorAll('[data-event]'))b.onclick=()=>{eventChoice=b.dataset.event;calendar()}
+
+const fixedHits=r=>Math.max(r.up,r.n-r.up)
+const margin=r=>{const n=r.hits-fixedHits(r);return (n>0?'+':'')+n}
+function quality(){
+  const ev=report?.evidence
+  if(!ev)return
+  const k=el('testModel').value
+  const x=ev.profiles.combined[k]
+  el('scoreAudit').replaceChildren()
+  el('yearAudit').replaceChildren()
+  cell('scoreAudit','Acierto',pct(x.hits/x.n),x.hits+' de '+x.n+' señales')
+  cell('scoreAudit','Equilibrada',pct(x.balanced),'Cobertura de '+pct(x.n/ev.hours))
+  cell('scoreAudit','Aciertos de ventaja',margin(x),'Referencia de '+fixedHits(x)+' aciertos')
+  row('yearAudit','Subidas previstas',x.callsUp+' señales',pct(x.hitsUp/x.callsUp),x.hitsUp+' aciertos')
+  row('yearAudit','Bajadas previstas',(x.n-x.callsUp)+' señales',pct((x.hits-x.hitsUp)/(x.n-x.callsUp)),(x.hits-x.hitsUp)+' aciertos')
+  for(const [year,s] of Object.entries(ev.years)){
+    const r=s[k]
+    row('yearAudit',year==='2026'?'2026 parcial':year,r.hits+' de '+r.n+' señales',pct(r.hits/r.n),margin(r)+' frente a la referencia')
+  }
+  set('calibration',x.brier!=null?
+    'Confianza media del cálculo antes de conocer el cierre, '+pct(x.meanConfidence)+'. Acierto observado, '+pct(x.hits/x.n)+
+    '. El error de Brier fue '+num(x.brier,5)+'. Asignar 50 % a cada dirección da 0,25. Un valor menor es mejor.':
+    'Esta regla combina decisiones de dos filtros. No le asignamos una probabilidad propia.')
+  el('bands').replaceChildren()
+  for(const b of ev.buckets[k]||[]){
+    if(!b.n)continue
+    const label=b.high>1?'Desde '+pct(b.low):pct(b.low)+' a < '+pct(b.high)
+    row('bands',label,'Confianza estimada',pct(b.hits/b.n),b.hits+' aciertos de '+b.n+(b.n<100?' · Muestra pequeña':''))
+  }
+  const notes={
+    base:'Cuatro modelos estiman la dirección y un filtro separado evalúa si se publica.',
+    trained:'El modelo técnico combina regresión y árboles sobre precios de cinco y quince minutos.',
+    duo:'Requiere que ambos modelos den señal y coincidan. La cobertura queda por debajo del mínimo del 5 %.',
+    joint:'Los modelos deben coincidir y al menos uno debe pasar su filtro.',
+    symmetric:'Prueba exploratoria con cinco predictores y sin término constante. La regresión y el umbral se fijaron con datos de 2022 y 2023.',
+    blend:'Solo predijo bajadas en las horas seleccionadas. Prueba exploratoria de los cuatro votos del modelo principal y el cálculo técnico, combinados mediante una regresión ajustada con datos de 2022 y 2023.'
+  }
+  set('methodNote',notes[k]+' En '+x.above+' de '+x.n+' señales el movimiento cubrió el diferencial. Se excluyen comisiones y ejecución.')
+}
+el('testModel').onchange=quality
+let archiveRequest=0,viewingMonth=false
+function paintRows(rows){
+  const list=el('rows')
+  list.replaceChildren()
+  if(!rows.length)list.append(node('p',viewingMonth?'Este mes aún no tiene registros en vivo.':'Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
+  for(const r of rows){
+    const label=r.selected?(r.side>0?'Subida':'Bajada'):cardNames[r.reason]||'Descartada'
+    const endPrice=r.endBid&&r.endAsk?num((r.endBid+r.endAsk)/2,3):null
+    const announced=releaseNames[r.category]
+    row('rows',label,'Registro del '+time(r.issued,false,true)+' Quito'+(announced?' · '+announced:''),
+      r.selected?results[r.outcome]:'Sin señal',r.bid?'Inicio '+num((r.bid+r.ask)/2,3)+(endPrice?' · Fin '+endPrice:''):'Sin cotización')
+  }
+}
+function recent(){
+  archiveRequest++;viewingMonth=false
+  el('recentRows').hidden=true
+  el('csv').hidden=true
+  set('ledgerMessage','Últimas horas registradas')
+  if(report)paintRows(report.stats.recent)
+  else el('rows').replaceChildren()
+}
+async function loadMonth(){
+  const field=el('archiveMonth')
+  const month=field.value
+  if(!field.reportValidity())return
+  const id=++archiveRequest
+  viewingMonth=true
+  el('csv').hidden=true
+  el('recentRows').hidden=false
+  set('ledgerMessage','Consultando el registro mensual…')
+  el('rows').replaceChildren()
+  try{
+    const query='?mes='+encodeURIComponent(month)
+    const res=await fetch('/mesa/spot/registro'+query,{cache:'no-store',signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error()
+    const data=await res.json()
+    if(data.month!==month||!Array.isArray(data.rows))throw Error()
+    if(id!==archiveRequest)return
+    const seen=data.rows.filter(r=>r.selected&&['hit','miss'].includes(r.outcome))
+    const hits=seen.filter(r=>r.outcome==='hit').length
+    set('ledgerMessage',month+' · '+data.rows.length+' horas registradas · '+(seen.length?hits+' aciertos de '+seen.length+' señales cerradas':'Sin señales evaluables')+' · Consulta del '+time(data.now,false,true))
+    paintRows(data.rows)
+    el('csv').href='/mesa/spot/registro.csv'+query;el('csv').hidden=false
+  }catch{
+    if(id===archiveRequest)set('ledgerMessage','No se pudo consultar el mes. Revisa la fecha y vuelve a intentarlo.')
+  }
+}
+el('archiveMonth').oninput=recent
+el('loadArchive').onclick=loadMonth
+el('recentRows').onclick=recent
+for(const key of ['agenda','ledger','calidad']){
+  if(location.hash==='#'+key)el(key).open=true
 }
 
 refresh()
