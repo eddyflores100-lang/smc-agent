@@ -21,6 +21,11 @@ OUT.mkdir(exist_ok=True)
 def study_month(key):
     y,m=key
     ab=pd.concat([minute_side(y,m,k) for k in ['bid','ask']],axis=1,join='inner').dropna()
+    return quote_features(ab)
+
+def quote_features(ab):
+    if not ab.index.is_unique or not ab.index.is_monotonic_increasing:
+        raise ValueError("Invalid minute order")
     ab=ab[(ab.ask>=ab.bid)&(ab.bid>0)&(ab.ask/ab.bid<1.01)].copy()
     mid=(ab.ask+ab.bid)/2
     spr=(ab.ask-ab.bid)/mid*10000

@@ -14,6 +14,9 @@ from walk import (study_month, H, START, STOP, OUT, direction, meta, transform, 
                   stack, check_causality, probability, summary, simulate, interval)
 
 
+from forward import sessions
+
+
 def events(index):
     # Actual release instants only. No revisions or scheduled surprises as predictors.
     table = pd.read_csv(Path(__file__).with_name("release-times.csv"))
@@ -54,7 +57,7 @@ def recalibrate(f, d, base):
     pieces = []
     for month in pd.period_range("2023-01", "2026-10", freq="M"):
         cut = month.start_time
-        test = (f.index >= cut) & (f.index < (month+1).start_time)
+        test = (f.index >= cut) & ((f.index < (month+1).start_time) | (cut == STOP))
         if not test.any():
             continue
         train = (f.index+H < cut) & (f.index >= cut-pd.DateOffset(years=4)) & y.notna() & y.ne(0)
@@ -83,6 +86,7 @@ def grade(t, col):
 def paired(g):
     active = g[g.move!=0]
     out = {key:grade(g,key) for key in ("prior","neural","adaptive")}
+    out["hybrid"] = grade(g,"hybrid")
     out["n"] = len(active)
     out["flat"] = len(g)-len(active)
     out["up"] = int(active.move.gt(0).sum())
@@ -102,7 +106,11 @@ def report(t):
     active = t[t.move.ne(0)]
     ci = interval(active.assign(correct=active.adaptive.gt(.5)==active.move.gt(0),
                                 baseOK=active.prior.gt(.5)==active.move.gt(0)))
-    return dict(first=str(t.index[0].date()),last=str(t.index[-1].date()),
+    hybrid = interval(active.assign(correct=active.hybrid.gt(.5)==active.move.gt(0),
+                                    baseOK=active.prior.gt(.5)==active.move.gt(0))) if len(active)>640 else [None]*3
+    if len(active)<=640:
+        ci = [None]*3
+    return dict(hybridLift=hybrid[1],hybridVsUp=hybrid[2],first=str(t.index[0].date()),last=str(t.index[-1].date()),
                 all=paired(t),selected=paired(selected),guarded=paired(guarded),
                 interval=ci[0],lift=ci[1],liftUp=ci[2],
                 monthly={str(k):paired(g) for k,g in selected.groupby(selected.index.to_period("M"))})
@@ -114,6 +122,8 @@ def main():
     with ThreadPoolExecutor(5) as pool:
         data = list(pool.map(study_month,keys))
     assert sum(t[2] for t in data[:-1])==8771002
+    followup, status = sessions()
+    data.extend(followup)
     x = pd.concat([t[0] for t in data])
     d = pd.concat([t[1] for t in data])
     experts = direction(x,d)
@@ -134,6 +144,8 @@ def main():
     frame["neural"] = nn
     frame["adaptive"] = adaptive
     frame["chosen"] = old.selected
+    # Fixed routing before the additional cohort. No future outcome can select a method.
+    frame["hybrid"] = frame.prior.where(frame.chosen,frame.adaptive)
     frame["agree"] = (frame.prior>.5)==(frame.adaptive>.5)
     frame["news"] = f.news.eq(1)
     # Use the pre-2024 distribution only to flag unusually high spread relative to range.
@@ -141,8 +153,12 @@ def main():
     frame["liquid"] = f.spread<=limit
     frame = frame.dropna(subset=["move","long","short","prior","neural","adaptive"])
     past = frame[(frame.index>=START)&(frame.index+H<STOP)]
-    october = frame[frame.index>=STOP]
+    november = pd.Timestamp("2026-11-01")
+    october = frame[(frame.index>=STOP) & (frame.index<november)]
+    extension = frame[frame.index>=november]
     r = report(past)
+    assert r["selected"]["hybrid"] == r["selected"]["prior"]
+    assert r["all"]["adaptive"]["hits"]==5798
     assert (r["all"]["n"],r["all"]["prior"]["hits"],r["all"]["neural"]["hits"]) == (11320,5754,5768)
     assert (r["selected"]["n"],r["selected"]["prior"]["hits"],r["selected"]["neural"]["hits"]) == (690,372,371)
     assert len(october)>100 and october.index.min()>=STOP
@@ -155,7 +171,8 @@ def main():
     for i,k in enumerate(("prior","neural","adaptive"),1):
         assert sum((r[i]>500000)==r[4] for r in samples)==r["selected"][k]["hits"]
     out = dict(version=1,commit=os.environ.get("GITHUB_SHA"),run=int(os.getenv("GITHUB_RUN_ID",0)),
-               mode="simulation",core=r,extension=report(october),examples=samples,friction=limit)
+               mode="simulation",core=r,extension=report(october),examples=samples,friction=limit,
+               directStatus=status,forward=report(extension) if len(extension)>100 else None)
     print("RESULT",r["selected"],r["guarded"],out["extension"]["all"])
     (OUT/"paired.json").write_text(json.dumps(out,allow_nan=False,separators=(",",":")))
 
