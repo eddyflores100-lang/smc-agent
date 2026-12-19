@@ -2,6 +2,8 @@
 
 [Políticas](https://smc.utalabs.tech/mesa/politicas.html) · [Licencia](./LICENSE) · [Créditos](./THIRD_PARTY_NOTICES.md)
 
+[Simulador de oro por periodos](https://smc.utalabs.tech/mesa/simulador.html?s=XAUUSD&estudio=SPOT1H&periodo=forward) · [Método y resultados](./mesa/NEURAL.md) · [Comparaciones en CSV](./mesa/comparacion-horaria.csv)
+
 ## Empieza aquí
 
 **SMC es una mesa de mercados y un laboratorio de evaluación, no un servicio de señales verificadas.** Agrupa gráficos, contexto de fuentes públicas y resultados históricos para que puedas ver qué se observó y qué pudo medir el modelo.
