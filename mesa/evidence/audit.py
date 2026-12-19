@@ -40,8 +40,8 @@ def count(g,k):
     out=dict(n=len(v),hits=int(correct.sum()),up=int(up.sum()),hitsUp=int((correct&up).sum()),callsUp=int((v[k]>0).sum()))
     out['above']=int(np.where(v[k]>0,v.longOK,v.shortOK).sum())
     if up.any() and (~up).any():out['balanced']=round(float((correct[up].mean()+correct[~up].mean())/2),6)
-    if k in ['base','trained','blend'] and len(v):
-        p=v[dict(base='primary',trained='technical',blend='combinedP')[k]]
+    if k in ['base','trained','blend','symmetric'] and len(v):
+        p=v[dict(base='primary',trained='technical',blend='blendP',symmetric='symmetricP')[k]]
         out['brier']=round(float(((p-up.astype(float))**2).mean()),6)
         out['meanConfidence']=round(float((p-.5).abs().mean()+.5),6)
     return out
@@ -52,13 +52,19 @@ def alternative(learn,d):
     assert learn.index.min().year==2022 and learn.index.max()+H<d.index.min()
     assert (learn.index+H).max().year==2023 and len(learn)>6000
     train=(learn[names]-.5)*20
-    model=LogisticRegression(C=.002,solver='lbfgs',max_iter=500).fit(train,learn.y>0)
+    models={}
+    for name,intercept in [('blend',True),('symmetric',False)]:
+        models[name]=fit_fusion(learn,d,names,train,name,intercept)
+    return models
+
+def fit_fusion(learn,d,names,train,name,intercept):
+    model=LogisticRegression(C=.002,solver='lbfgs',fit_intercept=intercept,max_iter=500).fit(train,learn.y>0)
     cut=float(np.quantile(np.abs(model.predict_proba(train)[:,1]-.5),.90))
-    d['combinedP']=model.predict_proba((d[names]-.5)*20)[:,1]
-    d['blend']=np.where((d.combinedP-.5).abs()>=cut,np.sign(d.combinedP-.5),0).astype(int)
-    common=d[d.blend.ne(0)&d.base.ne(0)]
+    d[name+'P']=model.predict_proba((d[names]-.5)*20)[:,1]
+    d[name]=np.where((d[name+'P']-.5).abs()>=cut,np.sign(d[name+'P']-.5),0).astype(int)
+    common=d[d[name].ne(0)&d.base.ne(0)]
     return dict(columns=names,coefficients=model.coef_[0].tolist(),bias=float(model.intercept_[0]),
-            cutoff=cut,training=len(learn),shared={k:count(common,k) for k in ['base','blend']})
+            cutoff=cut,training=len(learn),shared={k:count(common,k) for k in ['base',name]})
 
 def full_hours(q):
     # Event risk must also include high-spread hours. Require both observed endpoints.
@@ -84,9 +90,10 @@ def main():
     historic=classify(q.loc['2022':'2023'],macro,None)
     fusion=alternative(historic,d)
     print('Five inputs',fusion,flush=True)
+    assert (d.index.year>=2024).all() and len(d)==11846
     reports={}
     for name,frame in [('old',old),('october',october),('recent',recent),('combined',d)]:
-        reports[name]={k:count(frame,k) for k in ['base','trained','duo','joint','blend']}
+        reports[name]={k:count(d.loc[frame.index],k) for k in ['base','trained','duo','joint','blend','symmetric']}
     for k,n,h in [('base',2085,1057),('trained',1399,750),('duo',452,259),('joint',2915,1494)]:
         got=reports['combined'][k]
         print('Reproduced',k,got,flush=True)
@@ -119,9 +126,9 @@ def main():
     blocks={}
     for name,group in [('release',events.notna()),('without',events.isna()),('withoutAdjacent',~near)]:
         section=d[group]
-        blocks[name]=dict(hours=len(section),**{k:count(section,k) for k in ['base','trained','duo','joint','blend']})
+        blocks[name]=dict(hours=len(section),**{k:count(section,k) for k in ['base','trained','duo','joint','blend','symmetric']})
     # Forward error analysis by calendar year and model confidence, not a forecast feature.
-    years={str(y):{k:count(v,k) for k in ('base','trained','duo','joint','blend')} for y,v in d.groupby(d.index.year)}
+    years={str(y):{k:count(v,k) for k in ('base','trained','duo','joint','blend','symmetric')} for y,v in d.groupby(d.index.year)}
     buckets={}
     for k,prob in [('base','primary'),('trained','technical')]:
         conf=d[prob].sub(.5).abs().add(.5)
