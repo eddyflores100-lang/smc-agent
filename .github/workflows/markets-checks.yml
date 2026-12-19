@@ -27,3 +27,5 @@ jobs:
           node mesa/bayes.tests.mjs
           node mesa/gravity.tests.mjs
           node mesa/fusion-ui.tests.mjs
+          node --check mesa/guide.js
+          node mesa/guide.tests.mjs

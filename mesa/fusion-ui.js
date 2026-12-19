@@ -1,3 +1,4 @@
+import {pairedPanel,wireLedger} from './paired-view.js'
 import {spotReport} from './neural-view.js'
 import {scores,run,hourlyRun} from './fusion-scores.js'
 const num=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
@@ -59,7 +60,8 @@ export function renderFusion(box,key){
  const buttons=box.querySelectorAll('[data-choice]')
  const draw=k=>{
    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.choice===k))
-   box.querySelector('#fusionResults').innerHTML=k==='SPOT1H'?spotReport()+part('Estudio anterior · cinco modelos',result(scores[k])):result(scores[k])
+   box.querySelector('#fusionResults').innerHTML=k==='SPOT1H'?pairedPanel()+part('Primera fusión neuronal · detalle',spotReport())+part('Estudio anterior · cinco modelos',result(scores[k])):result(scores[k])
+   if(k==='SPOT1H')wireLedger(box.querySelector('#fusionResults'))
    box.querySelector('#runLink').href='https://github.com/eddyflores100-lang/smc-agent/actions/runs/'+(k==='SPOT1H'?hourlyRun:run)
  }
  for(const b of buttons)b.addEventListener('click',()=>draw(b.dataset.choice))
