@@ -14,6 +14,7 @@ for(const [id,name] of Object.entries(assets)){
  byId('markets').append(a)
 }
 import('./fusion-ui.js').then(m=>m.renderFusion(byId('fusion'),key)).catch(()=>{byId('fusion').hidden=true})
+import('./neural-view.js').then(m=>m.showTrial(byId('neural'),key)).catch(()=>{byId('neural').textContent='No se pudo cargar el seguimiento neuronal.'})
 const box=byId('results')
 try{
  const res=await fetch('/mesa/daily?s='+key)

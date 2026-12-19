@@ -1,31 +1,58 @@
-#fusion{--accent:var(--blue);padding:clamp(14px,3vw,26px);border:1px solid var(--line);background:var(--panel);border-radius:16px;margin-top:22px;font-variant-numeric:tabular-nums}
-#fusion h2{margin:0;font-size:clamp(20px,4.5vw,26px);font-weight:680;letter-spacing:-.025em}
-#fusion .ft-head,#fusion .ft-top,#fusion .ft-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
-#fusion .ft-tag{font-size:11px;color:var(--gold);letter-spacing:1px;font-weight:700}
-#fusion .ft-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px;margin:14px 0}
-#fusion button{font:600 13px/1.35 system-ui,sans-serif;min-height:42px;padding:7px 12px;white-space:normal;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer}
-#fusion button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
-#fusion button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#fusion .ft-result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(14px,4vw,36px);margin:14px 0}
-#fusion .ft-score{display:block;font-size:clamp(37px,7vw,56px);font-weight:650;letter-spacing:-.045em;line-height:1.18;margin:4px 0}
-#fusion p,#fusion .ft-small{font-size:13px;line-height:1.5;color:var(--muted);margin:5px 0}
-#fusion .ft-row{font-size:13px;margin-bottom:6px}
-#fusion .ft-track{height:7px;border-radius:5px;overflow:hidden;background:var(--line);position:relative;margin-bottom:11px}
-#fusion .ft-track i{display:block;height:100%;background:var(--muted);border-radius:inherit}
-#fusion .ft-track i.main{background:var(--accent)}
-#fusion .ft-track::after{content:'';position:absolute;top:0;bottom:0;left:70%;border-left:2px solid var(--gold)}
-#fusion details{border-top:1px solid var(--line);padding:0}
-#fusion details[open]{padding:0 0 14px}
-#fusion summary{cursor:pointer;padding:13px 0;font-size:14px;font-weight:600}
-#fusion table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}
-#fusion td,#fusion th{text-align:right;padding:6px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:normal}
-#fusion th{font-size:12px;color:var(--muted);font-weight:500}
-#fusion :is(td,th):first-child{text-align:left}
-#fusion .ft-source{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;border-top:1px solid var(--line);padding-top:15px}
+:is(#fusion,#neural){--accent:var(--blue);padding:clamp(14px,3vw,26px);border:1px solid var(--line);background:var(--panel);border-radius:16px;margin-top:22px;font-variant-numeric:tabular-nums}
+:is(#fusion,#neural) h2{margin:0;font-size:clamp(20px,4.5vw,26px);font-weight:680;letter-spacing:-.025em}
+:is(#fusion,#neural) .ft-head,:is(#fusion,#neural) .ft-top,:is(#fusion,#neural) .ft-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+:is(#fusion,#neural) .ft-tag{font-size:11px;color:var(--gold);letter-spacing:1px;font-weight:700}
+:is(#fusion,#neural) .ft-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px;margin:14px 0}
+:is(#fusion,#neural) button{font:600 13px/1.35 system-ui,sans-serif;min-height:42px;padding:7px 12px;white-space:normal;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+:is(#fusion,#neural) button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+:is(#fusion,#neural) button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:is(#fusion,#neural) .ft-result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(14px,4vw,36px);margin:14px 0}
+:is(#fusion,#neural) .ft-score{display:block;font-size:clamp(37px,7vw,56px);font-weight:650;letter-spacing:-.045em;line-height:1.18;margin:4px 0}
+:is(#fusion,#neural) p,:is(#fusion,#neural) .ft-small{font-size:13px;line-height:1.5;color:var(--muted);margin:5px 0}
+:is(#fusion,#neural) .ft-row{font-size:13px;margin-bottom:6px}
+:is(#fusion,#neural) .ft-track{height:7px;border-radius:5px;overflow:hidden;background:var(--line);position:relative;margin-bottom:11px}
+:is(#fusion,#neural) .ft-track i{display:block;height:100%;background:var(--muted);border-radius:inherit}
+:is(#fusion,#neural) .ft-track i.main{background:var(--accent)}
+:is(#fusion,#neural) .ft-track::after{content:'';position:absolute;top:0;bottom:0;left:70%;border-left:2px solid var(--gold)}
+:is(#fusion,#neural) details{border-top:1px solid var(--line);padding:0}
+:is(#fusion,#neural) details[open]{padding:0 0 14px}
+:is(#fusion,#neural) summary{cursor:pointer;padding:13px 0;font-size:14px;font-weight:600}
+:is(#fusion,#neural) table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}
+:is(#fusion,#neural) td,:is(#fusion,#neural) th{text-align:right;padding:6px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:normal}
+:is(#fusion,#neural) th{font-size:12px;color:var(--muted);font-weight:500}
+:is(#fusion,#neural) :is(td,th):first-child{text-align:left}
+:is(#fusion,#neural) .ft-source{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;border-top:1px solid var(--line);padding-top:15px}
 @media(max-width:590px){
- #fusion .ft-result{grid-template-columns:1fr}
- #fusion .ft-tabs button{flex:1 1 40%;padding:7px 3px;font-size:12px}
- #fusion table{font-size:12px}
- #fusion .ft-tabs{gap:4px}
- #fusion :is(td,th){padding:7px 2px}
+ :is(#fusion,#neural) .ft-result{grid-template-columns:1fr}
+ :is(#fusion,#neural) .ft-tabs button{flex:1 1 40%;padding:7px 3px;font-size:12px}
+ :is(#fusion,#neural) table{font-size:12px}
+ :is(#fusion,#neural) .ft-tabs{gap:4px}
+ :is(#fusion,#neural) :is(td,th){padding:7px 2px}
+}
+
+:is(#fusion,#neural) h3{font-size:clamp(16px,3vw,19px);letter-spacing:-.02em}
+:is(#fusion,#neural) .nn-note{border-inline-start:3px solid var(--gold);background:var(--soft);padding:11px 14px;margin:14px 0;border-radius:0 10px 10px 0;font-size:14px}
+:is(#fusion,#neural) .nn-note p{color:var(--ink);margin-bottom:0}
+:is(#fusion,#neural) a{font-size:13px;font-weight:550}
+:is(#fusion,#neural) th[scope=row]{font-weight:520;color:var(--ink)}
+:is(#fusion,#neural) summary{line-height:1.42}
+:is(#fusion,#neural) :is(p,td,th,h3,summary){overflow-wrap:anywhere}
+#neural,.nn-block{scroll-margin-top:16px}
+#neural .nn-live{border-block:1px solid var(--line);margin:18px 0;padding:16px 0 0}
+#neural .nn-live details{border-top:0}
+#neural .nn-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#neural .nn-metrics>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#neural .nn-metrics>div+div{border-left:1px solid var(--line);padding-left:clamp(10px,3vw,20px)}
+#neural .nn-metrics span{font-size:13px;line-height:1.35;color:var(--muted)}
+#neural .nn-metrics strong{font-size:clamp(23px,4vw,38px);line-height:1.15;letter-spacing:-.045em;margin-top:auto}
+#neural .nn-metrics p{margin:0}
+#neural .nn-split{margin:12px 0;border-radius:8px;background:var(--gold);height:6px;overflow:hidden}
+#neural .nn-split i{display:block;height:100%;background:var(--accent)}
+#original{margin-top:28px}
+@media(max-width:480px){
+ :is(#fusion,#neural) table{table-layout:fixed}
+ :is(#fusion,#neural) :is(td,th):first-child{width:31%}
+ #neural .nn-metrics{gap:8px}
+ #neural .nn-metrics span,#neural .nn-metrics p{font-size:12px}
+ :is(#fusion,#neural) .nn-note{padding:10px}
 }

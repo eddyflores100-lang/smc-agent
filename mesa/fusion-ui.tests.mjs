@@ -40,3 +40,25 @@ for(const b of btns){
   assert.doesNotMatch(pane.innerHTML,/undefined|NaN|Infinity/)
 }
 console.log('Frozen fusion reports, annual denominators and horizon switching verified')
+
+import {spotStudy as a,spotReport,hourlyPanel} from './neural-view.js'
+const prior=scores.SPOT1H
+assert.equal(a.all.n,prior.all.n)
+assert.equal(a.baseline.hits,prior.all.hits)
+assert.equal(a.baseline.up,prior.all.up)
+assert.equal(a.all.n+a.flat,a.rows)
+assert.equal(a.newOnOld.n,prior.selected.n)
+assert.equal(a.oldOnNew.n,a.selected.n)
+assert.equal(Object.values(a.annual).reduce((s,x)=>s+x.all.hits,0),a.all.hits)
+assert.ok(a.status==='shadow'&&!a.passes)
+assert.ok(a.lift[0]<0&&a.lift[1]>0)
+assert.doesNotMatch(spotReport(),/undefined|NaN|Infinity/)
+assert.match(spotReport(),/Red temporal/)
+const test=Object.fromEntries(['Dense','Conv','Session','Logit','Pool','Balanced','Blend'].map(k=>
+  [k,{n:100,hits:54,up:46,upCalls:0,correctDown:54,correctUp:0,brier:.25,balanced:.5}]))
+const page=hourlyPanel('XAUUSD',{test,first:1,last:2,created:3,live:{n:0,logged:0},fit:1500,calibration:300,flat:2,selected:0})
+assert.match(page,/baja en todos los casos/)
+assert.match(page,/GC=F/)
+assert.match(page,/Aún no hay pronósticos/)
+assert.doesNotMatch(page,/undefined|NaN|Infinity/)
+assert.match(hourlyPanel('BTCUSD',{live:{logged:0}}),/pendiente de verificación/)

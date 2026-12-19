@@ -1,3 +1,4 @@
+import {spotReport} from './neural-view.js'
 import {scores,run,hourlyRun} from './fusion-scores.js'
 const num=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=x=>Number.isFinite(x)?num(100*x)+' %':'—'
@@ -51,14 +52,14 @@ export function renderFusion(box,key){
  const options=(key==='XAUUSD'?['SPOT','SPOT1H','SPOT4H','XAUUSD']:[key]).filter(k=>scores[k])
  if(!options.length)return
  const selected=new URLSearchParams(location.search).get('estudio')
- const id=options.includes(selected)?selected:options[0]
+ const id=options.includes(selected)?selected:key==='XAUUSD'?'SPOT1H':options[0]
  const controls=options.length>1?'<div class="ft-tabs" role="group" aria-label="Instrumento y plazo">'+options.map(n=>'<button type="button" data-choice="'+n+'">'+asset[n]+'</button>').join('')+'</div>':''
  box.innerHTML='<div class="ft-head"><h2>Fusión de modelos</h2><span class="ft-tag">PRUEBA HISTÓRICA</span></div>'+controls+
-   '<div aria-live="polite" id="fusionResults"></div><div class="ft-source"><span>Estudio sin órdenes</span><a href="https://github.com/eddyflores100-lang/smc-agent/blob/main/mesa/resultados-fusion.csv" target="_blank" rel="noopener noreferrer">Todas las pruebas ↗</a><a id="runLink" target="_blank" rel="noopener noreferrer">Ver ejecución ↗</a></div>'
+   '<div aria-live="polite" id="fusionResults"></div><div class="ft-source"><span>Estudio sin órdenes</span><a href="https://github.com/eddyflores100-lang/smc-agent/blob/main/mesa/resultados-fusion.csv" target="_blank" rel="noopener noreferrer">Pruebas anteriores ↗</a><a id="runLink" target="_blank" rel="noopener noreferrer">Ejecución anterior ↗</a></div>'
  const buttons=box.querySelectorAll('[data-choice]')
  const draw=k=>{
    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.choice===k))
-   box.querySelector('#fusionResults').innerHTML=result(scores[k])
+   box.querySelector('#fusionResults').innerHTML=k==='SPOT1H'?spotReport()+part('Estudio anterior · cinco modelos',result(scores[k])):result(scores[k])
    box.querySelector('#runLink').href='https://github.com/eddyflores100-lang/smc-agent/actions/runs/'+(k==='SPOT1H'?hourlyRun:run)
  }
  for(const b of buttons)b.addEventListener('click',()=>draw(b.dataset.choice))
