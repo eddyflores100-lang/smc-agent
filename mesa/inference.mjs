@@ -63,3 +63,23 @@ export function regime(hmm,seq){
   }
   return 1-p[hmm.quiet]
 }
+
+// Independent challenger. Reject malformed exports without affecting the incumbent.
+export function inferTrial(trial,seq,closed){
+  if(trial?.v!==1||!Number.isSafeInteger(closed)||closed%3600||seq?.length!==8)return null
+  const layer=(a,b,x)=>a.map((row,i)=>dot(row,x)+b[i])
+  const tanh=(a,b,x)=>layer(a,b,x).map(Math.tanh)
+  const prob=(weights,bias,x)=>sigmoid(dot(weights,x)+bias)
+  try{
+    const {Dense,Conv,Logit,Session,Blend}=trial.params
+    const x=seq.at(-1)
+    const h=tanh(Dense[0],Dense[1],x)
+    const dense=prob(Dense[4][0],Dense[5][0],tanh(Dense[2],Dense[3],h))
+    const windows=seq.slice(1,6).map((_,i)=>tanh(Conv[0],Conv[1],seq.slice(i+1,i+4).flat()))
+    const avg=windows[0].map((_,j)=>sum(windows.map(v=>v[j]))/5)
+    const conv=prob(Conv[2][0],Conv[3][0],avg.concat(windows.at(-1)))
+    const q={Dense:dense,Conv:conv,Logit:prob(Logit[0],Logit[1],x),Session:Session[(closed/3600)%24]}
+    q.Blend=prob(Blend[0],Blend[1],Object.values(q).map(p=>p-.5))
+    return Object.values(q).every(v=>Number.isFinite(v)&&v>=0&&v<=1)?q:null
+  }catch{return null}
+}

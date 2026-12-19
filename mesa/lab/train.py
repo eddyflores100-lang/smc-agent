@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch import nn
+from challenger import fit_trial
 from hmmlearn.hmm import GaussianHMM
 from xgboost import XGBClassifier
 from catboost import CatBoostClassifier
@@ -130,9 +131,11 @@ def train(s,hour,day):
            'LightGBM':lgb.predict_proba(X[n:])[:,1],'CatBoost':cat.predict_proba(X[n:])[:,1],'LSTM':neural}
     preds['pool']=np.mean(list(preds.values()),axis=0)
     # One-hour binary classification treats flat returns as non-up. Disclose ties separately.
+    trial, probes = fit_trial(seq, rets, n, times[idx]+3600, preds["pool"], COST[s])
+    print("TRIAL", s, json.dumps(trial["test"]["Blend"]), "control", json.dumps(trial["test"]["Pool"]))
     flat=int((rets[n:]==0).sum())
     nonflat=rets[n:]!=0
-    obj=dict(schema=1,symbol=s,created=NOW,start=int(times[0]),end=int(times[-1]),bars=len(p),training=n,
+    obj=dict(schema=1,trial=trial,symbol=s,created=NOW,start=int(times[0]),end=int(times[-1]),bars=len(p),training=n,
         testStart=int(times[idx[n]]+3600),testEnd=int(times[idx[-1]]+7200),fee=COST[s],
         daily=daily_view(day),flat=flat,dirHits=int((((preds['pool']>.5)==y[n:])&nonflat).sum()),up=int(y[n:].sum()),alwaysUp=bool(b.mean()>.5),
         results={k:evaluate(v,y[n:],rets[n:],COST[s]) for k,v in preds.items()},
@@ -140,7 +143,7 @@ def train(s,hour,day):
         lgb=[l_tree(t['tree_structure']) for t in lgb.booster_.dump_model()['tree_info']],
         cat=[scale,bias,cm],hmm=hmm,lstm=[v.detach().numpy().tolist() for v in list(rnn.parameters())+list(head.parameters())])
     Path('output/'+s+'.json').write_text(json.dumps(obj,allow_nan=False,separators=(',',':')))
-    Path('probe-'+s+'.json').write_text(json.dumps([dict(x=seq[n+j].tolist(),bars=[{'time':int(t),'close':float(c)} for t,c in hour[idx[n+j]-31:idx[n+j]+1]],pred={k:float(v[j]) for k,v in preds.items()}) for j in [0,13,27,len(y)-n-1]]))
+    Path('probe-'+s+'.json').write_text(json.dumps([dict(x=seq[n+j].tolist(),bars=[{'time':int(t),'close':float(c)} for t,c in hour[idx[n+j]-31:idx[n+j]+1]],trial={k:float(v[j]) for k,v in probes.items()},pred={k:float(v[j]) for k,v in preds.items()}) for j in [0,13,27,len(y)-n-1]]))
     print(s,json.dumps(obj['results']['pool']),flush=True)
 
 if __name__=='__main__':
