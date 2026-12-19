@@ -79,7 +79,10 @@ export function inferTrial(trial,seq,closed){
     const avg=windows[0].map((_,j)=>sum(windows.map(v=>v[j]))/5)
     const conv=prob(Conv[2][0],Conv[3][0],avg.concat(windows.at(-1)))
     const q={Dense:dense,Conv:conv,Logit:prob(Logit[0],Logit[1],x),Session:Session[(closed/3600)%24]}
-    q.Blend=prob(Blend[0],Blend[1],Object.values(q).map(p=>p-.5))
+    const centered=Object.values(q).map(p=>p-.5)
+    q.Blend=prob(Blend[0],Blend[1],centered)
+    const balanced=trial.params.Balanced
+    if(balanced)q.Balanced=prob(balanced[0],balanced[1],centered)
     return Object.values(q).every(v=>Number.isFinite(v)&&v>=0&&v<=1)?q:null
   }catch{return null}
 }

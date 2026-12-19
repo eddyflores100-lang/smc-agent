@@ -14,7 +14,7 @@ for(const symbol of ['BTCUSD','EURUSD','GBPUSD','XAUUSD','NAS100']){
       maxError=Math.max(maxError,error)
     }
     const next=inferTrial(m.trial,data,bars.at(-1).time+3600)
-    assert(next&&trial&&Object.keys(trial).length===5)
+    assert(next&&trial&&Object.keys(trial).length===6)
     for(const key of Object.keys(trial)){
       const error=Math.abs(next[key]-trial[key])
       assert(error<.00002,symbol+' trial '+key+' error '+error)
@@ -22,6 +22,11 @@ for(const symbol of ['BTCUSD','EURUSD','GBPUSD','XAUUSD','NAS100']){
     }
     assert.equal(m.trial.test.Blend.n,m.results.pool.n-m.flat)
     assert.equal(m.trial.test.Pool.hits,m.dirHits)
+    for(const c of Object.values(m.trial.test)){
+      assert.equal(c.hits,c.correctUp+c.correctDown)
+      assert.equal(c.upCalls,c.correctUp+c.n-c.up-c.correctDown)
+      assert(Math.abs(c.balanced-(c.correctUp/c.up+c.correctDown/(c.n-c.up))/2)<1e-8)
+    }
     const v=regime(m.hmm,x)
     assert(v>=0&&v<=1)
   }

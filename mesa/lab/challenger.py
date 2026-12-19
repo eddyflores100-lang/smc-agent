@@ -33,8 +33,11 @@ def describe(scores, rets):
     active = rets != 0
     y = rets[active] > 0
     q = scores[active]
-    return dict(hits=int(((q > .5) == y).sum()), n=int(active.sum()),
-                brier=float(np.mean((q-y)**2)), up=int(y.sum()))
+    above = q > .5
+    tp, tn = int((above & y).sum()), int((~above & ~y).sum())
+    recall = float((tp/y.sum()+tn/(~y).sum())/2) if y.any() and (~y).any() else None
+    return dict(hits=tp+tn, n=len(q), brier=float(np.mean((q-y)**2)), up=int(y.sum()),
+                upCalls=int(above.sum()), correctUp=tp, correctDown=tn, balanced=recall)
 
 
 def fit_trial(seq, rets, n, times, pool, fee):
@@ -77,9 +80,12 @@ def fit_trial(seq, rets, n, times, pool, fee):
     params["Session"] = freq
     votes["Session"] = np.array(freq)[hour]
     z = np.column_stack(list(votes.values())) - .5
-    meta = LogisticRegression(C=1, max_iter=200).fit(z[cal], rets[cal] > 0)
-    params["Blend"] = [meta.coef_[0].tolist(), float(meta.intercept_[0])]
-    votes["Blend"] = meta.predict_proba(z)[:, 1]
+    # The second head measures directional discrimination with equal class weights.
+    # It is a diagnostic score, never a calibrated market probability.
+    for key, weight in (("Blend", None), ("Balanced", "balanced")):
+        meta = LogisticRegression(C=1, class_weight=weight, max_iter=200).fit(z[cal], rets[cal] > 0)
+        params[key] = [meta.coef_[0].tolist(), float(meta.intercept_[0])]
+        votes[key] = meta.predict_proba(z)[:, 1]
     out = {k: p[n:] for k,p in votes.items()}
     r = rets[n:]
     test = {k: describe(p, r) for k,p in out.items()}
