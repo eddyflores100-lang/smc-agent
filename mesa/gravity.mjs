@@ -69,6 +69,11 @@ export function adaptTrial(pred,rows,closed){
     balanced:finite(pred.Balanced)?dir(pred.Balanced):null,correction:round(delta),n:past.length,dense:round(pred.Dense),conv:round(pred.Conv)}
 }
 export function trialStats(rows,now){
+  const recent=rows.filter(r=>r.gravity?.v===1&&r.at+3600<=now&&Math.abs(r.result)===1&&
+    finite(r.exit)&&r.exit>0&&finite(r.gravity.p)&&r.gravity.p>=0&&r.gravity.p<=1&&r.gravity.p!==.5&&
+    r.gravity.recorded>=r.at&&r.gravity.recorded<r.at+1200)
+  const recentControl={n:recent.length,hits:recent.filter(r=>dir(r.gravity.p)===r.result).length,
+    up:recent.filter(r=>r.result>0).length}
   const captured=rows.filter(r=>r.at<=now&&r.gravity?.trial?.v===1&&
     r.gravity.recorded>=r.at&&r.gravity.recorded<r.at+1200&&r.gravity.recorded<=now&&
     [r.gravity.p,r.gravity.trial.p,r.gravity.trial.raw].every(v=>finite(v)&&v>=0&&v<=1))
@@ -78,7 +83,7 @@ export function trialStats(rows,now){
     brier:active.length?mean(active.map(r=>(fn(r)-Number(r.result>0))**2)):null})
   const equal=active.filter(r=>Math.abs(r.gravity.trial.balanced)===1)
   const latest=captured.slice().sort((a,b)=>b.at-a.at)[0]
-  return {logged:captured.length,pending:captured.length-closed.length,n:active.length,
+  return {recentControl,logged:captured.length,pending:captured.length-closed.length,n:active.length,
     ties:closed.filter(r=>r.result===0).length,neutral:closed.filter(r=>r.result!==0).length-active.length,
     incumbent:metric(r=>r.gravity.p),blend:metric(r=>r.gravity.trial.raw),adjusted:metric(r=>r.gravity.trial.p),
     equal:{n:equal.length,hits:equal.filter(r=>r.gravity.trial.balanced===r.result).length},
@@ -89,7 +94,7 @@ export function trialStats(rows,now){
 export async function trialReport(env,s,now){
   const [model,data]=await Promise.all([modelData(s,now,env),
     env.HISTORY.prepare(`SELECT at,outcome AS result,exit_price AS exit,json_extract(snapshot,'$.gravity') AS entry
-    FROM prediction_history WHERE symbol=? AND json_extract(snapshot,'$.gravity.trial.v')=1
+    FROM prediction_history WHERE symbol=? AND json_extract(snapshot,'$.gravity.v')=1
     ORDER BY at DESC LIMIT 720`).bind(s).all()])
   const live=trialStats(data.results.map(r=>({...r,gravity:JSON.parse(r.entry)})),now)
   if(model?.trial?.v!==1)return {live}

@@ -67,3 +67,9 @@ assert.equal(trialStats([{...ready[0],gravity:{...ready[0].gravity,recorded:1200
 assert.equal(trialStats([{...ready[0],gravity:{...ready[0].gravity,p:.5}}],closed).n,0)
 assert.equal(trialStats([],closed).adjusted.brier,null)
 assert.equal(assess('XAUUSD',obs,ready,{...m,trial:{v:1},testEnd:closed}, {},closed+30).signal,g.signal)
+
+const previousOnly=trialStats([{at:0,gravity:{v:1,recorded:360,p:.59},result:1,exit:103}],closed)
+assert.deepEqual(previousOnly.recentControl,{n:1,hits:1,up:1})
+assert.equal(previousOnly.logged,0)
+assert.equal(previousOnly.n,0)
+assert.equal(trialStats([{at:0,gravity:{v:1,recorded:360,p:.59},result:-1,exit:102}],2700).recentControl.n,0)

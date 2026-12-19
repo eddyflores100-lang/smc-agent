@@ -13,8 +13,19 @@ for(const [id,name] of Object.entries(assets)){
  if(key===id)a.setAttribute('aria-current','page')
  byId('markets').append(a)
 }
-import('./fusion-ui.js').then(m=>m.renderFusion(byId('fusion'),key)).catch(()=>{byId('fusion').hidden=true})
-import('./neural-view.js').then(m=>m.showTrial(byId('neural'),key)).catch(()=>{byId('neural').textContent='No se pudo cargar el seguimiento neuronal.'})
+const fusionReady=import('./fusion-ui.js').then(m=>m.renderFusion(byId('fusion'),key)).catch(()=>{byId('fusion').hidden=true})
+const neuralReady=import('./neural-view.js').then(m=>m.showTrial(byId('neural'),key)).catch(()=>{byId('neural').textContent='No se pudo cargar el seguimiento neuronal.'})
+const anchor=location.hash.slice(1)
+if(['neural','original'].includes(anchor)){
+  let moved=false
+  const interrupted=()=>{moved=true}
+  const events=['wheel','touchstart','keydown','pointerdown']
+  for(const e of events)addEventListener(e,interrupted,{once:true,passive:true})
+  Promise.all([fusionReady,neuralReady]).then(()=>{
+    for(const e of events)removeEventListener(e,interrupted)
+    if(!moved&&location.hash==='#'+anchor)byId(anchor).scrollIntoView({block:'start'})
+  })
+}
 const box=byId('results')
 try{
  const res=await fetch('/mesa/daily?s='+key)

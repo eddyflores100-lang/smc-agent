@@ -204,7 +204,7 @@ export function spotReport(){
     part('Aciertos por año',grid(['Año','Con redes','Anterior','Al alza'],Object.entries(a.annual).map(([year,x])=>
       [year,rate(x.all),rate(x.previous),pct(x.all.up/x.all.n)]))+
       line('2026 incluye hasta septiembre. La diferencia estimada frente al modelo anterior está entre '+lift+' puntos porcentuales al 95 %, con remuestreo por bloques de 320 observaciones.'))+
-    part('Señales filtradas · '+count(a.selected),line('El filtro nuevo exige acuerdo con las redes y la confianza se mide con el umbral de 2023. Cubrió el '+pct(a.selected.n/b.n)+' de los cambios.')+
+    part('Señales filtradas · '+count(a.selected),line('El filtro exige que la media de las dos redes coincida con la dirección final y que la confianza supere el umbral fijado en 2023. Cubrió el '+pct(a.selected.n/b.n)+' de los cambios.')+
       grid(['Mismas horas','Con redes','Anterior'],[['Filtro nuevo',rate(a.selected),rate(a.oldOnNew)],['Filtro anterior',rate(a.newOnOld),rate(a.oldFilter)]])+
       line('De '+a.simulation.n+' operaciones simuladas con el filtro nuevo, '+a.simulation.win+' dieron un resultado positivo. Promedio neto de '+n(a.simulation.averageBP)+' puntos básicos, incluidos cierres planos, diferencial y un punto básico adicional. Entrada al minuto siguiente.')+
       line('Pronósticos con probabilidad del 70 % o superior en alguna dirección · '+a.over70.n+'.'))+
@@ -220,6 +220,11 @@ export function hourlyPanel(s,data){
   const title='<div class="ft-head"><h2>Seguimiento neuronal</h2><span class="ft-tag">1 H · SIN ÓRDENES</span></div>'+line(source[s]+' · Datos de Yahoo Finance.')
   const info=l.latest
   let live='<h3>Prueba en vivo</h3>'
+  if(l.recentControl?.n){
+    const r=l.recentControl
+    live+='<div class="nn-benchmark"><span>Sistema actual · últimos cierres con dirección</span><b>'+rate(r)+'</b>'+
+      line(n(r.hits,0)+' de '+n(r.n,0)+' aciertos en registros previos al cierre. Incluye horas anteriores al lanzamiento de las redes. La comparación simultánea se muestra por separado.')+'</div>'
+  }
   live+=info?line('Último registro · '+when(info.recorded,true)+' de Quito. Cierre previsto a las '+when(info.at+3600,true)+'.')+
     '<div class="nn-metrics">'+mark('Probabilidad de subida',pct(info.p),'Ajuste sobre '+n(info.n,0)+' cierres')+
     mark('Dirección equilibrada',info.balanced===1?'Alza':info.balanced===-1?'Baja':'Neutral',info.result==null?'Pendiente de cierre':info.result===0?'Sin variación':info.result>0?'Resultado al alza':'Resultado a la baja')+'</div>':
@@ -230,7 +235,7 @@ export function hourlyPanel(s,data){
       ['Equilibrada',l.equal.hits+' / '+l.equal.n,rate(l.equal)],['Siempre al alza',l.up+' / '+l.n,pct(l.up/l.n)]])
   }
   if(l.logged)live+=line(n(l.logged,0)+' registros · '+n(l.pending,0)+' pendientes · '+n(l.ties,0)+' empates · '+n(l.neutral,0)+' sin dirección comparable. La variante equilibrada excluye sus propios votos neutrales.')
-  live+=part('Cómo aprende de los cierres',line('El servidor registra cada pronóstico durante los primeros 20 minutos de la hora y lo compara con el cierre de esa misma hora. El historial muestra hasta 720 registros por activo. La referencia es el cierre anterior a la emisión.')+
+  live+=part('Cómo aprende de los cierres',line('El servidor registra cada pronóstico durante los primeros 20 minutos de la hora y lo compara con el cierre de esa misma hora. Se consultan hasta 720 registros recientes del sistema por activo. La referencia es el cierre anterior a la emisión.')+
     line('A partir de 24 resultados con dirección, el modelo ajusta el sesgo según sus errores recientes, con un máximo de 2,5 puntos porcentuales. Los resultados futuros y los empates quedan fuera. La dirección equilibrada se mide por separado.'))
   if(!t?.Balanced)return title+live+line('El último entrenamiento completo está pendiente de verificación.')
   const a=t.Blend,b=t.Balanced

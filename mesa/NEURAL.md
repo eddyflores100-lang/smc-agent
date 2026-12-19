@@ -2,7 +2,7 @@
 
 [Simulador](https://smc.utalabs.tech/mesa/simulador.html?s=XAUUSD&estudio=SPOT1H) · [Cifras del 18 de diciembre de 2026, hora de Quito](./prueba-neuronal-2026-12-18.csv)
 
-Los modelos nuevos funcionan en paralelo. El módulo de ejecución de órdenes no consume sus predicciones. Los resultados de una simulación histórica no garantizan un resultado futuro.
+Los modelos nuevos funcionan en paralelo. La referencia reciente puede incluir horas anteriores a su lanzamiento. Solo la comparación simultánea exige un registro de ambos métodos para la misma hora. El módulo de ejecución de órdenes no consume sus predicciones. Los resultados de una simulación histórica no garantizan un resultado futuro.
 
 ## Oro al contado
 
@@ -41,7 +41,7 @@ Se reserva el último 22 % aproximado para prueba. Del tramo anterior, el primer
 
 ## Registro prospectivo y límites
 
-El Worker procesa cada hora. Guarda la estimación emitida dentro de los primeros 20 minutos en D1. El objetivo usa el cierre horario anterior a la emisión como referencia y el cierre al final de esa hora como resultado. El horizonte efectivo desde la emisión puede ser menor de una hora. Quedan fuera los empates, las respuestas neutrales y los registros tardíos. El informe consulta los últimos 720 registros del candidato. El ajuste sobre la probabilidad comienza tras 24 resultados previos con dirección y se limita a ±2,5 puntos porcentuales. Las estimaciones viejas no se rellenan retrospectivamente.
+El Worker procesa cada hora. Guarda la estimación emitida dentro de los primeros 20 minutos en D1. El objetivo usa el cierre horario anterior a la emisión como referencia y el cierre al final de esa hora como resultado. El horizonte efectivo desde la emisión puede ser menor de una hora. Quedan fuera los empates, las respuestas neutrales y los registros tardíos. El informe consulta hasta 720 registros recientes del sistema por activo. El ajuste sobre la probabilidad comienza tras 24 resultados previos con dirección y se limita a ±2,5 puntos porcentuales. Las estimaciones viejas no se rellenan retrospectivamente.
 
 `GET /mesa/neural?s=XAUUSD` devuelve métricas y el último registro, sin pesos ni credenciales. Los modelos numéricos funcionan con CPU. El comentario opcional usa una solicitud agrupada a OpenRouter Free por hora UTC y un máximo de 1.200 tokens de respuesta. Se registra el uso que devuelva el proveedor. Si se agota el cupo o falla el servicio, la explicación se marca como cálculo local.
 
