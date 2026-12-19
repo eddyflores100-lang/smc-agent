@@ -17,3 +17,16 @@ for expert in a:
 ties = describe(np.full(10,.41),np.array([-1]*7+[1]*2+[0]))
 assert ties["balanced"] == .5 and ties["n"] == 9 and ties["upCalls"] == 0
 print("Validation boundaries and majority-only predictions verified")
+
+from specialists import fit_specialists
+a_s,check=fit_specialists(seq[:,-1].astype(float),returns,times,900,3.)
+future=returns.copy()
+future[899:]*=-1
+b_s,second=fit_specialists(seq[:,-1].astype(float),future,times,900,3.)
+for k in ("meta","heads","cutoff"):
+    assert a_s[k]==b_s[k]
+np.testing.assert_array_equal(check,second)
+np.testing.assert_allclose(check[:,:3].sum(axis=1),1.)
+assert not np.any((check[:,4]==2)&(check[:,6]==1))
+assert a_s["summary"]["correct"]<=a_s["summary"]["signals"]
+print("Isolated calibration, three classes and shock abstention verified")

@@ -1,3 +1,4 @@
+import {specialist} from '../committee.mjs'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {infer,regime,features,inferTrial} from '../inference.mjs'
@@ -5,8 +6,12 @@ const read=async file=>JSON.parse(await readFile(file,'utf8'))
 for(const symbol of ['BTCUSD','EURUSD','GBPUSD','XAUUSD','NAS100']){
   const m=await read('output/'+symbol+'.json')
   let maxError=0
-  for(const {x,pred,bars,trial} of await read('probe-'+symbol+'.json')){
+  for(const {x,pred,bars,trial,specialists} of await read('probe-'+symbol+'.json')){
     const data=bars?features(bars):x
+    const spec=specialist(m.committee,data.at(-1),m.fee)
+    assert(spec)
+    const check=[spec.up,spec.down,spec.flat,spec.quality,spec.regime,spec.band,Number(spec.candidate)]
+    check.forEach((v,i)=>assert(Math.abs(v-specialists[i])<.00002,symbol+' expert '+i))
     const actual=infer(m,data)
     for(const key of Object.keys(pred)){
       const error=Math.abs(pred[key]-actual[key])

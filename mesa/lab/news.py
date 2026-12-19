@@ -49,6 +49,15 @@ def fred(series='T10Y2Y'):
     for line in reversed(raw.strip().splitlines()):
         date,spread=line.split(',')
         if spread and spread!='.':return {'day':date,'value':float(spread)}
+def macro_series(series):
+    # Keep dates. The serving layer rejects stale observations.
+    start=dt.date.fromtimestamp(now-50*86400).isoformat()
+    txt=get("https://fred.stlouisfed.org/graph/fredgraph.csv",{"id":series,"cosd":start}).text
+    rows=[(d,float(x)) for d,x in (line.split(",") for line in txt.strip().splitlines()[1:])
+          if x not in ("",".") and d<=dt.date.fromtimestamp(now).isoformat()]
+    if len(rows)<2:return None
+    return {"day":rows[-1][0],"value":rows[-1][1],"change":round(rows[-1][1]-rows[-2][1],6)}
+
 def cme():
     d=get('https://query1.finance.yahoo.com/v8/finance/chart/BTC%3DF',{'range':'5d','interval':'1h'}).json()['chart']['result'][0]['meta']
     if d.get('symbol')!='BTC=F':return None
@@ -99,6 +108,7 @@ if __name__=='__main__':
         'ForexLive':'https://investinglive.com/feed/news/','Investing':'https://www.investing.com/rss/news_1.rss'}
     with ThreadPoolExecutor(max_workers=7) as pool:
         jobs={k:pool.submit(attempt,k,fn) for k,fn in [('FRED',fred),('VIX',lambda:fred('VIXCLS')),('CME',cme),('CFTC',cftc),('Trends',trends),('GDELT',gdelt)]}
+        macro={k:pool.submit(attempt,k,lambda i=k:macro_series(i)) for k in ["DTWEXBGS","DFII10","DGS10","EFFR"]}
         extra=[pool.submit(attempt,label,lambda l=label,u=url:supplemental(l,u),[]) for label,url in additional.items()]
         news={s:pool.submit(attempt,s,lambda q=q:yahoo(q),[]) for s,q in {'BTCUSD':'BTC-USD','EURUSD':'EURUSD=X','GBPUSD':'GBPUSD=X','XAUUSD':'GC=F','NAS100':'^NDX'}.items()}
     trend=jobs['Trends'].result() or []
@@ -112,10 +122,16 @@ if __name__=='__main__':
             if re.search(pattern,item[0],re.I):unique.setdefault(re.sub(r'\W+','',item[0].lower())[:75],item)
         feed[s]=sorted(unique.values(),key=lambda v:-v[1])[:32]
     tone=attempt('DistilRoBERTa',lambda:sentiment(feed),{}) if any(feed.values()) else {}
-    data={'created':now,'vix':jobs['VIX'].result(),'cme':jobs['CME'].result(),'gdeltAvailable':jobs['GDELT'].result() is not None,'cot':jobs['CFTC'].result() or {},'fred':jobs['FRED'].result(),'markets':{}}
+    data={'created':now,'macro':{k:v.result() for k,v in macro.items() if v.result()},'vix':jobs['VIX'].result(),'cme':jobs['CME'].result(),'gdeltAvailable':jobs['GDELT'].result() is not None,'cot':jobs['CFTC'].result() or {},'fred':jobs['FRED'].result(),'markets':{}}
     for s,items in feed.items():
         data['markets'][s]={'sources':dict(Counter(v[2] for v in items)),'n':len(items),'sentiment':tone.get(s),
           'geopolitics':sum(bool(re.search(politics,x[0],re.I)) for x in items),
           'trends':sum(bool(re.search(patterns[s],x,re.I)) for x in trend) if trend else None}
+    world={}
+    for text,stamp,source in articles:
+        if now-86400<=stamp<=now and re.search(politics,text,re.I):
+            world.setdefault(re.sub(r"[^a-z0-9]","",text.lower())[:72],(stamp,source))
+    data["world"]={"count":len(world),"sources":len({v[1] for v in world.values()}),
+                   "latest":max([v[0] for v in world.values()],default=None)}
     print(json.dumps(data))
     Path('output/context.json').write_text(json.dumps(data,allow_nan=False))
