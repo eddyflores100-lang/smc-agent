@@ -9,8 +9,8 @@
 <link rel="icon" href="/mesa/mark.svg">
 <link rel="apple-touch-icon" href="/mesa/icon-180.png">
 <link rel="manifest" href="/mesa/app.webmanifest">
-<link rel="stylesheet" href="/mesa/spot.css">
-<script defer src="/mesa/spot.js"></script>
+<link rel="stylesheet" href="/mesa/spot.css?v=mesa5">
+<script defer src="/mesa/spot.js?v=mesa5"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
@@ -38,6 +38,13 @@
 </div>
 </div></header>
 <main class="wrap">
+<nav class="market-switch" aria-label="Seleccionar mercado">
+  <a href="/mesa/spot" aria-current="page"><span>Oro</span><small>XAU/USD</small></a>
+  <a href="/mesa/inicio?s=EURUSD&amp;modo=mesa"><span>Euro</span><small>EUR/USD</small></a>
+  <a href="/mesa/inicio?s=GBPUSD&amp;modo=mesa"><span>Libra</span><small>GBP/USD</small></a>
+  <a href="/mesa/inicio?s=BTCUSD&amp;modo=mesa"><span>Bitcoin</span><small>BTC/USD</small></a>
+  <a href="/mesa/inicio?s=NAS100&amp;modo=mesa"><span>Nasdaq 100</span><small>NAS100</small></a>
+</nav>
 <div id="mercado" class="titlebar"><div class="instrument">
 <svg class="coin" viewBox="0 0 54 54" aria-hidden="true"><defs>
 <linearGradient id="rim" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff6c2"/><stop offset=".38" stop-color="#efc063"/><stop offset=".64" stop-color="#aa7020"/><stop offset="1" stop-color="#fae58d"/></linearGradient>
@@ -63,6 +70,7 @@
 <div class="summary" aria-live="polite">
 <div class="advice" id="signal">Consultando…</div>
 <p id="why">Comprobando la hora y la última cotización disponible.</p>
+<p class="direction-model" id="directionModel" hidden></p>
 </div>
 <div class="next"><svg><use href="#i-clock"/></svg><span id="next">Hora de Quito</span></div>
 <div class="help"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Tu guía de mercado</span></div></div>
@@ -85,6 +93,7 @@
 <div><span class="label">Semanas con datos</span><strong id="weeks">—</strong><span>Objetivo mínimo de 8</span></div>
 </div>
 <p id="proof" class="muted">Solo cuentan pronósticos registrados antes del cierre de la hora.</p>
+<p id="referenceScore" class="muted" hidden></p>
 <details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary><div id="rows"></div></details>
 <details id="historical"><summary>Pruebas con precios históricos</summary><p>Datos de Dukascopy. Estas pruebas reconstruyen decisiones con información anterior a cada cierre y quedan fuera del registro en vivo de Swissquote.</p><div id="study"></div></details>
 <details><summary>Cómo se mide el 70 %</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
@@ -97,7 +106,7 @@
 <div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Modo Dummy</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
 <div id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div aria-live="polite"><p id="stage" class="label"></p><h2 id="stepTitle"></h2><p id="lesson"></p></div>
-<div id="questions"><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Ya llegó al 70 %?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
+<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Qué tan preciso ha sido?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
 <p id="reply" aria-live="polite" hidden></p>
 <div class="between"><button id="prev" class="icon" aria-label="Paso anterior"><svg><use href="#i-back"/></svg></button><button id="advance" class="cta">Siguiente</button></div>
 </dialog>

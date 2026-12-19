@@ -10,7 +10,7 @@ const time=(t,daily=false,short=false)=>new Date(t*1000).toLocaleString('es-EC',
 const memory=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}}
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const url=new URL(location.href)
-let report=null,step=0,range='all',selected=null,graph=[],busy=false,installPrompt=null
+let report=null,step=0,range='all',selected=null,graph=[],busy=false,receivedAt=0,installPrompt=null
 const reasonText={
   weekend:['Mercado cerrado','El oro está en pausa por el fin de semana. Puedes revisar el último precio y los resultados ya registrados.'],
   break:['Pausa diaria','Las cotizaciones están en pausa. El sistema necesita precios recientes para volver a evaluar.'],
@@ -76,11 +76,27 @@ function nextHour(now){
   }
   return 'pendiente'
 }
+function directionModel(report){
+  const current=report.stats?.recent?.[0], estimate=report.latest
+  if(report.status!=='open'||report.fresh!==true||report.reason!=='selected'||!current||
+    current.slot!==Math.floor(report.now/3600)*3600||current.outcome!=='open'||!current.selected||
+    ![1,-1].includes(current.side)||estimate?.slot!==current.slot)return null
+  const values=estimate.votes
+  if(!Array.isArray(values)||values.length!==4||values.some(x=>!Number.isFinite(x)||x<0||x>1))return null
+  const up=values.reduce((a,b)=>a+b,0)/values.length
+  if((up>=.5?1:-1)!==current.side)return null
+  return 'Modelo de 1 hora: subida '+pct(up)+' · bajada '+pct(1-up)+'. No son probabilidades de ganancia.'
+}
+function presentDirection(value){
+  set('directionModel',value||'')
+  el('directionModel').hidden=!value
+}
 function render(){
   const {stats,reason,status,bbo,now,daily,study,source,macro,latest,fresh}=report
-  const active=reason==='selected'
   const end=stats.recent[0]
-  const [signal,why]=reasonText[reason]||reasonText.collect
+  const active=status==='open'&&fresh===true&&reason==='selected'&&end?.selected&&end.outcome==='open'&&end.slot===Math.floor(now/3600)*3600&&[1,-1].includes(end.side)
+  const direction=active?directionModel(report):null
+  const [,why]=reasonText[reason]||reasonText.collect
   const last=daily.at(-1)
   set('priceTitle',bbo?(fresh?'Precio medio':'Último precio medio'):'Último cierre diario')
   set('price',num(bbo?.mid??last?.price))
@@ -91,8 +107,10 @@ function render(){
   set('asof',time(now,false,true)+' · Quito')
   set('source',bbo?source+' · '+time(bbo.stamp,false,true)+' Quito':last?'Gold API · '+time(last.day,true):'Sin precio confirmado')
   set('spread',bbo?'Diferencial de '+num(bbo.ask-bbo.bid,3)+' USD':'')
-  set('signal',active?(end.side>0?'Posible subida':'Posible bajada'):signal)
-  set('why',why)
+  set('signal',active?(end.side>0?'Sesgo comprador':'Sesgo vendedor'):'Esperar')
+  set('why',active?(end.side>0?'La lectura validó un sesgo al alza para esta hora.':'La lectura validó un sesgo a la baja para esta hora.')+
+    ' Es una orientación del modelo, no una orden.':reason==='selected'?'No hay una señal vigente con datos confirmados.':why)
+  presentDirection(direction)
   set('next',active?'Cierre previsto el '+time(end.slot+3600,false,true)+' en Quito':'Próxima evaluación el '+nextHour(now)+' en Quito')
   set('goal',stats.directionalGoal?'Meta direccional alcanzada':'Meta del 70 %')
   set('accuracy',pct(stats.accuracy))
@@ -104,6 +122,10 @@ function render(){
   set('weeks',String(stats.weeks))
   set('proof',stats.total?'Se registraron '+stats.total+' horas, con '+stats.gaps+' descartadas por falta de datos o por el diferencial. De las señales emitidas, '+stats.flat+' terminaron en empate y '+stats.missing+' quedaron sin cierre verificable.':
     'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
+  const history=study?.extra?.accepted
+  const reference=history&&Number.isInteger(history.n)&&history.n>0&&Number.isInteger(history.hits)&&history.hits>=0&&history.hits<=history.n
+  if(reference)set('referenceScore','Prueba histórica del 2 nov. al 4 dic. de 2026: '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales). No es el registro en vivo.')
+  el('referenceScore').hidden=!reference
   for(const key of ['rows','study','votes','moves','macro'])el(key).replaceChildren()
   if(!stats.recent.length)el('rows').append(node('p','Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
   for(const r of stats.recent){
@@ -220,9 +242,9 @@ function lesson(){
     last?'El último cierre diario de Gold API fue de '+num(last.price)+' dólares el '+time(last.day,true)+'.':'Todavía no se ha verificado un precio.'
   const lessons=[
     ['Reconoce el precio',price+' XAU representa una onza troy de oro. USD indica que el precio está en dólares.'],
-    ['Lee la señal',el('signal').textContent+'. '+el('why').textContent+' Solo se evalúa si el oro sube o baja durante esa hora.'],
+    ['Lee la señal',el('signal').textContent+'. '+el('why').textContent+' '+(el('directionModel').hidden?'No hay porcentaje vigente para mostrar.':el('directionModel').textContent)],
     ['Comprueba el cierre','Al terminar la hora, compara el precio final con el inicial en el registro. Si la dirección coincide, el sistema cuenta un acierto. Un empate queda aparte.'],
-    ['Mira cuántas veces acertó',(s?.n?'En vivo se han acertado '+s.hits+' de '+s.n+' señales, un '+pct(s.accuracy)+'.':'Todavía no hay señales cerradas con resultado verificable.')+' El 70 % es la meta. No indica cuánto puedes ganar.']
+    ['Mira cuántas veces acertó',(s?.n?'En vivo se han acertado '+s.hits+' de '+s.n+' señales, un '+pct(s.accuracy)+'.':'Todavía no hay señales cerradas con resultado verificable.')+' El acierto histórico no indica cuánto puedes ganar.']
   ]
   set('stage','Paso '+(step+1)+' de '+lessons.length)
   set('stepTitle',lessons[step][0]);set('lesson',lessons[step][1])
@@ -249,11 +271,12 @@ async function refresh(){
     const data=await response.json()
     if(!data.stats||!Array.isArray(data.daily)||!Number.isFinite(data.now)||!data.study?.archive)throw Error()
     report=data
+    receivedAt=Date.now()
     render()
   }catch{
     set('notice','No se pudo actualizar el registro. '+(report?'Se conservan los últimos datos verificados. ':'')+'Pulsa el botón de actualizar para reintentar.')
     el('notice').hidden=false
-    set('signal','Esperar');set('badge','Sin conexión');set('why','Hace falta una consulta reciente para interpretar esta hora.')
+    set('signal','Esperar');set('badge','Actualización no disponible');set('why','No se pudo confirmar una lectura actual. Intenta actualizar; el agente no emitirá señal con datos antiguos.');presentDirection(null)
     set('next','Actualización pendiente');el('badge').classList.remove('active')
     if(!report){set('blank','Sin precios verificados');set('source','Fuente pendiente');set('asof','')}
     if(el('tutor').open)lesson()
@@ -278,7 +301,8 @@ el('plot').addEventListener('keydown',e=>{
 new ResizeObserver(draw).observe(el('plot'))
 for(const b of document.querySelectorAll('[data-range]'))b.onclick=()=>{range=b.dataset.range;if(report)chart()}
 for(const b of document.querySelectorAll('[data-answer]'))b.onclick=()=>question(b.dataset.answer)
-el('guide').onclick=()=>{step=0;lesson();el('tutor').showModal()}
+el('guide').onclick=()=>{step=0;lesson();el('tutor').showModal();if(Date.now()-receivedAt>60000)void refresh()}
+el('guideReload').onclick=refresh
 el('exit').onclick=()=>el('tutor').close()
 el('prev').onclick=()=>{step=Math.max(0,step-1);lesson()}
 el('advance').onclick=()=>{
