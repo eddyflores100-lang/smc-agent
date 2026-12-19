@@ -26,6 +26,19 @@ const reasonText={
 const cardNames={selected:'Con señal',filter:'Sin señal',spread:'Diferencial alto',history:'Datos insuficientes',gap:'Sin precio inicial',context:'Faltó contexto'}
 const results={hit:'Acierto',miss:'Fallo',flat:'Empate',missing:'Sin cierre',open:'Pendiente',skip:'Sin pronóstico'}
 const labels={USD:'Índice dólar',WTI:'Petróleo WTI',TNX:'Bono a 10 años',VIX:'Volatilidad VIX',GPR:'Riesgo geopolítico',DFII10:'Tasa real a 10 años',T10Y2Y:'Curva 10 y 2 años'}
+function setMode(value,remember=false){
+  const pro=value==='pro'
+  root.dataset.mode=pro?'pro':'dummy'
+  el('dummy').setAttribute('aria-pressed',String(!pro))
+  el('pro').setAttribute('aria-pressed',String(pro))
+  el('technicalMore').open=pro
+  if(remember){
+    save('oro.mode',root.dataset.mode)
+    const link=new URL(location.href)
+    link.searchParams.set('modo',root.dataset.mode)
+    history.replaceState(null,'',link)
+  }
+}
 function theme(value){
   const dark=value==='dark'
   root.dataset.theme=dark?'dark':'light'
@@ -72,7 +85,7 @@ function directionModel(report){
   if(!Array.isArray(values)||values.length!==4||values.some(x=>!Number.isFinite(x)||x<0||x>1))return null
   const up=values.reduce((a,b)=>a+b,0)/values.length
   if((up>=.5?1:-1)!==current.side)return null
-  return 'Modelo de 1 hora: subida '+pct(up)+' · bajada '+pct(1-up)+'. No son probabilidades de ganancia.'
+  return 'Estimación a 1 h · subida '+pct(up)+' · bajada '+pct(1-up)+'. La dirección puede acertarse incluso si el movimiento no cubre los costos.'
 }
 function presentDirection(value){
   set('directionModel',value||'')
@@ -99,7 +112,7 @@ function render(){
     ' Es una orientación del modelo, no una orden.':reason==='selected'?'No hay una señal vigente con datos confirmados.':why)
   presentDirection(direction)
   set('next',active?'Cierre previsto el '+time(end.slot+3600,false,true)+' en Quito':'Próxima evaluación el '+nextHour(now)+' en Quito')
-  set('goal',stats.directionalGoal?'Meta direccional alcanzada':'Meta del 70 %')
+  set('goal',stats.directionalGoal?'Meta direccional alcanzada':'Meta > 76 %')
   set('accuracy',pct(stats.accuracy))
   set('record',stats.n?stats.hits+' de '+stats.n+' aciertos':'Sin cierres evaluables')
   set('closed',String(stats.n))
@@ -111,7 +124,7 @@ function render(){
     'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
   const history=study?.extra?.accepted
   const reference=history&&Number.isInteger(history.n)&&history.n>0&&Number.isInteger(history.hits)&&history.hits>=0&&history.hits<=history.n
-  if(reference)set('referenceScore','Prueba histórica del 2 nov. al 4 dic. de 2026: '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales). No es el registro en vivo.')
+  if(reference)set('referenceScore','Del 2 nov. al 4 dic. de 2026 el modelo obtuvo '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales) en la prueba histórica.')
   el('referenceScore').hidden=!reference
   for(const key of ['rows','study','votes','moves','macro'])el(key).replaceChildren()
   if(!stats.recent.length)el('rows').append(node('p','Aún no se ha registrado ninguna hora. Cada pronóstico se guarda antes de conocer el cierre.'))
@@ -244,7 +257,7 @@ function question(k){
   const s=report?.stats,bbo=report?.bbo
   const reply={
     market:report?el('why').textContent+' '+el('next').textContent+'.':'Faltan datos verificados. Es mejor esperar a que la consulta termine.',
-    score:(s?.directionalGoal?'Sí, en el registro de dirección. ':'Aún no está validado. ')+(s?.n?'El registro suma '+s.hits+' aciertos de '+s.n+' señales. ':'Aún no hay resultados cerrados. ')+'Hacen falta 100 resultados como mínimo y al menos ocho semanas de seguimiento.',
+    score:(s?.directionalGoal?'Sí, en el registro de dirección. ':'Aún no está validado. ')+(s?.n?'El registro suma '+s.hits+' aciertos de '+s.n+' señales. ':'Aún no hay resultados cerrados. ')+'La meta exige más del 76 %. Con 100 resultados harían falta 77 aciertos y al menos ocho semanas de seguimiento.',
     cost:'Es la distancia entre el precio al que se compra y el precio al que se vende.'+(bbo?' En la última cotización, la compra estaba en '+num(bbo.ask,3)+' y la venta en '+num(bbo.bid,3)+' USD.':'')+' Por eso acertar la dirección no garantiza una ganancia.'
   }
   set('reply',reply[k]);el('reply').hidden=false
@@ -263,7 +276,7 @@ async function refresh(){
   }catch{
     set('notice','No se pudo actualizar el registro. '+(report?'Se conservan los últimos datos verificados. ':'')+'Pulsa el botón de actualizar para reintentar.')
     el('notice').hidden=false
-    set('signal','Esperar');set('badge','Actualización no disponible');set('why','No se pudo confirmar una lectura actual. Intenta actualizar; el agente no emitirá señal con datos antiguos.');presentDirection(null)
+    set('signal','Esperar');set('badge','Actualización no disponible');set('why','La lectura quedó en pausa porque no hay datos recientes. Pulsa actualizar para volver a comprobarla.');presentDirection(null)
     set('next','Actualización pendiente');el('badge').classList.remove('active')
     if(!report){set('blank','Sin precios verificados');set('source','Fuente pendiente');set('asof','')}
     if(el('tutor').open)lesson()
@@ -299,6 +312,9 @@ el('advance').onclick=()=>{
   el('ledger').scrollIntoView({block:'center'})
 }
 el('reload').onclick=refresh
+el('dummy').onclick=()=>setMode('dummy',true)
+el('pro').onclick=()=>setMode('pro',true)
+setMode(new URL(location.href).searchParams.get('modo')||memory('oro.mode','dummy'))
 el('theme').onclick=()=>{theme(root.dataset.theme==='dark'?'light':'dark');save('smc.style',root.dataset.theme)}
 theme(memory('smc.style','dark'))
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/mesa/sw.js',{scope:'/'}).catch(()=>{})

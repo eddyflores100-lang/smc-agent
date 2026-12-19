@@ -61,7 +61,7 @@ export function periodSummary(key){
     text('Faltan datos comparables entre el 20 y el 31 de octubre y después del 4 de diciembre. Esas fechas quedan fuera.')):''
   return text(date(g.first)+' – '+date(g.last)+' · Oro al contado, una hora. Cada columna compara las mismas horas.')+
     '<div class="pair-metrics">'+tile('Combinación · todas',g.all.hybrid)+tile('Con el filtro original',a)+'</div>'+
-    '<div class="pair-verdict"><b>'+(same?'El filtro solo pronosticó '+(nUp(a)?'subidas':'bajadas'):'El 70 % sigue pendiente')+'</b>'+
+    '<div class="pair-verdict"><b>'+(same?'El filtro solo pronosticó '+(nUp(a)?'subidas':'bajadas'):'La meta de superar el 76 % sigue pendiente')+'</b>'+
     text('El filtro original cubrió el '+percent(sel.n/g.all.n)+' de las horas con movimiento. '+(same?'La combinación hizo el mismo pronóstico en las '+sel.n+' señales. ':'')+blockReason(sel))+'</div>'+
     matchedTable(g)+text('La combinación conserva el modelo original en las señales filtradas. El adaptativo cambia el peso de seis estimaciones. El corregido ajusta el sesgo con errores anteriores.')+
     details('Ensayo mixto · mantener las señales originales',

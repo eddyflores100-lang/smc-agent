@@ -82,6 +82,9 @@ def run():
     long_ok=end.bid.values>begin.ask.values
     short_ok=end.ask.values<begin.bid.values
     stats={}
+    # Agreement variants are exploratory, reported in addition to every original attempt.
+    assert (signals.duo.ne(0) <= signals.base.ne(0)).all()
+    assert (signals.duo.ne(0) <= signals.trained.ne(0)).all()
     for name,mask in [('archive',idx<'2026-10-01'),('recent',idx>='2026-11-01')]:
         stats[name]={'n':int(mask.sum()),'strategies':{}}
         for k in signals:

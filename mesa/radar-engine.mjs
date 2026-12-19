@@ -79,6 +79,13 @@ export function grade(row,now){
   const move=Math.sign(Math.round((row.endAsk+row.endBid)*1e6)-Math.round((row.ask+row.bid)*1e6))
   return move===0?'flat':move===row.side?'hit':'miss'
 }
+export function confirmed({hits,n,span,weeks,coverage,better,missing}){
+  // Exact comparison. 76/100 fails the requested strict inequality.
+  return n>=100&&weeks>=8&&span>=56*86400&&coverage>=.05&&better&&100*hits>76*n&&missing===0
+}
+export function clearSpread(r,side=r.side){
+  return side===1?r.endBid>r.ask:side===-1&&r.endAsk<r.bid
+}
 export function scorecard(rows,now){
   const scored=[],recent=[]
   let selected=0,missing=0,flat=0,open=0,raw=0,rawHits=0,gaps=0
@@ -105,6 +112,16 @@ export function scorecard(rows,now){
   const span=n>0?Math.max(...scored.map(r=>r.slot+3600))-Math.min(...scored.map(r=>r.slot)):0
   const accuracy=n?hits/n:null
   const better=n>0&&hits>Math.max(up,n-up)
+  const above=scored.filter(r=>clearSpread(r)).length
+  const bySide=[1,-1].map(side=>{
+    const rr=scored.filter(r=>r.side===side)
+    return {side,n:rr.length,hits:rr.filter(r=>grade(r,now)==='hit').length}
+  })
+  const sessions=[0,1,2].map(session=>{
+    const subset=scored.filter(r=>{const {hour}=clock(r.slot);return (hour<3?0:hour<8?1:2)===session})
+    return {session,n:subset.length,hits:subset.filter(r=>grade(r,now)==='hit').length}
+  })
   return {total:rows.length,raw,rawHits,selected,n,hits,accuracy,weeks,span,up,better,coverage,missing,flat,gaps,open,recent,
-    directionalGoal:n>=100&&weeks>=8&&span>=56*86400&&coverage>=.05&&better&&accuracy>=.70&&missing===0}
+    above,bySide,sessions,requiredHits:Math.floor(76*n/100)+1,
+    directionalGoal:confirmed({hits,n,span,weeks,coverage,better,missing})}
 }

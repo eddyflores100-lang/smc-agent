@@ -185,3 +185,6 @@ dialog::backdrop{background:#030a0db8;backdrop-filter:blur(5px)}
  footer .install:not([hidden]){display:inline-flex}
  #tutor{max-width:calc(100% - 20px);max-height:88vh;overflow-y:auto}
 }
+.top .mode{padding:2px}
+.top .mode button{min-height:34px;padding:7px 14px}
+@media(max-width:760px){.top{min-height:50px}.top .mode button{font-size:12px;padding:7px 11px}}

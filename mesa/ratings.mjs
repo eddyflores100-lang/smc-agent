@@ -1,5 +1,5 @@
 // Independent, published-rule baselines. No vendor recommendations or chart data.
-import {clock} from './radar-engine.mjs'
+import {clock,grade,clearSpread} from './radar-engine.mjs'
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
 const ema=(x,n)=>x.reduce((v,p)=>v+(p-v)*2/(n+1))
 const sign=Math.sign
@@ -51,6 +51,39 @@ export function rate(model,panel,ref){
   if(!Number.isFinite(p))return null
   const trained=Math.abs(p-.5)>=model.cutoff?sign(p-.5):0
   const {consensus,breakout,trend,fast,slow}=panel
-  return {fast,slow,p,sides:{base:ref.selected?ref.side:0,consensus,breakout,trend,contrary:-consensus,trained,
+  const sameSide=ref.side===sign(p-.5)
+  const duo=ref.selected&&trained===ref.side?ref.side:0
+  const joint=sameSide&&(ref.selected||trained!==0)?ref.side:0
+  return {fast,slow,p,sides:{base:ref.selected?ref.side:0,consensus,breakout,trend,contrary:-consensus,trained,duo,joint,
     agreement:trained===consensus?trained:0,confirm:ref.selected&&ref.side===consensus?ref.side:0}}
+}
+
+// Every variant uses exactly the same pre-registered origins. Only double calls
+// are used for head-to-head hits. Abstentions never increase either win count.
+export function liveComparison(rows,now){
+  const keys=['base','consensus','breakout','trend','contrary','trained','duo','joint','agreement','confirm']
+  const strategies=Object.fromEntries(keys.map(k=>[k,{n:0,hits:0,up:0,above:0,common:0,commonHits:0,baseHits:0}]))
+  let n=0
+  for(const row of rows){
+    const grade0=grade(row,now)
+    if(!row.alternatives||!['hit','miss'].includes(grade0))continue
+    const sides=JSON.parse(row.alternatives)
+    if(keys.some(k=>![-1,0,1].includes(sides[k]))||sides.base!==(row.selected?row.side:0))continue
+    n++
+    const dir=grade0==='hit'?row.side:-row.side
+    for(const k of keys){
+      const side=sides[k],stat=strategies[k]
+      if(side===0)continue
+      stat.n++
+      stat.up+=+(dir===1)
+      stat.hits+=+(side===dir)
+      stat.above+=+clearSpread(row,side)
+      if(sides.base){
+        stat.common++
+        stat.commonHits+=+(side===dir)
+        stat.baseHits+=+(sides.base===dir)
+      }
+    }
+  }
+  return {n,strategies}
 }

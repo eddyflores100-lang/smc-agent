@@ -13,8 +13,8 @@ export function performancePanel(m,performance,full=false){
     if(local.recent.length)html+='<div class="ticks" aria-label="Direcciones resueltas, de más antigua a más reciente">'+local.recent.map(([at,ok])=>'<i class="'+(ok?'hit':'miss')+'" title="'+new Date(1000*at).toLocaleString('es-EC',{timeZone:'America/Guayaquil'})+' · '+(ok?'Acierto':'Fallo')+'">'+(ok?'✓':'×')+'</i>').join('')+'</div>'
     if(t?.count){
       const rate=t.hits/t.count
-      const delta=(100*Math.abs(.7-rate)).toFixed(1).replace('.',',')
-      html+='<div class="targetLine"><span>Meta global <b>70 %</b></span><span>'+(rate<.70?'Faltan '+delta+' puntos':'En la meta o por encima')+'</span></div>'+
+      const delta=(100*Math.abs(.76-rate)).toFixed(1).replace('.',',')
+      html+='<div class="targetLine"><span>Meta global <b>&gt; 76 %</b></span><span>'+(rate>.76?'Por encima de la marca':rate===.76?'Falta superar la marca':'A '+delta+' puntos de la marca')+'</span></div>'+
         '<div class="targetTrack" aria-hidden="true"><i style="width:'+rate*100+'%"></i></div>'
     }
     if(t)html+='<details id="liveLedger"'+initial+'><summary>Todos los mercados · '+ratio(t.hits,t.count)+' ('+t.hits+'/'+t.count+')</summary>'+

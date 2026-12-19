@@ -25,7 +25,7 @@ function result(o){
   small(num(a.hits,0)+' aciertos en '+num(a.n,0)+' cambios de precio. ' +num(o.flat,0)+' empates excluidos.')+
   small('Intervalo estimado al 95 % · '+pct(o.interval[0])+' a '+pct(o.interval[1]))+'</div><div>'+
   bar('Fusión',a.rate,true)+(a.oldPrice!=null?bar('Modelo anterior · precio',a.oldPrice/a.n)+bar('Modelo anterior · clasificador',a.oldProb/a.n):'')+
-  bar('Siempre al alza',a.up/a.n)+(a.up<a.n/2?bar('Siempre a la baja',1-a.up/a.n):'')+small('La marca vertical indica la meta del 70 %.')+'</div></div>'
+  bar('Siempre al alza',a.up/a.n)+(a.up<a.n/2?bar('Siempre a la baja',1-a.up/a.n):'')+small('La meta es superar la marca del 76 %.')+'</div></div>'
  if(s)body+=small('Resultado neto medio de las señales seleccionadas · '+num(s.averageBP,2)+' puntos básicos por operación simulada, después del diferencial y un punto básico de coste adicional.')
  if(c.n&&c.n<30)body+=small('Solo '+c.n+' señales seleccionadas de '+a.n+'. Esta tasa es muy sensible a unos pocos aciertos o errores.')
  body+=part('Señales seleccionadas · '+selection,small(c.n?'El filtro cubrió '+pct(c.n/a.n)+' de las variaciones. Predecir siempre una subida en esas mismas fechas habría acertado '+pct(c.up/c.n)+'.':'No hubo coincidencias suficientes.')+

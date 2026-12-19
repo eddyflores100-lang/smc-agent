@@ -9,8 +9,8 @@
 <link rel="icon" href="/mesa/mark.svg">
 <link rel="apple-touch-icon" href="/mesa/icon-180.png">
 <link rel="manifest" href="/mesa/app.webmanifest">
-<link rel="stylesheet" href="/mesa/spot.css?v=compacta2">
-<script defer src="/mesa/spot.js?v=compacta2"></script>
+<link rel="stylesheet" href="/mesa/spot.css?v=balance3">
+<script defer src="/mesa/spot.js?v=balance3"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
@@ -30,14 +30,19 @@
 <header><div class="wrap top">
 <a href="/mesa/spot" class="brand" aria-label="AliceLabs Oro, inicio">
 <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M1 34 17 5h8L9 34zM25 10l14 24h-9l-9-16z"/><path fill="currentColor" opacity=".6" d="m14 34 6-11 6 11z"/></svg>AliceLabs</a>
+<div class="actions">
+<div class="segment mode" role="group" aria-label="Nivel de detalle">
+<button id="dummy" aria-pressed="true">Dummy</button><button id="pro" aria-pressed="false">Pro</button>
+</div>
+</div>
 </div></header>
 <main class="wrap">
 <nav class="market-switch" aria-label="Seleccionar mercado">
-  <a href="/mesa/spot" aria-current="page"" aria-label="Oro, XAU/USD" title="Oro, XAU/USD"><span>Oro</span></a>
-  <a href="/mesa/inicio?s=EURUSD&amp;modo=mesa"" aria-label="Euro, EUR/USD" title="Euro, EUR/USD"><span>EUR</span></a>
-  <a href="/mesa/inicio?s=GBPUSD&amp;modo=mesa"" aria-label="Libra, GBP/USD" title="Libra, GBP/USD"><span>GBP</span></a>
-  <a href="/mesa/inicio?s=BTCUSD&amp;modo=mesa"" aria-label="Bitcoin, BTC/USD" title="Bitcoin, BTC/USD"><span>BTC</span></a>
-  <a href="/mesa/inicio?s=NAS100&amp;modo=mesa"" aria-label="Nasdaq 100, NAS100" title="Nasdaq 100, NAS100"><span>NAS</span></a>
+  <a href="/mesa/spot" aria-current="page" aria-label="Oro, XAU/USD" title="Oro, XAU/USD"><span>Oro</span></a>
+  <a href="/mesa/inicio?s=EURUSD&amp;modo=mesa" aria-label="Euro, EUR/USD" title="Euro, EUR/USD"><span>EUR</span></a>
+  <a href="/mesa/inicio?s=GBPUSD&amp;modo=mesa" aria-label="Libra, GBP/USD" title="Libra, GBP/USD"><span>GBP</span></a>
+  <a href="/mesa/inicio?s=BTCUSD&amp;modo=mesa" aria-label="Bitcoin, BTC/USD" title="Bitcoin, BTC/USD"><span>BTC</span></a>
+  <a href="/mesa/inicio?s=NAS100&amp;modo=mesa" aria-label="Nasdaq 100, NAS100" title="Nasdaq 100, NAS100"><span>NAS</span></a>
 </nav>
 <div id="mercado" class="titlebar"><div class="instrument">
 <svg class="coin" viewBox="0 0 54 54" aria-hidden="true"><defs>
@@ -71,7 +76,7 @@
 <button class="cta" id="guide" aria-haspopup="dialog">Guíame paso a paso <svg><use href="#i-go"/></svg></button></div>
 </aside>
 </div>
-<details class="technical-more"><summary>Detalles técnicos</summary><section id="technical" class="card">
+<details id="technicalMore" class="technical-more"><summary>Detalles técnicos</summary><section id="technical" class="card">
 <div class="between"><h2>Lectura técnica</h2><span id="cut" class="muted"></span></div>
 <div id="votes" class="cells"></div><div id="moves" class="cells"></div>
 <p class="muted">Los cuatro modelos estiman la dirección de la misma hora. Un segundo modelo evalúa el riesgo de error. Los votos del cálculo se muestran aunque el filtro lo descarte.</p>
@@ -79,7 +84,7 @@
 <p class="muted">Cada dato lleva su fecha de referencia. Los indicadores se incorporan con retrasos de 2 a 10 días. El índice geopolítico resume noticias publicadas y puede revisarse.</p>
 </section></details>
 <section class="card results" id="resultados">
-<div class="between"><h2>Resultados en vivo</h2><span class="mini" id="goal">Meta del 70 %</span></div>
+<div class="between"><h2>Resultados en vivo</h2><span class="mini" id="goal">Meta &gt; 76 %</span></div>
 <div class="scores">
 <div><span class="label">Acierto</span><strong id="accuracy">—</strong><span id="record">Aún sin verificar</span></div>
 <div><span class="label">Señales cerradas</span><strong id="closed">—</strong><span id="waiting">Pendientes de cierre</span></div>
@@ -90,17 +95,17 @@
 <p id="referenceScore" class="muted" hidden></p>
 <details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary><div id="rows"></div></details>
 <details id="historical"><summary>Pruebas con precios históricos</summary><p>Datos de Dukascopy. Estas pruebas reconstruyen decisiones con información anterior a cada cierre y quedan fuera del registro en vivo de Swissquote.</p><div id="study"></div></details>
-<details><summary>Cómo se mide el 70 %</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
-<p>Para validar la dirección exigimos al menos 100 señales resueltas, 8 semanas con datos y 56 días entre el inicio y el cierre, cobertura mínima del 5 %, ningún cierre perdido y un resultado mejor que responder siempre «sube» o siempre «baja» en las mismas horas. La rentabilidad requeriría comprobar por separado gastos y precios de ejecución.</p>
+<details><summary>Cómo se valida la meta</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
+<p>El porcentaje debe superar el 76 %. Con 100 señales harían falta al menos 77 aciertos. Para validar el resultado exigimos al menos 100 señales resueltas, 8 semanas con datos y 56 días entre el inicio y el cierre, cobertura mínima del 5 %, ningún cierre perdido y un resultado mejor que responder siempre «sube» o siempre «baja» en las mismas horas. La rentabilidad requeriría comprobar por separado gastos y precios de ejecución.</p>
 <p>Tomamos muestras cada cinco minutos. El horario de evaluación va de lunes a viernes, de 00 a 15 h de Nueva York, a la hora en punto. Una hora sin los datos necesarios queda marcada. El sistema no rellena precios ausentes.</p></details>
 </section>
 <footer><div><strong>AliceLabs · Oro</strong><p>Seguimiento experimental. Esta pantalla no envía órdenes.</p></div><div class="footer-controls"><button class="icon" id="theme" aria-label="Tema claro"><svg><use href="#i-theme"/></svg></button><button class="icon install" id="install" aria-label="Instalar aplicación" hidden><svg><use href="#i-down"/></svg></button><a class="external" href="/mesa/inicio?s=XAUUSD&amp;modo=mesa">Mesa completa <svg><use href="#i-open"/></svg></a></div></footer>
 </main>
 <dialog id="tutor" aria-labelledby="stepTitle">
-<div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Guía de mercado</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
+<div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Modo Dummy</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
 <div id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div aria-live="polite"><p id="stage" class="label"></p><h2 id="stepTitle"></h2><p id="lesson"></p></div>
-<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Qué tan preciso ha sido?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
+<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Supera el 76 %?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
 <p id="reply" aria-live="polite" hidden></p>
 <div class="between"><button id="prev" class="icon" aria-label="Paso anterior"><svg><use href="#i-back"/></svg></button><button id="advance" class="cta">Siguiente</button></div>
 </dialog>

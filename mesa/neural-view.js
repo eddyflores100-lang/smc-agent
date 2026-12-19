@@ -198,7 +198,7 @@ export function spotReport(){
     line(count(b)+' cambios. '+n(a.flat,0)+' empates y '+a.missing+' horas sin resultado completo se excluyen del acierto.')+
     line('Intervalo del 95 % · '+pct(a.interval[0])+' a '+pct(a.interval[1]))+'</div><div>'+
     meters([['Con redes',b.rate],['Fusión anterior',old.rate],['Siempre al alza',b.up/b.n]])+
-    line('La marca vertical señala el objetivo del 70 %.')+'</div></div>'+
+    line('La meta es superar la marca del 76 %.')+'</div></div>'+
     '<div class="nn-note"><b>En evaluación · sin órdenes</b>'+
     line('La fusión acertó '+(b.hits-old.hits)+' veces más que la anterior, pero quedó por debajo de predecir siempre una subida. La diferencia frente al modelo anterior puede deberse al azar.')+'</div>'+
     part('Aciertos por año',grid(['Año','Con redes','Anterior','Al alza'],Object.entries(a.annual).map(([year,x])=>

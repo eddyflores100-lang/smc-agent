@@ -13,7 +13,7 @@
 :is(#fusion,#neural) .ft-track{height:7px;border-radius:5px;overflow:hidden;background:var(--line);position:relative;margin-bottom:11px}
 :is(#fusion,#neural) .ft-track i{display:block;height:100%;background:var(--muted);border-radius:inherit}
 :is(#fusion,#neural) .ft-track i.main{background:var(--accent)}
-:is(#fusion,#neural) .ft-track::after{content:'';position:absolute;top:0;bottom:0;left:70%;border-left:2px solid var(--gold)}
+:is(#fusion,#neural) .ft-track::after{content:'';position:absolute;top:0;bottom:0;left:76%;border-left:2px solid var(--gold)}
 :is(#fusion,#neural) details{border-top:1px solid var(--line);padding:0}
 :is(#fusion,#neural) details[open]{padding:0 0 14px}
 :is(#fusion,#neural) summary{cursor:pointer;padding:13px 0;font-size:14px;font-weight:600}
