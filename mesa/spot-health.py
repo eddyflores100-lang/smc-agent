@@ -31,6 +31,24 @@ with sync_playwright() as p:
         for _ in range(4):page.locator('#advance').click()
         page.locator('#historical summary').click()
         assert '973' in page.locator('#study').inner_text() and '109' in page.locator('#study').inner_text()
+        assert data.get('bbo') and data['bbo']['ask']>data['bbo']['bid']>0
+        assert data.get('macro') and len(data['macro']['sources'])>=6
+        assert '76 %' in page.locator('#goal').inner_text()
+        assert page.locator('.market-switch a').count()==5
+        page.locator('#comparativa summary').first.click()
+        page.locator('[data-period=recent]').click()
+        assert '59,38' in page.locator('#duel').inner_text()
+        assert '26 horas' in page.locator('#overlap').inner_text()
+        page.locator('#strategy').select_option('duo')
+        assert '65,38' in page.locator('#duel').inner_text()
+        page.locator('[data-period=archive]').click()
+        assert '419' in page.locator('#duel').inner_text()
+        assert 'menor al 5' in page.locator('#strength').inner_text()
+        for option in ['trained','joint','consensus','breakout','trend','contrary','agreement','confirm']:
+            page.locator('#strategy').select_option(option)
+            assert page.locator('#duel section').count()==2
+            assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,option)
+        page.locator('[data-period=live]').click()
         page.locator('#theme').click()
         page.locator('[data-range=week]').click()
         assert '5 cierres' in page.locator('#chartSource').inner_text()
