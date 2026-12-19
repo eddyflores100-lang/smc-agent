@@ -15,6 +15,7 @@ from walk import (study_month, H, START, STOP, OUT, direction, meta, transform, 
 
 
 from forward import sessions
+import rotation
 
 
 def events(index):
@@ -115,6 +116,8 @@ def report(t):
 
 
 def main():
+    from test_rotation import test_chronology
+    test_chronology()
     check_causality()
     keys = [(y,m) for y in range(2010,2027) for m in range(1,13) if (y,m)<=(2026,10)]
     with ThreadPoolExecutor(5) as pool:
@@ -144,6 +147,16 @@ def main():
     frame["chosen"] = old.selected
     # Fixed routing before the additional cohort. No future outcome can select a method.
     frame["hybrid"] = frame.prior.where(frame.chosen,frame.adaptive)
+    context_z = rotation.features(x, oof, f.news)
+    candidate, settings = rotation.forecast(context_z, d, frame)
+    # Neither the calibration quantile nor an earlier weight can see a future outcome.
+    revised = d.copy()
+    revised.loc[revised.index+H>=START,["move","long","short"]] *= -1
+    alt, checks = rotation.forecast(context_z, revised, frame)
+    assert settings["threshold"]==checks["threshold"]
+    pd.testing.assert_frame_equal(candidate.loc[:START],alt.loc[:START])
+    assert candidate.index.equals(frame.index) and candidate.notna().all(axis=None)
+    frame = frame.join(candidate)
     frame["agree"] = (frame.prior>.5)==(frame.adaptive>.5)
     frame["news"] = f.news.eq(1)
     # Use the pre-2024 distribution only to flag unusually high spread relative to range.
@@ -172,7 +185,16 @@ def main():
     out = dict(version=1,commit=os.environ.get("GITHUB_SHA"),run=int(os.getenv("GITHUB_RUN_ID",0)),
                mode="simulation",core=r,extension=report(october),examples=samples,friction=limit,
                directStatus=status,forward=report(extension) if len(extension)>100 else None)
-    print("RESULT",r["selected"],r["guarded"],out["extension"]["all"])
+    out["rotation"] = dict(version=1,settings=settings,core=rotation.audit(past),
+        october=rotation.audit(october),forward=rotation.audit(extension) if len(extension)>100 else None)
+    for key in ("all","selected"):
+        c = out["rotation"]["core"][key]
+        assert c["hybrid"]["hits"]==r[key]["hybrid"]["hits"]
+        assert c["rotation"]["n"]==r[key]["n"]
+        assert c["hybrid"]["meanBP"]==r[key]["hybrid"]["sim"]["averageBP"]
+        print("SAME WINDOWS", key, c)
+    print("COST FILTER", out["rotation"]["core"]["cost"], out["rotation"]["core"]["criteria"])
+    print("OCTOBER", out["rotation"]["october"]["all"], "DIRECT", status)
     (OUT/"paired.json").write_text(json.dumps(out,allow_nan=False,separators=(",",":")))
 
 
