@@ -39,7 +39,9 @@ export function verdict(example,choice){
 export function answer(text,{symbol='XAUUSD',control=null}={}){
   const q=String(text).slice(0,200).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
   if(/clave|token|contrasen|sk-|gsk_|api.key|contraseña/.test(q))return 'No escribas claves ni datos de acceso aquí. Esta guía funciona sin credenciales.'
-  if(/(53|48|54|51|70|100)\s*([.,%]|por)?|bajo|empeor|danast/.test(q))return 'En oro al contado, el modelo original acertó 372 de 690 señales filtradas (53,91 %) y la primera fusión neuronal acertó 371 (53,77 %). El 48,99 % era una prueba de futuros con 1.735 horas. Son muestras distintas. El objetivo del 70 % sigue pendiente.'
+  if(/51([,.]25)?\s*%|51[,.]25|11[. ]?320|combinacion/.test(q))return 'En el histórico del oro al contado, la combinación acertó 5.802 de 11.320 horas con cambio de precio (51,25 %). Son 48 más que el original. Predecir siempre una subida acertó 5.860 veces. El 53,91 % mide solo las 690 señales seleccionadas.'
+  if(/70\s*%|100\s*%|garant|seguro que|no perder/.test(q))return 'No se ha demostrado un 70 % de aciertos. Para el oro de una hora, la combinación llegó al 51,25 % en todas las horas con movimiento y al 53,91 % con el filtro. Después de costes, la simulación del filtro perdió dinero.'
+  if(/(53|48|54|51|70|100)\s*([.,%]|por)?|bajo|empeor|danast/.test(q))return 'En oro al contado, el modelo original acertó 372 de 690 señales filtradas (53,91 %) y la primera fusión neuronal acertó 371 (53,77 %). El 48,99 % era una prueba de futuros con 1.735 horas. En esas 690 señales la combinación mantiene el 53,91 %. El objetivo del 70 % sigue pendiente.'
   if(/compr|vend|invert|apalanc|operar|orden|entro|entrar|recomiend/.test(q))return 'La guía permite practicar sin dinero. No envía órdenes ni recomienda compras o ventas. Mira primero la fuente, el plazo y los resultados después de costes.'
   if(/efectiv|aciert|acert|ahora|hoy|en vivo|rendim|fiable|precision/.test(q)){
     const label=symbol==='XAUUSD'?'Futuros de oro':markets[symbol]||'Este activo'

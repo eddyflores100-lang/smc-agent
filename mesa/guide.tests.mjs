@@ -50,3 +50,6 @@ assert.match(html,/53,91/)
 assert.match(html,/51,25/)
 assert.match(html,/48,99/)
 console.log('Guided steps, historical exercises, result attribution and paired forecasts verified')
+
+assert.match(answer('¿Qué es el 51,25 %?'),/5.802 de 11.320/)
+assert.match(answer('¿Estamos al 70 %?'),/No se ha demostrado/)

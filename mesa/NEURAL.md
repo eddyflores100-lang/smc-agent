@@ -4,7 +4,31 @@
 
 Los modelos nuevos funcionan en paralelo. La referencia reciente puede incluir horas anteriores a su lanzamiento. Solo la comparación simultánea exige un registro de ambos métodos para la misma hora. El módulo de ejecución de órdenes no consume sus predicciones. Los resultados de una simulación histórica no garantizan un resultado futuro.
 
-## Oro al contado
+## Comparación de una hora con el filtro original
+
+[Guía de Alicia](https://smc.utalabs.tech/mesa/inicio?s=XAUUSD&guia=1) · [Ejercicio de práctica](https://smc.utalabs.tech/mesa/simulador.html?s=XAUUSD&guia=practica) · [Comparación en CSV](./comparacion-oro.csv) · [Prueba completa](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50432584856) · [Segunda ejecución](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50432842562)
+
+Las cuatro variantes se puntúan sobre los mismos cierres de oro al contado entre el 2 de enero de 2024 y el 30 de septiembre de 2026. La columna de señales utiliza exclusivamente el filtro original en todos los casos. Se excluyen del acierto 26 empates en la muestra completa y 17 dentro del filtro. El corte horario sigue el horario de Nueva York y la interfaz convierte cada ejemplo a la hora de Quito.
+
+| Método | 11.320 horas con dirección | 690 señales del filtro original |
+| --- | ---: | ---: |
+| Original | 5.754 · 50,83 % | 372 · 53,91 % |
+| Primera fusión neuronal | 5.768 · 50,95 % | 371 · 53,77 % |
+| Ajuste mensual | 5.798 · 51,22 % | 368 · 53,33 % |
+| Combinación | 5.802 · 51,25 % | 372 · 53,91 % |
+| Siempre al alza | 5.860 · 51,77 % | 366 · 53,04 % |
+
+El 48,99 % que aparece en la prueba de futuros GC=F del 18 de diciembre de 2026 corresponde a la media anterior de cuatro modelos sobre 1.735 intervalos, con 850 aciertos. Es una muestra distinta. El [estudio de transferencia de noviembre](https://github.com/eddyflores100-lang/smc-agent/blob/6f0d3aca18aa7883f7c9a80cf790eb68738ffda3/mesa/lab/gold/NOVEMBER_TRANSFER_2026.md) analizó otro periodo y otro proveedor.
+
+**Método.** Cada mes se estima una regresión logística regularizada usando los últimos cuatro años de predicciones previas ya resueltas. El peso de los datos se reduce a la mitad cada dos años. Se añaden volatilidad, relación entre diferencial y rango, sesión, impulso y presencia de anuncios ya emitidos. El [calendario original](https://github.com/eddyflores100-lang/smc-agent/blob/6f0d3aca18aa7883f7c9a80cf790eb68738ffda3/mesa/lab/gold/official_releases_2023_2026.csv) incluye las horas de publicación del BLS y la Reserva Federal. Se usa la hora de publicación, sin cifras revisadas. La probabilidad mensual recibe el 60 % y la fusión anual el 40 %. Cuando se activa el filtro original, se conserva su predicción íntegra.
+
+**Límites de la prueba.** Esta regla se definió tras inspeccionar esos periodos. La mejora de 48 aciertos equivale a 0,42 puntos porcentuales. El intervalo emparejado del 95 % va de −0,55 a +1,34 puntos. En las 707 operaciones simuladas del filtro original se perdieron en promedio 1,65 puntos básicos después del diferencial y un punto básico de coste. El 6,10 % de cobertura se calcula sobre los cambios con dirección. El segundo tramo, del 1 al 19 de octubre de 2026, dio 99 aciertos en 201 cambios y 14 en las 30 señales filtradas. También se había inspeccionado al diseñar la combinación. Las dos ejecuciones reprodujeron los recuentos. La fuente directa rechazó o agotó el tiempo de la consulta de validación para noviembre y diciembre, por lo que esos meses no se incorporaron.
+
+**Reproducción.** El flujo `review.yml` compara los recuentos con el filtro original, verifica que alterar las etiquetas posteriores no cambie las previsiones anteriores y archiva el informe en `market-models/fusion/paired.json`. El simulador usa una instantánea de la primera ejecución completa con probabilidades en millonésimas y resultados de dirección. No se publican las cotizaciones. El registro en vivo y las órdenes no se modifican.
+
+**Guía fácil.** Alicia tiene seis pasos para cada pantalla. Utiliza respuestas locales a preguntas frecuentes. Guarda el número del paso en este dispositivo. Para consultar aciertos solicita únicamente las métricas públicas del símbolo. El texto de las preguntas no se transmite. Los ejercicios usan las mismas 690 señales del histórico.
+
+## Oro al contado · primera fusión neuronal
 
 [Entrenamiento y auditoría](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50429529759) · [Métricas publicadas](https://github.com/eddyflores100-lang/smc-agent/blob/cd9fd2a98b428bff840fe7190ea66a717747dad1/fusion/neural.json)
 
