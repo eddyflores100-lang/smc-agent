@@ -197,7 +197,13 @@ def main():
                archive=details,directStatus=status,forward=report(extension) if len(extension)>100 else None)
     out["rotation"] = dict(version=1,settings=settings,core=rotation.audit(past),
         october=rotation.audit(october),forward=rotation.audit(extension) if len(extension)>100 else None)
+    out["corrected"] = dict(version=1,core=rotation.adjusted_audit(past),
+        october=rotation.adjusted_audit(october),
+        forward=rotation.adjusted_audit(extension) if len(extension)>100 else None)
+    print("RECENTERED",out["corrected"]["core"]["selected"],out["corrected"]["core"]["cost"])
     if len(extension)>100:
+        out["corrected"]["months"] = {str(m):rotation.adjusted_audit(g) for m,g in
+            extension.groupby(extension.index.to_period("M"))}
         out["rotation"]["months"] = {str(m):rotation.audit(g) for m,g in
             extension.groupby(extension.index.to_period("M"))}
         print("ADDITIONAL SAMPLE",out["rotation"]["forward"]["all"],details)

@@ -95,6 +95,31 @@ def combine(experts, moves):
     return pd.Series((weights*p).sum(axis=1),index=t), weights
 
 
+def recenter(p, outcomes, fitted):
+    """Causal bias adjustment. All outcome updates and filter references stop on 1 October."""
+    t = p.index
+    assert t.is_unique and t.is_monotonic_increasing and outcomes.index.equals(t)
+    known = np.searchsorted((t+H).asi8, t.where(t<FREEZE, FREEZE).asi8, side="left")
+    # Use both a short and a slow estimate, each shrunk toward zero correction.
+    valid = outcomes.notna() & outcomes.ne(0)
+    error = (outcomes.gt(0).astype(float)-p).where(valid,0)
+    def rolling_sum(series,window):
+        cs = np.r_[0.,series.to_numpy(dtype=float).cumsum()]
+        return cs[known] - cs[np.maximum(known-window,0)]
+    change = sum(rolling_sum(error,window)/(rolling_sum(valid,window)+prior)*weight
+                 for window,prior,weight in [(320,640,.4),(1600,800,.6)])
+    adjusted = (p + np.clip(change,-.035,.035)).clip(.01,.99)
+    quality = fitted.long.where(adjusted>.5,fitted.short)
+    # The old fixed cutoff selected most of 2026. Score only the historical upper
+    # tail of expected cost coverage and require above-median directional strength.
+    def trailing(series,quantile):
+        thresholds = series.rolling(1000,min_periods=500).quantile(quantile).to_numpy()
+        return np.r_[np.nan,thresholds][known]
+    strong = (adjusted-.5).abs()
+    chosen = (quality>=trailing(quality,.85)) & (strong>=trailing(strong,.50))
+    return adjusted,chosen
+
+
 def forecast(z, d, reference):
     fitted = heads(z,d)
     t = fitted.index
@@ -110,7 +135,9 @@ def forecast(z, d, reference):
     calibration = (t+H < START)
     assert calibration.sum() >= 500
     limit = float(quality[calibration].quantile(.90))
+    corrected, stable = recenter(p,d.move.loc[t],fitted)
     result = pd.DataFrame(dict(rotation=p, quality=quality, costGate=quality.ge(limit),
+                               corrected=corrected, stable=stable,
                                majority=fitted.baseUp.gt(.5)),index=t)
     return result, dict(threshold=limit,calibration=int(calibration.sum()),
                         lastWeights=dict(zip(inputs.columns,w[-1].tolist())))
@@ -150,6 +177,14 @@ def compare(g):
         r["interval"] = np.quantile(a/n,[.025,.975]).tolist()
         r["lift"] = np.quantile((a-b)/n,[.025,.975]).tolist()
     return r
+
+
+def adjusted_audit(frame):
+    # Preserve the two original arms and the exact old filter for the paired table.
+    adjusted = frame.assign(rotation=frame.corrected, costGate=frame.stable)
+    result = audit(adjusted)
+    result["fixedCost"] = compare(adjusted[frame.costGate])
+    return result
 
 
 def audit(frame):

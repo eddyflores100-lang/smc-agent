@@ -1,7 +1,7 @@
 """Synthetic checks only. Market scores come exclusively from paired.py."""
 import numpy as np
 import pandas as pd
-from rotation import combine, forecast, features, audit, H
+from rotation import recenter, combine, forecast, features, audit, H
 
 def test_chronology():
     rng = np.random.default_rng(71)
@@ -38,6 +38,16 @@ def test_chronology():
     x.loc[t>cut,"move60"]*=100
     b = features(x,ref,x.hour>1)
     pd.testing.assert_frame_equal(a.loc[:cut],b.loc[:cut])
+    long_t = pd.date_range("2026-07-01", periods=3500, freq="h")
+    price = pd.Series(.54,index=long_t)
+    ret = pd.Series(-1.,index=long_t)
+    side = pd.DataFrame(dict(long=.44,short=.45),index=long_t)
+    shifted, mask = recenter(price,ret,side)
+    assert shifted.iloc[1]==.54 and shifted.iloc[-1]>=.505 and shifted.iloc[-1]<.54
+    ret.loc["2026-10-01":]=1.
+    newer, mask2 = recenter(price,ret,side)
+    pd.testing.assert_series_equal(shifted,newer)
+    pd.testing.assert_series_equal(mask,mask2)
     print("Rotation: target delay, future prices, fixed filter, denominators and zero coverage passed")
 
 
