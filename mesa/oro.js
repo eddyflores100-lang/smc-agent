@@ -122,6 +122,8 @@ function render(){
   set('weeks',String(stats.weeks))
   set('proof',stats.total?'Se registraron '+stats.total+' horas, con '+stats.gaps+' descartadas por falta de datos o por el diferencial. De las señales emitidas, '+stats.flat+' terminaron en empate y '+stats.missing+' quedaron sin cierre verificable.':
     'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
+  displayLive(stats)
+  renderDuel()
   const history=study?.extra?.accepted
   const reference=history&&Number.isInteger(history.n)&&history.n>0&&Number.isInteger(history.hits)&&history.hits>=0&&history.hits<=history.n
   if(reference)set('referenceScore','Del 2 nov. al 4 dic. de 2026 el modelo obtuvo '+pct(history.hits/history.n)+' de aciertos ('+history.hits+' de '+history.n+' señales) en la prueba histórica.')
@@ -258,6 +260,7 @@ function question(k){
   const reply={
     market:report?el('why').textContent+' '+el('next').textContent+'.':'Faltan datos verificados. Es mejor esperar a que la consulta termine.',
     score:(s?.directionalGoal?'Sí, en el registro de dirección. ':'Aún no está validado. ')+(s?.n?'El registro suma '+s.hits+' aciertos de '+s.n+' señales. ':'Aún no hay resultados cerrados. ')+'La meta exige más del 76 %. Con 100 resultados harían falta 77 aciertos y al menos ocho semanas de seguimiento.',
+    compare:'Un porcentaje puede subir al dar menos señales. Abre «Comparar modelos y competidores» y mira primero las horas en las que ambos respondieron. El acierto en esas horas permite una comparación directa.',
     cost:'Es la distancia entre el precio al que se compra y el precio al que se vende.'+(bbo?' En la última cotización, la compra estaba en '+num(bbo.ask,3)+' y la venta en '+num(bbo.bid,3)+' USD.':'')+' Por eso acertar la dirección no garantiza una ganancia.'
   }
   set('reply',reply[k]);el('reply').hidden=false
@@ -328,5 +331,76 @@ el('install').onclick=async()=>{
 }
 window.addEventListener('appinstalled',()=>{el('install').hidden=true})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
+let comparisonPeriod='live'
+function displayLive(s){
+  el('segments').replaceChildren()
+  el('scoreDetails').hidden=!s.n
+  if(!s.n)return
+  set('spreadCount',s.above+' de '+s.n+' movimientos cubrieron el diferencial')
+  const fixed=Math.max(s.up,s.n-s.up)
+  set('benchmarkLive','Responder siempre en la dirección más frecuente habría acertado '+fixed+' de '+s.n+
+    ' en las mismas horas. La comparación con el diferencial usa las cotizaciones de ambos extremos y excluye comisiones.')
+  for(const v of [...s.bySide,...s.sessions]){
+    const label=v.side?(v.side===1?'Subidas':'Bajadas'):['00 a 02 h NY','03 a 07 h NY','08 a 15 h NY'][v.session]
+    cell('segments',label,v.n?pct(v.hits/v.n):'—',v.n?v.hits+' de '+v.n:'Sin cierres')
+  }
+}
+function renderDuel(){
+  const data=report?.comparisons?.[comparisonPeriod]
+  const k=el('strategy').value
+  const name=el('strategy').selectedOptions[0].textContent
+  const desc={
+    trained:'Combina regresión y árboles sobre precios de cinco y quince minutos. Solo deja pasar las lecturas que superan el filtro fijado con 2022 y 2023.',
+    duo:'Exige que el modelo principal y el técnico superen sus propios filtros y coincidan en la dirección. Es una prueba exploratoria.',
+    joint:'Ambos deben coincidir en la dirección y uno debe pasar su filtro. Es una prueba exploratoria.',
+    consensus:'Separa medias móviles y osciladores, y exige el mismo sentido en cinco y quince minutos.',
+    breakout:'Pide que el último precio rompa el máximo o mínimo previo de doce muestras en ambos intervalos.',
+    trend:'Selecciona horas en las que el cambio de la última hora coincide con el de las últimas cuatro.',
+    contrary:'Utiliza la dirección opuesta a la indicada por el consenso de medias y osciladores.',
+    agreement:'Combina el nuevo clasificador con una confirmación técnica en dos intervalos.',
+    confirm:'Solo admite una lectura del modelo principal cuando coincide con la dirección del consenso técnico.'
+  }
+  set('describe',desc[k])
+  for(const b of document.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String(b.dataset.period===comparisonPeriod))
+  el('duel').replaceChildren()
+  set('overlap','');set('strength','')
+  if(!data?.n){
+    set('compareCaption','Aún no hay horas cerradas comparables. Selecciona un período histórico para revisar las pruebas por separado.')
+    return
+  }
+  const start={live:'Registro en vivo de Swissquote',recent:'Del 2 de noviembre al 4 de diciembre de 2026',archive:'De enero de 2024 a septiembre de 2026'}
+  set('compareCaption',start[comparisonPeriod]+' · '+data.n+' horas con cuatro horas de precios previos completos. '+(comparisonPeriod==='live'?'':'Datos históricos de Dukascopy.'))
+  const a=data.strategies.base,b=data.strategies[k]
+  for(const [label,r] of [['Modelo principal',a],[name,b]]){
+    const box=node('section')
+    box.append(node('strong',label),node('output',r.n?pct(r.hits/r.n):'—'),node('span',r.n?r.hits+' aciertos de '+r.n+' señales':'Sin señales'))
+    const bar=node('div')
+    bar.className='line'
+    const fill=node('span')
+    fill.style.width=(r.n?100*r.hits/r.n:0)+'%'
+    bar.append(fill);box.append(bar)
+    for(const [key,val] of [['Horas con señal',pct(r.n/data.n)],['Cubrieron el diferencial',r.n?r.above+' de '+r.n:'—'],['Siempre en el sentido más frecuente',r.n?Math.max(r.up,r.n-r.up)+' de '+r.n:'—']]){
+      const line=node('div')
+      line.className='item'
+      line.append(node('span',key),node('strong',val))
+      box.append(line)
+    }
+    el('duel').append(box)
+  }
+  set('overlap',b.common?'En las '+b.common+' horas en que ambos dieron señal, el modelo principal acertó '+b.baseHits+' y el otro método acertó '+b.commonHits+'.':'No hubo cierres con señal de ambos métodos en este período.')
+  const warnings=[]
+  if(b.n<100)warnings.push('La muestra del método elegido tiene menos de 100 señales.')
+  if(b.n/data.n<.05)warnings.push('Su cobertura es menor al 5 %.')
+  if(b.n&&b.hits<=Math.max(b.up,b.n-b.up))warnings.push('El método elegido no supera la dirección mayoritaria en su muestra.')
+  set('strength',[...warnings,'La marca está en 76 %. Cubrir el diferencial se comprueba con precios de compra y venta observados. Faltan comisiones y ejecución para medir ganancias.'].join(' '))
+}
+for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{
+  comparisonPeriod=b.dataset.period
+  renderDuel()
+}
+el('strategy').onchange=renderDuel
+if(location.hash==='#comparativa')el('comparativa').open=true
+
 refresh()
 setInterval(()=>{if(!document.hidden)refresh()},60000)

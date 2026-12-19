@@ -92,8 +92,38 @@
 <div><span class="label">Semanas con datos</span><strong id="weeks">—</strong><span>Objetivo mínimo de 8</span></div>
 </div>
 <p id="proof" class="muted">Solo cuentan pronósticos registrados antes del cierre de la hora.</p>
+<div id="scoreDetails" class="live-detail">
+<div class="between"><h3>Dirección y diferencial</h3><span class="muted" id="spreadCount"></span></div>
+<p class="muted" id="benchmarkLive"></p>
+<div class="cells" id="segments"></div>
+</div>
 <p id="referenceScore" class="muted" hidden></p>
 <details id="ledger"><summary><svg><use href="#i-ledger"/></svg>Registro de pronósticos</summary><div id="rows"></div></details>
+<details id="comparativa"><summary>Comparar modelos y competidores</summary>
+<p>¿Con qué frecuencia acierta cada método? Comparamos nuestras reglas con los mismos precios de oro y un plazo de una hora. Cada regla elige cuándo dar una señal.</p>
+<div class="periods" role="group" aria-label="Período de comparación">
+<button data-period="live" aria-pressed="true">En vivo</button><button data-period="recent" aria-pressed="false">Nov. y dic.</button><button data-period="archive" aria-pressed="false">2024 a 2026</button></div>
+<p id="compareCaption" aria-live="polite" class="muted"></p>
+<label class="field" for="strategy">Método para comparar</label>
+<select id="strategy">
+<option value="trained">Nuevo modelo técnico</option>
+<option value="duo">Doble filtro</option>
+<option value="joint">Al menos un filtro y misma dirección</option>
+<option value="consensus">Consenso de medias y osciladores</option>
+<option value="breakout">Ruptura en dos intervalos</option>
+<option value="trend">Tendencia de una y cuatro horas</option>
+<option value="contrary">Dirección contraria al consenso</option>
+<option value="agreement">Modelo técnico con consenso</option>
+<option value="confirm">Modelo principal con consenso</option>
+</select>
+<p id="describe" class="muted"></p>
+<div id="duel" aria-live="polite"></div>
+<p id="overlap"></p><p id="strength" class="muted"></p>
+<details class="sources"><summary>Qué publican los competidores</summary>
+<p><a href="https://xaucloud.io/gold-research" target="_blank" rel="noopener noreferrer">XauCloud ↗</a> publicó 486 direcciones correctas de 870 a 60 minutos (55,9 %) en la consulta del 19 de diciembre de 2026. Es una cifra del proveedor. Sus horas y precios pueden ser distintos.</p>
+<p><a href="https://www.tradingview.com/support/solutions/43000614331-technical-ratings/" target="_blank" rel="noopener noreferrer">TradingView ↗</a> combina medias y osciladores. Nuestra regla usa dos intervalos y exige que ambos coincidan. Es una implementación propia.</p>
+<p><a href="https://tradersupport.autochartist.com/en/knowledgebase/article/performance-statistics" target="_blank" rel="noopener noreferrer">Autochartist ↗</a> desglosa sus datos por dirección y hora de detección. Aquí puedes contrastar subidas y bajadas por separado y consultar tres franjas horarias.</p>
+<p>Los resultados de esta tabla se calculan con nuestras reglas. Para comparar dos proveedores directamente harían falta pronósticos publicados antes de los mismos cierres.</p></details></details>
 <details id="historical"><summary>Pruebas con precios históricos</summary><p>Datos de Dukascopy. Estas pruebas reconstruyen decisiones con información anterior a cada cierre y quedan fuera del registro en vivo de Swissquote.</p><div id="study"></div></details>
 <details><summary>Cómo se valida la meta</summary><p>En cada hora elegible, el sistema guarda su lectura y luego compara el precio medio de compra y venta con el de una hora después, siempre con la misma fuente. Publica un acierto si la dirección coincide. Los empates y los cierres sin cotización quedan aparte.</p>
 <p>El porcentaje debe superar el 76 %. Con 100 señales harían falta al menos 77 aciertos. Para validar el resultado exigimos al menos 100 señales resueltas, 8 semanas con datos y 56 días entre el inicio y el cierre, cobertura mínima del 5 %, ningún cierre perdido y un resultado mejor que responder siempre «sube» o siempre «baja» en las mismas horas. La rentabilidad requeriría comprobar por separado gastos y precios de ejecución.</p>
@@ -105,7 +135,7 @@
 <div class="between"><div class="helper"><svg><use href="#i-spark"/></svg><div><strong>Alicia</strong><span>Modo Dummy</span></div></div><button class="icon" id="exit" aria-label="Cerrar guía"><svg><use href="#i-close"/></svg></button></div>
 <div id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div aria-live="polite"><p id="stage" class="label"></p><h2 id="stepTitle"></h2><p id="lesson"></p></div>
-<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Supera el 76 %?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
+<div id="questions"><button id="guideReload" type="button">Actualizar lectura</button><button data-answer="market">¿Por qué esperar?</button><button data-answer="score">¿Supera el 76 %?</button><button data-answer="compare">¿Cuál acierta más?</button><button data-answer="cost">¿Qué es el diferencial?</button></div>
 <p id="reply" aria-live="polite" hidden></p>
 <div class="between"><button id="prev" class="icon" aria-label="Paso anterior"><svg><use href="#i-back"/></svg></button><button id="advance" class="cta">Siguiente</button></div>
 </dialog>

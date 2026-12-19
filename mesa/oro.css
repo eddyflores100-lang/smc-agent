@@ -188,3 +188,32 @@ dialog::backdrop{background:#030a0db8;backdrop-filter:blur(5px)}
 .top .mode{padding:2px}
 .top .mode button{min-height:34px;padding:7px 14px}
 @media(max-width:760px){.top{min-height:50px}.top .mode button{font-size:12px;padding:7px 11px}}
+.live-detail{padding:16px;margin-bottom:18px;background:var(--fill);border-radius:13px}
+.live-detail>.between{margin-bottom:5px}
+.live-detail .cells{margin:12px 0 0}
+.live-detail .cells>div{background:var(--card)}
+.live-detail .cells:empty{display:none}
+#referenceScore{margin:0 0 16px}
+#comparativa[open]{padding-bottom:8px}
+.periods{display:inline-flex;max-width:100%;border:1px solid var(--line);background:var(--bg);padding:3px;border-radius:12px;margin:2px 0 13px}
+.periods button{font-size:13px;font-weight:600;padding:11px 15px;white-space:nowrap;border-radius:9px}
+.periods button[aria-pressed=true]{background:var(--fill);color:var(--accent)}
+.field{display:block;margin:10px 0 6px;font-size:13px}
+#strategy{color:var(--text);font:inherit;font-size:15px;display:block;padding:12px 32px 12px 12px;background:var(--bg);border:1px solid var(--line);border-radius:9px;max-width:100%;width:fit-content;min-height:44px}
+#describe{margin:9px 0 14px}#overlap{color:var(--text);margin-top:14px}
+#duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#duel section{background:var(--fill);padding:17px;border-radius:12px}
+#duel section>strong{display:block;font-size:15px;color:var(--text)}
+#duel output{display:block;position:static;margin:8px 0 0;background:none;border:none;padding:0;color:var(--text);font-size:27px;letter-spacing:-1px;font-weight:600;box-shadow:none}
+#duel .item{padding:8px 0;font-size:13px;flex-wrap:wrap;gap:5px}
+#duel .item strong{font-size:13px}
+#duel .line{height:7px;background:var(--line);margin:14px 0;position:relative;border-radius:4px}
+#duel .line:after{content:"";height:15px;width:2px;background:var(--text);position:absolute;left:76%;top:-4px}
+#duel .line span{display:block;height:100%;background:var(--accent);border-radius:4px}
+.sources a{font-weight:650;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){#duel{grid-template-columns:minmax(0,1fr);gap:10px}
+ #duel section{padding:14px}.periods{display:grid;grid-template-columns:auto auto auto}
+ .periods button{padding:11px 6px;font-size:12px}.live-detail{padding:12px}
+ .live-detail .cells div{padding:10px}.live-detail .cells{gap:7px}
+ #strategy{width:100%;font-size:14px}#spreadCount{font-size:12px}
+}

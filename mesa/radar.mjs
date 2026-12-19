@@ -1,3 +1,5 @@
+import technical from './technical-weights.mjs'
+import {factors as technicalFactors,rate,liveComparison} from './ratings.mjs'
 import model from './radar-weights.mjs'
 import {market,parseBBO,validTick,predict,scorecard} from './radar-engine.mjs'
 const feed='https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD'
@@ -63,14 +65,18 @@ export async function recordSpotHour(env,event){
       reason=!result?'history':result.selected?'selected':'filter'
     }
   }
+  // Retain alternative calls before learning the close. Missing points disable this comparison only.
+  const tape=Array.from({length:49},(_,k)=>byTime.get(slot-(48-k)*300)??null)
+  const benchmark=result?rate(technical,technicalFactors(slot,tape),result):null
   const issued=unix()
   if(issued>slot+90)return
-  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result})
+  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result,benchmark,benchmarkVersion:benchmark?technical.version:null})
   await db.prepare('INSERT OR IGNORE INTO spot_h1_calls(slot,issued,version,reason,side,selected,detail) VALUES(?,?,?,?,?,?,?)')
     .bind(slot,issued,version,reason,result?.side??null,Number(!!result?.selected),detail).run()
 }
 
 const historySql=`SELECT a.slot,a.issued,a.side,a.selected,a.reason,
+    CASE WHEN json_extract(a.detail,'$.benchmarkVersion')=? THEN json_extract(a.detail,'$.benchmark.sides') END alternatives,
     b.stamp,b.bid,b.ask,e.stamp endStamp,e.bid endBid,e.ask endAsk
     FROM spot_h1_calls a
     LEFT JOIN spot_h1_ticks b ON b.slot=a.slot
@@ -83,7 +89,7 @@ export async function livePanel(env,now=unix()){
     context(db,now,true).catch(()=>null),
     db.prepare('SELECT day,price FROM spot_closes WHERE day+86400<=? ORDER BY day DESC LIMIT 60').bind(now).all(),
     db.prepare('SELECT slot,stamp,bid,ask FROM spot_h1_ticks WHERE slot>=? ORDER BY slot DESC LIMIT 576').bind(now-7*day).all(),
-    db.prepare(historySql).bind(version).all(),
+    db.prepare(historySql).bind(technical.version,version).all(),
     db.prepare('SELECT slot,detail FROM spot_h1_calls WHERE version=? ORDER BY slot DESC LIMIT 1').bind(version).first()
   ])
   const marketState=market(now)
@@ -100,6 +106,7 @@ export async function livePanel(env,now=unix()){
   const status=marketState!=='open'?marketState:!fresh?'stale':!macro?'context':'open'
   const last=latest?JSON.parse(latest.detail):null
   const stats=scorecard(calls.results,now)
+  const comparisons={...technical.observed,live:liveComparison(calls.results,now)}
   const current=stats.recent[0]
   const reason=status!=='open'?status:
     current?.slot===now-now%3600&&current.outcome==='open'&&current.selected?'selected':
@@ -109,7 +116,7 @@ export async function livePanel(env,now=unix()){
     .map(k=>[k,{day:macro.sources[k].day,value:macro.sources[k].value}])):null
   return {version,now,availability,checked:state?.checked??null,status,reason,bbo,
     source:'Swissquote · AT Standard',fresh:!!fresh,
-    daily:days.results.reverse(),ticks:quotes,stats,study:model.study,
-    latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context}:null,
+    daily:days.results.reverse(),ticks:quotes,stats,study:model.study,comparisons,
+    latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context,technical:last.benchmark??null}:null,
     macro:macro?{created:macro.created,sources}:null}
 }

@@ -67,6 +67,12 @@ with sync_playwright() as p:
         page.goto('https://smc.test/mesa/oro.html?modo=dummy',wait_until='networkidle')
         page.locator('#notice').wait_for()
         assert page.locator('#accuracy').inner_text()=='—'
+        assert '76 %' in page.locator('#goal').inner_text()
+        assert page.locator('.market-switch a').count()==5
+        page.locator('#comparativa summary').first.click()
+        page.locator('[data-period=recent]').click()
+        assert 'no hay horas' in page.locator('#compareCaption').inner_text()
+        assert page.locator('#duel section').count()==0
         assert not page.locator('#technical').is_visible()
         page.locator('#theme').click()
         assert page.locator('html').get_attribute('data-theme')=='light'

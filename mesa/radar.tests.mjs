@@ -46,3 +46,49 @@ for(const [url,marker] of [['/','class="market-switch"'],['/mesa/spot?modo=dummy
 }
 assert.doesNotMatch(readFileSync(new URL('./oro.js',import.meta.url),'utf8'),/broker|innerHTML|token|Math.random/)
 console.log('XAU spot hourly matched Python on observed data, guarded stale/late quotes, ties, abstentions and market separation')
+
+// Exact boundaries and representative observations shared with the training job.
+import {confirmed} from './radar-engine.mjs'
+import technical from './technical-weights.mjs'
+import {factors as inputs,rate,liveComparison} from './ratings.mjs'
+const limit={hits:77,n:100,weeks:8,span:56*86400,coverage:.05,better:true,missing:0}
+assert.ok(confirmed(limit))
+for(const overrides of [{hits:76},{hits:75},{weeks:7},{n:99},{span:55*86400},{coverage:.049},{better:false},{missing:1}]){
+  assert.equal(confirmed({...limit,...overrides}),false)
+}
+const technicalCases=JSON.parse(readFileSync(new URL('./benchmark/references.json',import.meta.url)))
+for(const ref of technicalCases){
+  const [slot,p,daily,macro]=ref.case
+  const main=predict(model,slot,model.offsets.map(n=>n===1440?daily:p[48-n/5]),macro)
+  assert.deepEqual(JSON.parse(JSON.stringify(rate(technical,inputs(slot,p),main))),ref.prediction)
+  assert.equal(inputs(slot,p.slice(1)),null)
+  assert.equal(inputs(slot,[...p.slice(0,-1),null]),null)
+}
+const cases=technical.observed
+for(const k of ['archive','recent']){
+  const v=cases[k]
+  const check=model.study[k==='recent'?'extra':'archive']
+  assert.equal(v.n,check.total.n)
+  assert.equal(v.strategies.base.hits,check.accepted.hits)
+  assert.equal(v.strategies.base.n,check.accepted.n)
+  for(const s of Object.values(v.strategies)){
+    assert.ok(s.n<=v.n&&s.hits<=s.n&&s.above<=s.hits)
+    assert.ok(s.common<=s.n&&s.commonHits<=s.common&&s.baseHits<=s.common)
+  }
+}
+assert.equal(cases.recent.strategies.trained.n,64)
+assert.equal(cases.recent.strategies.trained.hits,38)
+assert.equal(cases.archive.strategies.duo.n,419)
+assert.equal(cases.recent.strategies.joint.hits,80)
+const sides=Object.fromEntries(Object.keys(cases.recent.strategies).map(k=>[k,1]))
+const alternative={...up,alternatives:JSON.stringify({...sides,trend:-1,consensus:0})}
+assert.equal(liveComparison([alternative],ts+3000).n,0)
+const comp=liveComparison([alternative],ts+3600)
+assert.equal(comp.n,1)
+assert.equal(comp.strategies.base.hits,1)
+assert.equal(comp.strategies.base.above,0)
+assert.equal(comp.strategies.trend.common,1)
+assert.equal(comp.strategies.trend.commonHits,0)
+assert.equal(comp.strategies.consensus.n,0)
+assert.equal(comp.strategies.consensus.common,0)
+console.log('Strict 76%, forecast parity, coverage, common windows and posted spread verified')
