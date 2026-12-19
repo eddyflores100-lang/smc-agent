@@ -1,3 +1,4 @@
+import {trialReport} from './gravity.mjs'
 import {spotRecord,spotStats} from './spot.mjs'
 import {findSession,replayData} from './streams.mjs'
 import {widget} from './tv.mjs'
@@ -16,6 +17,12 @@ export default {
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/neural'&&req.method==='GET'){
+      const s=u.searchParams.get('s')
+      if(!assets.includes(s))return json({error:'Activo no válido'},400)
+      try{return json(await trialReport(env,s,Math.floor(Date.now()/1000)))}
+      catch{return json({error:'Evaluación pendiente de verificación'},503)}
+    }
     if(path==='/mesa/daily'&&req.method==='GET'){
       const s=u.searchParams.get('s')
       if(!assets.includes(s))return json({error:'Mercado fuera de cobertura'},400)

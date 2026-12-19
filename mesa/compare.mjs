@@ -4,7 +4,7 @@ import {loadLab,liveStats} from './gravity.mjs'
 import {sources} from './streams.mjs'
 import {bayesRecord} from './bayes.mjs'
 import {adaptive,track,contextAgent} from './agents.mjs'
-import {generate,inputs} from './providers.mjs'
+import {reservedNotes,inputs,localReading} from './providers.mjs'
 import {forecast} from './model.mjs'
 import {assets,marketOdds,depth,effr} from './feeds.mjs'
 // Supertrend using Wilder ATR. Only completed observations feed the comparison.
@@ -113,22 +113,22 @@ ON CONFLICT(symbol,at) DO UPDATE SET outcome=excluded.outcome,exit_price=exclude
 WHERE prediction_history.outcome IS NULL AND excluded.outcome IS NOT NULL`).run()
   }catch{console.error('Could not extend prediction_history')}
   const prompts=inputs(entries)
-  const {notes,attempts}=await generate(env,prompts,['OpenRouter','Groq','Cloudflare','Qwen'])
-  for(const {symbol,snapshot} of entries){
-    if(notes[symbol]&&hourKey(Date.now())===key)await save(env,symbol,{...snapshot,...notes[symbol]})
+  const {notes,attempts}=await reservedNotes(env,prompts,ms)
+  for(const {symbol,snapshot,obs} of entries){
+    if(obs.live&&hourKey(Date.now())===key)await save(env,symbol,{...snapshot,...(notes[symbol]??localReading(obs))})
   }
   const status=!entries.length?'no_data':!prompts.length?'closed':
     Object.keys(notes).length===prompts.length?'ok':Object.keys(notes).length?'partial':'statistical'
-  const details=JSON.stringify({observed:entries.length,gravity:entries.filter(e=>e.snapshot.gravity).length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
+  const details=JSON.stringify({mode:'reserve',observed:entries.length,gravity:entries.filter(e=>e.snapshot.gravity).length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
   await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
-  await env.HISTORY.prepare("DELETE FROM ai_runs WHERE slot LIKE 'hour:%' AND started<?").bind(ms-30*86400000).run()
+  await env.HISTORY.prepare("DELETE FROM ai_runs WHERE (slot LIKE 'hour:%' OR slot LIKE 'text:%') AND started<?").bind(ms-30*86400000).run()
 }
 // A single text-only retry on a later visit. Never overwrite market observations.
 export async function retryNotes(env,ms,job){
   if(!env.OPENROUTER_API_KEY||!['statistical','partial'].includes(job?.status)||ms-job.started<90000)return
   const key=hourKey(ms)
   const details=JSON.parse(job.details||'{}')
-  if(details.retry||details.attempts?.some(a=>a.provider==='OpenRouter'&&[401,402,403,429].includes(a.status)))return
+  if(details.mode==='reserve'||details.retry||details.attempts?.some(a=>a.provider==='OpenRouter'&&[401,402,403,429].includes(a.status)))return
   const lock=await env.HISTORY.prepare("UPDATE ai_runs SET details=json_set(details,'$.retry','pending') WHERE slot=? AND started=? AND json_extract(details,'$.retry') IS NULL AND status IN ('statistical','partial')").bind(key,job.started).run()
   if(!lock.meta.changes)return
   const {results}=await env.HISTORY.prepare('SELECT symbol,payload FROM evaluations').all()
@@ -140,7 +140,7 @@ export async function retryNotes(env,ms,job){
       relacion:s.p==null?'sin estimación':s.p===.5?'empate':Math.sign(s.p-.5)===s.dir?'coinciden':'difieren',
       modelo:r.active?'adaptativo':'analogías',contexto:r.context?{balanceOtrosMercados:r.context.breadth,librosBTC:r.context.depth,polymarket:r.context.odds}:null}
   }).filter(Boolean)
-  const {notes,attempts}=await generate(env,batch,['OpenRouter'])
+  const {notes,attempts}=await reservedNotes(env,batch,ms)
   let added=0
   if(hourKey(Date.now())===key)for(const [symbol,item] of Object.entries(notes)){
     const r=await env.HISTORY.prepare("UPDATE evaluations SET payload=json_patch(payload,?) WHERE symbol=? AND json_extract(payload,'$.run')=? AND json_extract(payload,'$.note') IS NULL").bind(JSON.stringify({...item,generated:Date.now()}),symbol,job.started).run()

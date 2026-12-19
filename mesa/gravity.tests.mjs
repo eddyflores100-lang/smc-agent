@@ -40,3 +40,30 @@ assert.equal(spotTrial(prices,history.slice(1),[],[.1]),null)
 const prior={status:'resolved',target:4*86400,issued:3*86400,actual:2050,raw:2100,prediction:2100,base:2100,context:'{"vector":[0.1]}'}
 assert.ok(spotTrial(prices,history,[prior],[.1]).prediction<trial.prediction)
 assert.equal(spotTrial(prices,history,[{...prior,target:6*86400}],[.1]).prediction,trial.prediction)
+
+import {adaptTrial,trialStats} from './gravity.mjs'
+import {inferTrial} from './inference.mjs'
+const mockTrial={Blend:.45,Dense:.49,Conv:.47,Balanced:.52}
+const sample=adaptTrial(mockTrial,[],closed)
+assert.equal(sample.p,.45)
+assert.equal(sample.balanced,1)
+assert.equal(inferTrial({v:1},features(bars),closed),null)
+assert.equal(inferTrial(null,features(bars),closed),null)
+const ready=Array.from({length:25},(_,i)=>({at:i*3600,exit:110,result:1,
+  gravity:{p:.60,recorded:i*3600+20,trial:sample}}))
+assert.equal(adaptTrial(mockTrial,ready,23*3600).p,.45)
+assert.equal(adaptTrial(mockTrial,ready,24*3600).p,.475)
+assert.equal(adaptTrial(mockTrial,ready,24*3600).n,24)
+assert.equal(adaptTrial(mockTrial,ready.map(r=>({...r,result:0})),closed).n,0)
+const valid=trialStats(ready,24*3600+200)
+assert.equal(valid.n,24)
+assert.equal(valid.pending,1)
+assert.equal(valid.latest.result,null)
+assert.equal(valid.adjusted.hits,0)
+assert.equal(valid.equal.hits,24)
+assert.equal(valid.incumbent.hits,24)
+assert.equal(trialStats([{...ready[0],result:0}],closed).ties,1)
+assert.equal(trialStats([{...ready[0],gravity:{...ready[0].gravity,recorded:1200}}],closed).logged,0)
+assert.equal(trialStats([{...ready[0],gravity:{...ready[0].gravity,p:.5}}],closed).n,0)
+assert.equal(trialStats([],closed).adjusted.brier,null)
+assert.equal(assess('XAUUSD',obs,ready,{...m,trial:{v:1},testEnd:closed}, {},closed+30).signal,g.signal)

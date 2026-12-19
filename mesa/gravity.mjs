@@ -1,4 +1,4 @@
-import {infer,regime,features} from './inference.mjs'
+import {infer,regime,features,inferTrial} from './inference.mjs'
 import {modelData,sources,focus,replayData} from './streams.mjs'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const dir=p=>Math.sign(p-.5)
@@ -53,6 +53,50 @@ export function liveStats(rows){
     smc:hits(r=>dir(r.smc)),trend:hits(r=>r.trend),always:hits(()=>-1),signals:signals.length,wins,
     net:balance-1,drawdown:dd}
 }
+// Online intercept adjustment. No incomplete outcomes, no feedback into the incumbent.
+export function adaptTrial(pred,rows,closed){
+  if(!pred||!finite(pred.Blend))return null
+  const past=rows.filter(r=>r.at+3600<=closed&&Math.abs(r.result)===1&&r.gravity?.trial?.v===1&&
+    r.gravity.recorded>=r.at&&r.gravity.recorded<r.at+1200&&finite(r.gravity.trial.raw))
+    .sort((a,b)=>a.at-b.at)
+  let errors=0,weight=0
+  for(const row of past){
+    errors=.985*errors+Number(row.result>0)-row.gravity.trial.raw
+    weight=.985*weight+1
+  }
+  const delta=past.length<24?0:clamp(errors/(weight+180),-.025,.025)
+  return {v:1,raw:round(pred.Blend),p:round(clamp(pred.Blend+delta,.001,.999)),
+    balanced:finite(pred.Balanced)?dir(pred.Balanced):null,correction:round(delta),n:past.length,dense:round(pred.Dense),conv:round(pred.Conv)}
+}
+export function trialStats(rows,now){
+  const captured=rows.filter(r=>r.at<=now&&r.gravity?.trial?.v===1&&
+    r.gravity.recorded>=r.at&&r.gravity.recorded<r.at+1200&&r.gravity.recorded<=now&&
+    [r.gravity.p,r.gravity.trial.p,r.gravity.trial.raw].every(v=>finite(v)&&v>=0&&v<=1))
+  const closed=captured.filter(r=>r.at+3600<=now&&finite(r.exit)&&r.exit>0&&[-1,0,1].includes(r.result))
+  const active=closed.filter(r=>r.result!==0&&r.gravity.p!==.5&&r.gravity.trial.p!==.5&&r.gravity.trial.raw!==.5)
+  const metric=fn=>({hits:active.filter(r=>dir(fn(r))===r.result).length,
+    brier:active.length?mean(active.map(r=>(fn(r)-Number(r.result>0))**2)):null})
+  const equal=active.filter(r=>Math.abs(r.gravity.trial.balanced)===1)
+  const latest=captured.slice().sort((a,b)=>b.at-a.at)[0]
+  return {logged:captured.length,pending:captured.length-closed.length,n:active.length,
+    ties:closed.filter(r=>r.result===0).length,neutral:closed.filter(r=>r.result!==0).length-active.length,
+    incumbent:metric(r=>r.gravity.p),blend:metric(r=>r.gravity.trial.raw),adjusted:metric(r=>r.gravity.trial.p),
+    equal:{n:equal.length,hits:equal.filter(r=>r.gravity.trial.balanced===r.result).length},
+    up:active.filter(r=>r.result>0).length,
+    latest:latest?{at:latest.at,recorded:latest.gravity.recorded,...latest.gravity.trial,
+      incumbent:latest.gravity.p,result:closed.includes(latest)?latest.result:null}:null}
+}
+export async function trialReport(env,s,now){
+  const [model,data]=await Promise.all([modelData(s,now,env),
+    env.HISTORY.prepare(`SELECT at,outcome AS result,exit_price AS exit,json_extract(snapshot,'$.gravity') AS entry
+    FROM prediction_history WHERE symbol=? AND json_extract(snapshot,'$.gravity.trial.v')=1
+    ORDER BY at DESC LIMIT 720`).bind(s).all()])
+  const live=trialStats(data.results.map(r=>({...r,gravity:JSON.parse(r.entry)})),now)
+  if(model?.trial?.v!==1)return {live}
+  const {test,fit,calibration,selected,netBP}=model.trial
+  return {live,created:model.created,first:model.testStart,last:model.testEnd,flat:model.flat,fee:model.fee,
+    test,fit,calibration,selected,netBP}
+}
 export function assess(s,obs,rows,model,external,at,replay=null){
   const market=focus(external,s,at)
   const live=liveStats(rows)
@@ -65,6 +109,7 @@ export function assess(s,obs,rows,model,external,at,replay=null){
   const x=features(recent)
   if(x.length!==8||recent.at(-1).time+3600!==obs.closed)return {...summary,reason:'Se necesitan seis horas consecutivas'}
   const prediction=infer(model,x),stress=regime(model.hmm,x),technical=structure(recent),mc=simulate(recent,fee)
+  const trial=model.testEnd<=obs.closed?adaptTrial(inferTrial(model.trial,x,obs.closed),rows,obs.closed):null
   const earlier=rows.filter(r=>r.gravity?.v===1&&r.at+3600<=obs.closed&&finite(r.result))
   const errors=engines.map((name,i)=>earlier.reduce((e,r)=>{
     const v=r.gravity.votes[i]
@@ -115,8 +160,8 @@ export function assess(s,obs,rows,model,external,at,replay=null){
   const evidence={base:obs.estimate.p,bayes:obs.bayes?.p??null,trend:obs.trend?.dir??null,
     competition:obs.context?.odds??null,breadth:obs.context?.breadth??null,depth:obs.context?.depth??null,
     rate:obs.rate??null,pooled}
-  return {...summary,technical,mc,stress,prediction,weights,agreement,filters,signal,p,evidence,earlier:earlier.length,correction,
-    record:{v:1,recorded:at,model:created,replay:replay?.fresh?replay.created:null,p,signal,fee,votes:votes.map(round),vector:vector.map(round)}}
+  return {...summary,trial,technical,mc,stress,prediction,weights,agreement,filters,signal,p,evidence,earlier:earlier.length,correction,
+    record:{v:1,recorded:at,model:created,...(trial?{trial}:{}),replay:replay?.fresh?replay.created:null,p,signal,fee,votes:votes.map(round),vector:vector.map(round)}}
 }
 export async function loadLab(env,s,obs,rows,shared){
   const now=Math.floor(Date.now()/1000)

@@ -68,3 +68,28 @@ await retryNotes(retryEnv,failed.started+92000,{...failed,status:'ok'})
 assert.equal(claims,0)
 await retryNotes(retryEnv,failed.started+92000,failed)
 assert.equal(claims,1)
+
+import {reservedNotes,localReading} from './providers.mjs'
+const slots=new Set()
+const cap={OPENROUTER_API_KEY:'mock',HISTORY:{prepare:()=>({bind:k=>({run:async()=>{
+  const changes=Number(!slots.has(k))
+  slots.add(k)
+  return {meta:{changes}}
+}})})}}
+let calls=0
+const gen=ms=>reservedNotes(cap,[{simbolo:'BTCUSD'}],ms,async (url,options)=>{
+  calls++
+  assert.equal(url,'https://openrouter.ai/api/v1/chat/completions')
+  const payload=JSON.parse(options.body)
+  assert.equal(payload.model,'openrouter/free')
+  assert.equal(payload.max_tokens,1200)
+  return Response.json({usage:{prompt_tokens:93,completion_tokens:40},choices:[]})
+})
+const savedNotes=await Promise.all([gen(1000),gen(2000),gen(3000)])
+assert.equal(calls,1)
+assert.equal(savedNotes.flatMap(r=>r.attempts)[0].output,40)
+await gen(3600000)
+assert.equal(calls,2)
+assert.match(localReading({estimate:{p:.45},trend:{dir:1}}).note,/difiere/)
+assert.match(localReading({trend:{dir:-1}}).note,/Faltan/)
+assert.equal((await reservedNotes({OPENROUTER_API_KEY:'mock'},[{}],0)).attempts.length,0)

@@ -25,6 +25,12 @@ export function labPanel(g,full=false){
   html+=q?'<div class="ogScore"><div><span>Subida · 1 h</span><b>'+pct(g.p)+'</b></div><div><span>Coincidencia</span><b>'+g.agreement+' / 4</b></div><div><span>Régimen</span><b>'+(g.stress>.5?'Volátil':'Calmo')+'</b></div></div>':'<p>'+esc(g.reason)+'</p>'
   if(q)html+='<div class="ogBar"><i style="width:'+100*g.p+'%"></i></div><p class="ogStatus">'+(g.signal?'Señal en simulación':'Sin señal · '+esc(g.filters[0]))+'</p>'
   html+='</div><div class="ogTables">'+dailyTest(g.replay,full)
+  if(g.trial){
+    html+=part('ogNeural','Redes neuronales · en evaluación',
+      list('Subida en una hora',pct(g.trial.p))+list('Red densa',pct(g.trial.dense))+
+      list('Red temporal',pct(g.trial.conv))+list('Cierres usados para el ajuste',fmt(g.trial.n,0))+
+      '<p>La combinación aprende de los errores ya resueltos. Se mide por separado y no envía órdenes. Consulta el simulador para ver el detalle.</p>',full)
+  }
   if(q){
     let votes=grid(['Modelo','Subida','Peso'],models.map((k,i)=>[k,pct(q[k]),pct(w[i])]))
     votes+='<p>El conjunto de cuatro modelos aporta el 65 %. SMC, Bayes–Markov y el contexto disponible aportan el resto. El peso individual cambia con el error de cada modelo.</p>'
