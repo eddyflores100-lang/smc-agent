@@ -82,7 +82,7 @@ El indicador de objetivo corresponde al modelo principal. Requiere más del 76 %
 
 ## Qué se tomó de otros servicios
 
-- [XauCloud](https://xaucloud.io/gold-research) separa el acierto de dirección de otras condiciones de éxito. Su sección de motor en vivo a 60 minutos mostraba 486 de 870 aciertos, un 55,9 %, al consultarla. El proveedor publica esta cifra con sus propios datos. No se dispone aquí de su registro completo para emparejarlo con nuestras horas.
+- [XauCloud](https://xaucloud.io/gold-research) separa el acierto de dirección de otras condiciones de éxito. Su sección de motor en vivo a 60 minutos mostraba 486 de 875 aciertos (55,5 %) al 19 de diciembre de 2026 a las 22:43 UTC. El proveedor publica esta cifra con sus propios datos. No se dispone aquí de su registro completo para emparejarlo con nuestras horas.
 - [TradingView](https://www.tradingview.com/support/solutions/43000614331-technical-ratings/) separa medias y osciladores. Nuestra regla calcula un consenso propio a cinco y quince minutos, con muestras completas de las cuatro horas anteriores.
 - [Autochartist](https://tradersupport.autochartist.com/en/knowledgebase/article/performance-statistics) permite examinar resultados por dirección y hora de detección. En el seguimiento se separan las subidas, las bajadas y tres franjas de Nueva York.
 
