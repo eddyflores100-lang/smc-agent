@@ -100,7 +100,11 @@ try{
   globalThis.fetch=async()=>{throw Error('Offline')}
   await recordAll(mockEnv)
   assert.equal(db.size,assets.length)
-  assert.equal(JSON.parse(db.get('BTCUSD').payload).note,null)
+  const offline=JSON.parse(db.get('BTCUSD').payload)
+  assert.equal(offline.provider,'Cálculo local')
+  assert.equal(offline.model,'SMC')
+  assert.match(offline.note,/Supertrend/)
+  assert.equal(offline.rows.length<=1,true)
 }finally{globalThis.fetch=originalFetch}
 console.log('OK: trend, timestamps, no duplicate forecasts, delayed scoring, D1 and AI fallback')
 
