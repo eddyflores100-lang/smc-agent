@@ -155,43 +155,36 @@ export function futuresSnapshot(body,t){
   return selected
 }
 // A USDT perpetual is a separate source of context. Never settle a USD call with it.
-export function bitgetContract(body,pair,t){
-  if(!pairs.includes(pair)||body?.code!=='00000'||!Array.isArray(body.data))return null
-  const f=body.data.find(v=>v?.symbol===pair&&v.category==='USDT-FUTURES')
-  if(!f||Number(f.deliveryTime)>0||f.deliveryStatus)return null
+export function perpetualSnapshot(body,stamp,t){
+  if(!Array.isArray(body)||!recent(stamp,t,90))return {}
+  const list=body[0]?.universe,quotes=body[1]
+  if(!Array.isArray(list)||!Array.isArray(quotes)||list.length!==quotes.length)return {}
   const parse=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)?Number(v):NaN
-  const [mark,index,openInterest,rate,ms]=[f.markPrice,f.indexPrice,f.openInterest,f.fundingRate,f.ts].map(parse)
-  const stamp=ms/1000
-  if(!recent(stamp,t,180)||!recent(body.requestTime/1000,t,180)||!positive(mark)||!positive(index)||
-     !Number.isFinite(openInterest)||openInterest<0||Math.abs(mark/index-1)>.1)return null
-  return {symbol:pair,venue:'Bitget',currency:'USDT',stamp,mark,index,openInterest,
-    funding:Number.isFinite(rate)?Math.sign(rate):null}
+  const contracts={}
+  for(const key of pairs){
+    const symbol=key.slice(0,-4)
+    const i=list.findIndex(a=>a?.name===symbol)
+    if(i<0||list[i].isDelisted||!quotes[i])continue
+    const q=quotes[i]
+    const [mark,index,openInterest,rate]=[q.markPx,q.oraclePx,q.openInterest,q.funding].map(parse)
+    if(!positive(mark)||!positive(index)||!positive(openInterest)||Math.abs(mark/index-1)>.1)continue
+    contracts[key]={symbol:symbol+'-PERP',venue:'Hyperliquid',currency:'USDT',stamp,mark,index,openInterest,
+      funding:Number.isFinite(rate)?Math.sign(rate):null}
+  }
+  return contracts
 }
-async function perpetual(pair){
-  let problem
+async function contracts(){
   try{
-    const res=await fetch('https://api.bitget.com/api/v3/market/tickers?category=USDT-FUTURES&symbol='+pair,{
-      headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:20},redirect:'manual',signal:AbortSignal.timeout(3300)})
-    if(!res.ok)throw Error('HTTP '+res.status)
-    const contract=bitgetContract(await res.json(),pair,now())
-    if(contract)return {contract}
-    problem='invalid'
-  }catch(e){problem=safe(e)}
-  const other=await derivative(pair)
-  return other.contract?other:{error:'Bitget '+problem+' / Kraken '+other.error}
-}
-async function derivative(pair){
-  try{
-    const res=await fetch('https://futures.kraken.com/derivatives/api/v3/tickers/PF_'+names[pair],{
-      headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:20},redirect:'manual',signal:AbortSignal.timeout(4200)})
-    if(!res.ok)return {error:'HTTP '+res.status}
-    const body=await res.json()
-    const t=now(),stamp=Date.parse(body?.serverTime)/1000
-    if(!Number.isFinite(stamp))return {error:'invalid'}
-    if(!recent(stamp,t,180))return {error:'stale',stamp}
-    const contract=futuresSnapshot(body,t)[pair]
-    return contract?{contract}:{error:'incomplete'}
-  }catch(e){return {error:safe(e)}}
+    // Public, read-only info call. The HTTP Date indicates the response time, not an execution.
+    const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',redirect:'manual',
+      headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({type:'metaAndAssetCtxs'}),signal:AbortSignal.timeout(3800)})
+    if(!r.ok)throw Error('HTTP '+r.status)
+    const stamp=Date.parse(r.headers.get('date'))/1000
+    const data=perpetualSnapshot(await r.json(),stamp,now())
+    if(!Object.keys(data).length)throw Error('invalid')
+    return {data}
+  }catch(e){return {error:safe(e),data:{}}}
 }
 // Independent, prospective comparator. Evidence must be present BEFORE its hourly close.
 // Missing data are distinct from a measured lack of agreement. No late reconstruction.
@@ -217,12 +210,12 @@ export function sample(q,d,slot,issued){
 export async function recordFlow(env,event){
   const slot=Math.floor(event.scheduledTime/300000)*300
   if(!Number.isSafeInteger(slot)||now()<slot||now()>slot+80)return
-  const quotes=await tickers(true)
+  const [quotes,f]=await Promise.all([tickers(true),contracts()])
   const jobs=await Promise.all(quotes.map(async q=>{
     if(q.error)return null
-    const [d,f]=await Promise.all([details(q,slot,true),perpetual(q.pair)])
+    const d=await details(q,slot,true)
     if(!d.book)return null
-    const row=sample(q,{...d,futures:f.contract,futuresError:f.error},slot,now())
+    const row=sample(q,{...d,futures:f.data[q.pair],futuresError:f.data[q.pair]?null:(f.error||'incomplete')},slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
   }))
   if(jobs.some(Boolean))await env.HISTORY.batch(jobs.filter(Boolean))
@@ -316,12 +309,12 @@ export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),perpetual(pair)])
+  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),contracts()])
   if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
   const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))
-  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:f.contract??null,futuresError:f.error??null,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
+  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:f.data[pair]??null,futuresError:f.data[pair]?null:(f.error||'incomplete'),legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
 }
 
 // Download only stored market data. Requesting a file never triggers a forecast.
@@ -347,7 +340,7 @@ export async function exportFlow(db,filter,t=now()){
         num(x.cash),num(x.flow),usdt?'':num(x.futures?.mark),num(x.futures?.openInterest),iso(x.futures?.stamp),
         direction(x.side),hourly?score(x.side):'',direction(x.flowSide),hourly&&x.flowVersion===1?score(x.flowSide):'',
         iso(r.closeStamp),num(r.endBid),num(r.endAsk),num(x.p),usdt?'':num(x.futures?.index),num(x.futures?.funding),
-        x.futures?(usdt?'Bitget':'Kraken'):'',usdt?num(x.futures.mark):'',usdt?num(x.futures.index):''].join(','))
+        x.futures?(usdt?(x.futures.venue==='Hyperliquid'?'Hyperliquid':'Bitget'):'Kraken'):'',usdt?num(x.futures.mark):'',usdt?num(x.futures.index):''].join(','))
     }
   }
   return lines.join('\r\n')+'\r\n'

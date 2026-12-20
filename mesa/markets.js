@@ -82,9 +82,9 @@ function chart(bars=[]){
 }
 function derivative(f){
   set('futureName',f?.symbol||'')
-  set('funding',f?f.venue+' · Precio de marca '+value(f.mark)+' '+f.currency+' · Índice '+value(f.index)+' '+f.currency+' · Interés abierto '+fmt(f.openInterest,3)+' unidades del contrato.':'Sin datos recientes del contrato perpetuo de este activo.')
+  set('funding',f?f.venue+' · Precio de marca '+value(f.mark)+' '+f.currency+' · Referencia '+value(f.index)+' '+f.currency+' · Interés abierto '+fmt(f.openInterest,3)+' unidades del contrato.':'Sin datos recientes del contrato perpetuo de este activo.')
   const direction=f?.funding===1?'Los compradores pagan a los vendedores.':f?.funding===-1?'Los vendedores pagan a los compradores.':f?.funding===0?'Tasa de financiación nula.':'Tasa de financiación sin confirmar.'
-  set('futStamp',f?direction+' '+when(f.stamp,true,true)+' Quito. '+(f.currency==='USDT'?'El contrato cotiza en USDT. ':'')+'Los pronósticos se evalúan con el precio al contado en USD.':'')
+  set('futStamp',f?direction+' Respuesta de las '+when(f.stamp,true,true)+' Quito. '+(f.currency==='USDT'?'El contrato cotiza en USDT. ':'')+'Los pronósticos se evalúan con el precio al contado en USD.':'')
 }
 function priceCard(q,d){
   set('one','CSV de '+key)

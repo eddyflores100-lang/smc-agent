@@ -95,7 +95,7 @@ assert.equal(compared.neural.n,1)
 assert.equal(compared.trend.n,2)
 assert.equal(compared.bayes.n,0)
 
-import {futuresSnapshot,orderFlowTest,bitgetContract} from './flow-market.mjs'
+import {futuresSnapshot,orderFlowTest,perpetualSnapshot} from './flow-market.mjs'
 const rates={result:'success',serverTime:new Date(t*1000).toISOString(),tickers:[
   {symbol:'PF_XBTUSD',markPrice:100,indexPrice:100,openInterest:10,fundingRate:-.01,suspended:false},
   {symbol:'PF_ETHUSD',markPrice:100,indexPrice:100,openInterest:10,fundingRate:1,suspended:true}]}
@@ -108,14 +108,15 @@ for(const partial of [{symbol:'PF_XBTUSDT'},{suspended:true},{openInterest:-1},{
   assert.deepEqual(futuresSnapshot({...single,ticker:{...single.ticker,...partial}},t),{})
 }
 assert.deepEqual(futuresSnapshot(null,t),{})
-const source={code:'00000',requestTime:t*1000,data:[{category:'USDT-FUTURES',symbol:'BTCUSDT',markPrice:'100.01',indexPrice:'100',openInterest:'1.53',fundingRate:'-0.0005',ts:String(t*1000)}]}
-const f=bitgetContract(source,'BTCUSDT',t)
+const source=[{universe:[{name:'BTC'}]},[{markPx:'100.01',oraclePx:'100',openInterest:'1.53',funding:'-0.0005'}]]
+const f=perpetualSnapshot(source,t,t).BTCUSDT
 assert.equal(f.currency,'USDT')
 assert.equal(f.funding,-1)
-assert.equal(bitgetContract(source,'BTCUSDT',t+181),null)
-assert.equal(bitgetContract(source,'ETHUSDT',t),null)
-for(const patch of [{category:'SPOT'},{deliveryTime:'123'},{openInterest:''},{indexPrice:'0'},{ts:String((t+9)*1000)}]){
-  assert.equal(bitgetContract({...source,data:[{...source.data[0],...patch}]},'BTCUSDT',t),null)
+assert.deepEqual(perpetualSnapshot(source,t,t+91),{})
+assert.deepEqual(perpetualSnapshot([{universe:[{name:'BTC',isDelisted:true}]},source[1]],t,t),{})
+assert.deepEqual(perpetualSnapshot([source[0],[]],t,t),{})
+for(const patch of [{openInterest:''},{oraclePx:'0'},{markPx:'10'}]){
+  assert.deepEqual(perpetualSnapshot([source[0],[{...source[1][0],...patch}]],t,t),{})
 }
 const snapshot={trades:20,last:t-30,book:{stamp:t,share:.55},flow:.55,cash:100}
 assert.equal(orderFlowTest(snapshot,t,t+5),1)
@@ -138,7 +139,7 @@ const lines=(await exportFlow(link,null,t+3610)).trim().split('\r\n')
 assert.equal(lines.length,3)
 assert.ok(lines.every(line=>line.split(',').length===30))
 assert.equal(lines.at(-1).split(',')[14],'')
-assert.ok(lines.at(-1).endsWith(',Bitget,100.01,100'))
+assert.ok(lines.at(-1).endsWith(',Hyperliquid,100.01,100'))
 assert.equal(lines.at(-1).split(',')[24],'0.6')
 assert.equal(lines.at(-1).split(',')[0],'BTCUSD')
 assert.ok(lines.at(-1).includes('sube,acierto,sube,acierto'))
