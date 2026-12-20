@@ -31,6 +31,7 @@ jobs:
           node mesa/guide.tests.mjs
           node --check mesa/oro.js
           node mesa/radar.tests.mjs
+          node mesa/flow.tests.mjs
       - name: Test the simulator and guide on phone and desktop widths
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"

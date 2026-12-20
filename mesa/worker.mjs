@@ -1,3 +1,4 @@
+import {dashboard,recordFlow} from './flow-market.mjs'
 import {livePanel,recordSpotHour,archive,archiveCSV} from './radar.mjs'
 import {eventFile} from './calendar.mjs'
 import {trialReport} from './gravity.mjs'
@@ -17,12 +18,22 @@ const download=(content,mime,name)=>new Response(content,{headers:{...security,
   'Content-Type':mime+'; charset=utf-8','Content-Disposition':'attachment; filename="'+name+'"'}})
 export default {
   async scheduled(event,env){
-    if(event.cron==='*/5 * * * *')return recordSpotHour(env,event)
+    if(event.cron==='*/5 * * * *'){
+      const both=await Promise.allSettled([recordSpotHour(env,event),recordFlow(env,event)])
+      if(both.some(r=>r.status==='rejected'))throw Error('Collection incomplete')
+      return
+    }
     await Promise.all([recordAll(env),spotRecord(env).catch(()=>console.error('Spot snapshot unavailable'))])},
   async fetch(req,env,ctx){
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(path==='/mesa/spot/pulso'&&req.method==='GET'){
+      try{
+        const body=await dashboard(env,u.searchParams.get('par')??'BTCUSDT')
+        return body?json(body):json({error:'Mercado desconocido.'},400)
+      }catch{return json({error:'Consulta de mercados pendiente.'},503)}
+    }
     if(path==='/mesa/spot/agenda.ics'&&req.method==='GET'){
       return download(eventFile(u.searchParams.get('aviso')==='15'),'text/calendar','AliceLabs-Oro-2027.ics')
     }
