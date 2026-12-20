@@ -102,6 +102,12 @@ const rates={result:'success',serverTime:new Date(t*1000).toISOString(),tickers:
 assert.deepEqual(Object.keys(futuresSnapshot(rates,t)),['BTCUSDT'])
 assert.equal(futuresSnapshot(rates,t).BTCUSDT.funding,-1)
 assert.deepEqual(futuresSnapshot(rates,t+181),{})
+const single={...rates,tickers:undefined,ticker:rates.tickers[0]}
+assert.deepEqual(futuresSnapshot(single,t),futuresSnapshot(rates,t))
+for(const partial of [{symbol:'PF_XBTUSDT'},{suspended:true},{openInterest:-1},{indexPrice:90},{markPrice:NaN}]){
+  assert.deepEqual(futuresSnapshot({...single,ticker:{...single.ticker,...partial}},t),{})
+}
+assert.deepEqual(futuresSnapshot(null,t),{})
 const snapshot={trades:20,last:t-30,book:{stamp:t,share:.55},flow:.55,cash:100}
 assert.equal(orderFlowTest(snapshot,t,t+5),1)
 assert.equal(orderFlowTest({...snapshot,flow:.45},t,t+5),0)
@@ -110,3 +116,24 @@ assert.equal(orderFlowTest({...snapshot,last:t-130},t,t+5),null)
 assert.equal(orderFlowTest({...snapshot,trades:19},t,t+5),null)
 assert.equal(orderFlowTest(snapshot,t,t+91),null)
 assert.equal(orderFlowTest(snapshot,t+300,t+301),null)
+
+import {exportFlow} from './flow-market.mjs'
+const liveDB=new DatabaseSync(':memory:')
+liveDB.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
+const link={prepare:sql=>({bind:(...values)=>({all:()=>({results:liveDB.prepare(sql).all(...values)})})})}
+const write=liveDB.prepare('INSERT INTO flow_ticks VALUES(?,?,?,?,?,?,?,?)')
+const origin={...q,venue:'Kraken'}
+write.run(...sample(origin,{...snapshot,end:t,p:.6,side:1},t,t+4))
+write.run(...sample({...origin,stamp:t+3600,bid:102,ask:103},{},t+3600,t+3605))
+const lines=(await exportFlow(link,null,t+3610)).trim().split('\r\n')
+assert.equal(lines.length,3)
+assert.ok(lines.every(line=>line.split(',').length===27))
+assert.equal(lines.at(-1).split(',')[24],'0.6')
+assert.equal(lines.at(-1).split(',')[0],'BTCUSD')
+assert.ok(lines.at(-1).includes('sube,acierto,sube,acierto'))
+assert.equal((await exportFlow(link,'ETH',t+3610)).trim().split('\r\n').length,1)
+assert.equal(await exportFlow(link,'=BAD',t),null)
+const c=await ledger(link,'BTCUSDT',t+3610,'Kraken')
+assert.equal(c.flowTest.hits,1)
+assert.equal(c.flowTest.above,1)
+liveDB.close()

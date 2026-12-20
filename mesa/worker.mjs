@@ -1,4 +1,4 @@
-import {dashboard,recordFlow} from './flow-market.mjs'
+import {dashboard,recordFlow,exportFlow} from './flow-market.mjs'
 import {livePanel,recordSpotHour,archive,archiveCSV} from './radar.mjs'
 import {eventFile} from './calendar.mjs'
 import {trialReport} from './gravity.mjs'
@@ -31,6 +31,13 @@ export default {
     if(['GET','HEAD'].includes(req.method)&&['/mesa/spot/mercados','/mesa/spot/markets.js','/mesa/spot/markets.css'].includes(path)){
       const [file,mime]=path.endsWith('.css')?['markets.css','text/css']:path.endsWith('.js')?['markets.js','application/javascript']:['markets.html','text/html']
       return new Response(req.method==='HEAD'?null:files[file],{headers:{...security,'Content-Type':mime+'; charset=utf-8'}})
+    }
+    if(path==='/mesa/spot/muestras.csv'&&req.method==='GET'){
+      const key=u.searchParams.get('par')
+      try{
+        const csv=await exportFlow(env.HISTORY,key)
+        return csv?download(csv,'text/csv','AliceLabs-'+(key||'Mercados')+'-24h.csv'):json({error:'Activo desconocido.'},400)
+      }catch{return json({error:'No se pudieron verificar las muestras.'},503)}
     }
     if(path==='/mesa/spot/pulso'&&req.method==='GET'){
       try{

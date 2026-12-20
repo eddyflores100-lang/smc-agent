@@ -87,6 +87,8 @@ function derivative(f){
   set('futStamp',f?direction+' Fuente de derivados de Kraken, '+when(f.stamp,true,true)+' Quito.':'')
 }
 function priceCard(q,d){
+  set('one','CSV de '+key)
+  $('one').href='/mesa/spot/muestras.csv?par='+key
   document.title=key+' / USD · Mercados 24/7 · AliceLabs'
   set('symbol',names[key]+' / USD')
   set('price',value(q?.price))

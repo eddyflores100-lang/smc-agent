@@ -84,7 +84,7 @@ export function trades(raw,t){
 async function historyFor(k,slot,scheduled,predict){
   const url='OHLC?pair='+k+'&interval=60'
   const failed=[]
-  for(const path of (predict||!scheduled?[url,url+'&since='+(slot-150*3600),url+'&since='+(slot-28*3600)]:[url+'&since='+(slot-28*3600)])){
+  for(const path of (predict||!scheduled?[url,url+'&since='+(slot-150*3600),url+'&since='+(slot-28*3600)]:[url+'&since='+(slot-28*3600),url])){
     try{
       const {body}=await kr(path,scheduled?0:45)
       const raw=seriesValue(body)
@@ -141,11 +141,12 @@ export async function details(q,origin,scheduled=false){
 // Funding is reported by sign because the absolute units depend on the contract.
 export function futuresSnapshot(body,t){
   const stamp=Date.parse(body?.serverTime)/1000
-  if(!recent(stamp,t,180)||!Array.isArray(body.tickers)||body.result!=='success')return {}
+  const values=body?.ticker?[body.ticker]:body?.tickers
+  if(!recent(stamp,t,180)||!Array.isArray(values)||body.result!=='success')return {}
   const selected={}
   for(const key of pairs){
     const symbol='PF_'+names[key]
-    const obj=body.tickers.find(v=>v.symbol===symbol)
+    const obj=values.find(v=>v?.symbol===symbol)
     if(!obj||obj.suspended||!positive(obj.markPrice)||!positive(obj.indexPrice)||
        !Number.isFinite(obj.openInterest)||obj.openInterest<0||Math.abs(obj.markPrice/obj.indexPrice-1)>.1)continue
     selected[key]={symbol,stamp,mark:obj.markPrice,index:obj.indexPrice,openInterest:obj.openInterest,
@@ -153,13 +154,18 @@ export function futuresSnapshot(body,t){
   }
   return selected
 }
-async function derivatives(){
+async function derivative(pair){
   try{
-    const res=await fetch('https://futures.kraken.com/derivatives/api/v3/tickers',{
-      cf:{cacheEverything:true,cacheTtl:45},redirect:'manual',signal:AbortSignal.timeout(4200)})
-    if(!res.ok)return {}
-    return futuresSnapshot(await res.json(),now())
-  }catch{return {}}
+    const res=await fetch('https://futures.kraken.com/derivatives/api/v3/tickers/PF_'+names[pair],{
+      headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:20},redirect:'manual',signal:AbortSignal.timeout(4200)})
+    if(!res.ok)return {error:'HTTP '+res.status}
+    const body=await res.json()
+    const t=now(),stamp=Date.parse(body?.serverTime)/1000
+    if(!Number.isFinite(stamp))return {error:'invalid'}
+    if(!recent(stamp,t,180))return {error:'stale',stamp}
+    const contract=futuresSnapshot(body,t)[pair]
+    return contract?{contract}:{error:'incomplete'}
+  }catch(e){return {error:safe(e)}}
 }
 // Independent, prospective comparator. Evidence must be present BEFORE its hourly close.
 // Missing data are distinct from a measured lack of agreement. No late reconstruction.
@@ -177,6 +183,7 @@ export function sample(q,d,slot,issued){
   const {book,flow,cash,trades,end}=d
   const ready=slot%3600===0&&slot===end&&Number.isFinite(d.p)&&d.p>=0&&d.p<=1&&[-1,0,1].includes(d.side)
   const payload={book,flow,cash,trades,end,start:d.start,last:d.last,price:q.price,tradePrice:d.tradePrice,change:d.change,volume:d.volume,count:d.count,
+    barError:d.barError||null,flowError:d.flowError||null,futuresError:d.futuresError||null,
     futures:d.futures||null,flowVersion:slot%3600===0?1:null,flowSide:orderFlowTest(d,slot,issued),
     p:ready?d.p:null,side:ready?d.side:null}
   return [versionFor(q.venue),keyFor(q.pair,q.venue),slot,q.stamp,issued,q.bid,q.ask,JSON.stringify(payload)]
@@ -184,12 +191,12 @@ export function sample(q,d,slot,issued){
 export async function recordFlow(env,event){
   const slot=Math.floor(event.scheduledTime/300000)*300
   if(!Number.isSafeInteger(slot)||now()<slot||now()>slot+80)return
-  const [quotes,contracts]=await Promise.all([tickers(true),derivatives()])
+  const quotes=await tickers(true)
   const jobs=await Promise.all(quotes.map(async q=>{
     if(q.error)return null
-    const d=await details(q,slot,true)
+    const [d,f]=await Promise.all([details(q,slot,true),derivative(q.pair)])
     if(!d.book)return null
-    const row=sample(q,{...d,futures:contracts[q.pair]},slot,now())
+    const row=sample(q,{...d,futures:f.contract,futuresError:f.error},slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
   }))
   if(jobs.some(Boolean))await env.HISTORY.batch(jobs.filter(Boolean))
@@ -283,10 +290,37 @@ export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old,eur,gbp,contracts]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),derivatives()])
+  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),derivative(pair)])
   if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
   const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))
-  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:contracts[pair]??null,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
+  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:f.contract??null,futuresError:f.error??null,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
+}
+
+// Download only stored market data. Requesting a file never triggers a forecast.
+const iso=t=>Number.isFinite(t)?new Date(t*1000).toISOString():''
+const num=x=>Number.isFinite(x)?x:''
+const direction=x=>x===1?'sube':x===-1?'baja':x===0?'sin_senal':''
+const verdict={missing:'sin_cierre',flat:'empate',hit:'acierto',miss:'error',pass:'sin_senal',incomplete:'sin_calculo',pending:'pendiente'}
+export async function exportFlow(db,filter,t=now()){
+  const requested=pairs.filter(k=>filter==null||filter===k.slice(0,-4))
+  if(!requested.length)return null
+  const lines=['par,origen_utc,libro_utc,guardado_utc,fuente_precio,bid_usd,ask_usd,medio_usd,libro_compra_fraccion,inicio_muestra_utc,fin_muestra_utc,operaciones,importe_usd,compras_fraccion,marca_perpetuo_usd,interes_abierto,perpetuo_utc,modelo,resultado_modelo,regla_flujo,resultado_flujo,cierre_utc,bid_final,ask_final,estimacion_alza,indice_perpetuo_usd,signo_financiacion']
+  const sql=`SELECT a.slot,a.stamp,a.issued,a.bid,a.ask,a.payload,b.bid endBid,b.ask endAsk,b.stamp closeStamp FROM flow_ticks a
+    LEFT JOIN flow_ticks b ON a.slot%3600=0 AND b.pair=a.pair AND b.version=a.version AND b.slot=a.slot+3600 AND b.issued<=?
+    WHERE a.version=? AND a.pair=? AND a.slot>? AND a.issued<=? ORDER BY a.slot DESC`
+  for(const pair of requested){
+    const {results}=await db.prepare(sql).bind(t,altVersion,names[pair],t-86400,t).all()
+    for(const r of results){
+      const x=JSON.parse(r.payload),hourly=r.slot%3600===0
+      const score=side=>verdict[result({...r,side},t)]
+      lines.push([pair.slice(0,-4)+'USD',iso(r.slot),iso(r.stamp),iso(r.issued),x.book?.bid?'Kraken_depth':'Kraken_ticker',
+        num(r.bid),num(r.ask),num((r.bid+r.ask)/2),num(x.book?.share),iso(x.start),iso(x.last),num(x.trades),
+        num(x.cash),num(x.flow),num(x.futures?.mark),num(x.futures?.openInterest),iso(x.futures?.stamp),
+        direction(x.side),hourly?score(x.side):'',direction(x.flowSide),hourly&&x.flowVersion===1?score(x.flowSide):'',
+        iso(r.closeStamp),num(r.endBid),num(r.endAsk),num(x.p),num(x.futures?.index),num(x.futures?.funding)].join(','))
+    }
+  }
+  return lines.join('\r\n')+'\r\n'
 }
