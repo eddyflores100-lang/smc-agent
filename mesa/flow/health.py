@@ -1,10 +1,19 @@
 """Only public GETs on the published application. No account interaction."""
 import json, time
-from urllib.request import urlopen
+from playwright.sync_api import sync_playwright
+import shutil
+p=sync_playwright().start()
+browser=p.chromium.launch(executable_path=shutil.which('google-chrome'),headless=True)
+page=browser.new_page(locale='es-EC')
+assert page.goto('https://smc.utalabs.tech/mesa/spot',wait_until='domcontentloaded').ok
 URL='https://smc.utalabs.tech/mesa/spot/pulso?par='
 pairs=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','PAXGUSDT']
 for pair in pairs:
-    with urlopen(URL+pair,timeout=25) as r: state=json.load(r)
+    state=page.evaluate("""async url=>{
+      const r=await fetch(url,{cache:'no-store'})
+      if(!r.ok)throw Error('Página no disponible '+r.status)
+      return r.json()
+    }""",URL+pair)
     assert state['pair']==pair and abs(state['now']-time.time())<90
     assert len(state['legacy'])==5 and state['live'] is not None
     s=state['selected']
@@ -17,3 +26,6 @@ for pair in pairs:
     assert 'side' not in s and 'p' not in s
     assert len(s['bars'])==25 and s['bars'][-1][0]==s['end']<=state['now']
     assert all(b[0]-a[0]==3600 for a,b in zip(s['bars'],s['bars'][1:]))
+
+browser.close()
+p.stop()
