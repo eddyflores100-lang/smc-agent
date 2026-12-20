@@ -127,7 +127,12 @@ function derivative(f){
   set('futureName',f?.symbol||'')
   set('funding',f?f.venue+' · Precio de marca '+value(f.mark)+' '+f.currency+' · Referencia '+value(f.index)+' '+f.currency+' · Interés abierto '+fmt(f.openInterest,3)+' unidades del contrato.':'Sin datos recientes del contrato perpetuo de este activo.')
   const direction=f?.funding===1?'Los compradores pagan a los vendedores.':f?.funding===-1?'Los vendedores pagan a los compradores.':f?.funding===0?'Tasa de financiación nula.':'Tasa de financiación sin confirmar.'
-  set('futStamp',f?direction+' Respuesta de las '+when(f.stamp,true,true)+' Quito. '+(f.currency==='USDT'?'El contrato cotiza en USDT. ':'')+'Los pronósticos se evalúan con el precio al contado en USD.':'')
+  const rate=Number.isFinite(f?.rate)?'Financiación '+fmt(100*f.rate,6)+' %. ':''
+  set('futStamp',f?rate+direction+' Respuesta de las '+when(f.stamp,true,true)+' Quito. '+(f.currency==='USDT'?'El contrato cotiza en USDT. ':'')+'Los pronósticos se evalúan con el precio al contado en USD.':'')
+  const obs=report?.scan?.assets?.find(r=>r.symbol===key)
+  const moves=[5,15,60].filter(n=>Number.isFinite(obs?.['interest'+n])).map(n=>n+' min '+signed(obs['interest'+n]))
+  set('oiChange',moves.length?'Cambio del interés abierto en Hyperliquid hasta las '+when(report.scan.slot)+' Quito · '+moves.join(' · '):'')
+  $('oiChange').hidden=!moves.length
 }
 function priceCard(q,d){
   set('one','CSV de '+key)
@@ -170,6 +175,19 @@ function receipts(s,d,q){
   const state={hit:'Acierto',miss:'Fallo',pass:'Sin señal',pending:'Pendiente',incomplete:'Sin cálculo',missing:'Sin cierre',flat:'Empate'}
   const active=q?.price&&current&&first.outcome==='pending'&&first.side
   set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' hasta las '+when(first.slot+3600)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
+  set('explainCall',current&&Number.isFinite(first.p)?'Estimación de subida al registrar la hora · '+percent(first.p)+'. '+(first.side===0?'Quedó entre 45 % y 55 %, por eso el modelo se abstuvo. ':'')+'La estimación es distinta de la tasa de aciertos medida.':'')
+  set('targetAsset',s?.progress?key+'/USD · Desde el inicio del registro en Kraken. Cada método se mide por separado.':'Registro aún sin verificar.')
+  $('targetRows').replaceChildren()
+  for(const [title,m] of [['Modelo de precios',s?.progress],['Libro y operaciones',s?.flowTest?.progress]]){
+    if(!m)continue
+    const block=node('article')
+    block.append(node('h3',title+' · '+(m.goal?'Meta observada':'Sin validar')))
+    const score=m.n?m.hits+' de '+m.n+' ('+percent(m.hits/m.n)+')':'Sin cierres evaluables'
+    block.append(node('p',score+' · '+Math.max(0,100-m.n)+' cierres para completar el mínimo de 100.'))
+    block.append(node('p',m.weeks+' semanas con resultados · '+Math.floor(m.span/86400)+' días · '+percent(m.coverage)+' de las horas registradas con señal · '+m.missing+' sin cierre.'))
+    if(m.n)block.append(node('p','La mejor dirección constante habría acertado '+m.constant+' de '+m.n+'.'))
+    $('targetRows').append(block)
+  }
   set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas ('+percent(s.hits/s.n)+'). '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
   const flow=s?.flowTest, signal=flow?.latest
   const live=signal?.outcome==='pending'&&q?.price&&signal.slot+3600>report.now

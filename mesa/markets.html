@@ -42,7 +42,9 @@
 <div class="bar foot"><span id="first"></span><span id="hover"></span><span id="final"></span></div>
 <div class="three"><div>Mejor compra<b id="bid">—</b></div><div>Mejor venta<b id="ask">—</b></div><div>Volumen 24 h<b id="volume">—</b></div></div>
 <details id="futures" open><summary>Contrato perpetuo <span id="futureName"></span></summary>
-<p id="funding">Verificando datos del contrato.</p><p id="futStamp"></p></details>
+<p id="funding">Verificando datos del contrato.</p><p id="futStamp"></p>
+<p id="oiChange"></p>
+<p>El interés abierto mide contratos que siguen vigentes. Un aumento por sí solo no indica si el precio subirá o bajará.</p></details>
 <details><summary>Ver cierres por hora</summary><div id="points" class="scroll"></div></details>
 </section>
 <section class="panel">
@@ -60,7 +62,12 @@
 </div>
 <section class="panel section">
 <div class="bar"><h2>Pronósticos a una hora</h2><span class="badge" id="model">Registro directo</span></div>
-<div id="signal"></div><p id="live"></p><p id="recentStudy"></p>
+<div id="signal"></div><p id="explainCall"></p><p id="live"></p>
+<details id="target"><summary>¿Qué falta para superar el 76 %?</summary>
+<p id="targetAsset"></p><div id="targetRows"></div>
+<p>Para cada método y activo se exigen más del 76 % de aciertos, al menos 100 señales evaluadas, ocho semanas con resultados, 56 días entre la primera señal evaluada y el último cierre, una cobertura mínima del 5 %, ningún cierre perdido y más aciertos que la mejor dirección constante en esas mismas horas. Alcanzar la meta en una muestra no garantiza su repetición.</p>
+</details>
+<p id="recentStudy"></p>
 <p>El modelo de Kraken busca situaciones similares en los cierres anteriores. Solo emite una señal si la estimación se separa del 50 % en cinco puntos o más. Se comprueba el cambio del precio medio una hora después.</p>
 <details id="shadow"><summary>¿Coinciden el libro y las operaciones?</summary>
 <p id="flowTestResult"></p><p id="flowTestStats"></p>

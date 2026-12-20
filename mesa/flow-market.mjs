@@ -1,4 +1,4 @@
-import {parseBBO} from './radar-engine.mjs'
+import {parseBBO,confirmed} from './radar-engine.mjs'
 import {forecast} from './model.mjs'
 import {pairs,hour,vector,probability} from './flow-features.mjs'
 import data from './flow-data.mjs'
@@ -169,7 +169,7 @@ export function perpetualSnapshot(body,stamp,t){
     const [mark,index,openInterest,rate]=[q.markPx,q.oraclePx,q.openInterest,q.funding].map(parse)
     if(!positive(mark)||!positive(index)||!positive(openInterest)||Math.abs(mark/index-1)>.1)continue
     contracts[key]={symbol:symbol+'-PERP',venue:'Hyperliquid',currency:'USDT',stamp,mark,index,openInterest,
-      funding:Number.isFinite(rate)?Math.sign(rate):null}
+      rate:Number.isFinite(rate)?rate:null,funding:Number.isFinite(rate)?Math.sign(rate):null}
   }
   return contracts
 }
@@ -230,6 +230,20 @@ export function result(row,t){
   if(!delta)return 'flat'
   return Math.sign(delta)===row.side?'hit':'miss'
 }
+// A target is evaluated per instrument and per method. Never pool correlated markets to qualify.
+export function progress(rows){
+  const closed=rows.filter(r=>['hit','miss'].includes(r.outcome))
+  const selected=rows.filter(r=>r.side===1||r.side===-1).length
+  const missing=rows.filter(r=>r.outcome==='missing').length
+  const n=closed.length,hits=closed.filter(r=>r.outcome==='hit').length
+  const rises=closed.filter(r=>r.endBid+r.endAsk>r.bid+r.ask).length
+  const constant=Math.max(rises,n-rises)
+  const weeks=new Set(closed.map(r=>Math.floor((r.slot+3*86400)/604800))).size
+  const span=n?closed.reduce((x,r)=>Math.max(x,r.slot+3600),0)-closed.reduce((x,r)=>Math.min(x,r.slot),Infinity):0
+  const coverage=rows.length?selected/rows.length:0
+  const goal=confirmed({hits,n,span,weeks,coverage,better:hits>constant,missing})
+  return {n,hits,constant,weeks,span,coverage,selected,missing,goal}
+}
 export async function ledger(db,pair,t,venue){
   const sql=`SELECT a.slot,a.stamp,a.issued,a.bid,a.ask,json_extract(a.payload,'$.side') side,
     json_extract(a.payload,'$.p') p,json_extract(a.payload,'$.flowVersion') flowVersion,
@@ -246,8 +260,8 @@ export async function ledger(db,pair,t,venue){
     hits:resolved.filter(r=>r.outcome==='hit').length,above:resolved.filter(r=>r.outcome==='hit'&&
       (r.side===1?r.endBid>r.ask:r.endAsk<r.bid)).length,
     up:resolved.filter(r=>r.endBid+r.endAsk>r.bid+r.ask).length,
-    latest:checks.length?{slot:checks[0].slot,side:checks[0].side,outcome:checks[0].outcome}:null}
-  return {flowTest,hours:rows.length,n:counted.length,hits:counted.filter(r=>r.outcome==='hit').length,
+    progress:progress(checks),latest:checks.length?{slot:checks[0].slot,side:checks[0].side,outcome:checks[0].outcome}:null}
+  return {flowTest,progress:progress(rows),hours:rows.length,n:counted.length,hits:counted.filter(r=>r.outcome==='hit').length,
     above:counted.filter(r=>r.side===1?r.endBid>r.ask:r.endAsk<r.bid).length,
     missing:rows.filter(r=>r.outcome==='missing').length,recent:rows.slice(0,24)}
 }
@@ -309,12 +323,12 @@ export async function legacy(db){
 export async function marketScan(db,t){
   const latest=t-t%300,hr=t-t%3600
   const slots=new Set(Array.from({length:24},(_,i)=>hr-i*3600))
-  for(const s of [latest,latest-300])for(const delay of [0,900,3600])slots.add(s-delay)
+  for(const s of [latest,latest-300])for(const delay of [0,300,900,3600])slots.add(s-delay)
   const ids=pairs.map(k=>names[k])
   const params=xs=>xs.map(()=>'?').join(',')
   const query=`SELECT pair,slot,stamp,issued,bid,ask,json_extract(payload,'$.side') side,
     json_extract(payload,'$.flowSide') flowSide,json_extract(payload,'$.flowVersion') flowVersion,
-    json_extract(payload,'$.last') lastTrade,json_extract(payload,'$.flow') flow
+    json_extract(payload,'$.last') lastTrade,json_extract(payload,'$.flow') flow,json_extract(payload,'$.futures') contract
     FROM flow_ticks WHERE version=? AND pair IN (${params(ids)}) AND slot IN (${params([...slots])}) AND issued<=?`
   const {results}=await db.prepare(query).bind(altVersion,...ids,...slots,t).all()
   const index=new Map(results.map(r=>[r.pair+'-'+r.slot,r]))
@@ -329,7 +343,15 @@ export async function marketScan(db,t){
       return (r.bid+r.ask)/(old.bid+old.ask)-1
     }
     const flow=recent(r.lastTrade,r.issued,120)&&Number.isFinite(r.flow)&&r.flow>=0&&r.flow<=1?r.flow:null
-    return {symbol,stamp:r.stamp,short:movement(900),hour:movement(3600),spread:20000*(r.ask-r.bid)/(r.ask+r.bid),flow}
+    const interest=delay=>{
+      const a=JSON.parse(get(name,slot-delay)?.contract||'null'),b=JSON.parse(r.contract||'null')
+      if(!a||!b||a.venue!==b.venue||a.currency!==b.currency||a.symbol!==b.symbol||b.venue!=='Hyperliquid'||
+        !positive(a.openInterest)||!positive(b.openInterest)||!positive(a.stamp)||!positive(b.stamp)||
+        Math.abs(b.stamp-a.stamp-delay)>90)return null
+      return b.openInterest/a.openInterest-1
+    }
+    return {symbol,stamp:r.stamp,short:movement(900),hour:movement(3600),spread:20000*(r.ask-r.bid)/(r.ask+r.bid),flow,
+      interest5:interest(300),interest15:interest(900),interest60:interest(3600)}
   })
   function summary(field){
     const v={hours:0,valid:0,pass:0,pending:0,flat:0,missing:0,n:0,hits:0,above:0,up:0}
@@ -372,7 +394,7 @@ const verdict={missing:'sin_cierre',flat:'empate',hit:'acierto',miss:'error',pas
 export async function exportFlow(db,filter,t=now()){
   const requested=pairs.filter(k=>filter==null||filter===k.slice(0,-4))
   if(!requested.length)return null
-  const lines=['par,origen_utc,libro_utc,guardado_utc,fuente_precio,bid_usd,ask_usd,medio_usd,libro_compra_fraccion,inicio_muestra_utc,fin_muestra_utc,operaciones,importe_usd,compras_fraccion,marca_perpetuo_usd,interes_abierto,perpetuo_utc,modelo,resultado_modelo,regla_flujo,resultado_flujo,cierre_utc,bid_final,ask_final,estimacion_alza,indice_perpetuo_usd,signo_financiacion,fuente_perpetuo,marca_perpetuo_usdt,indice_perpetuo_usdt']
+  const lines=['par,origen_utc,libro_utc,guardado_utc,fuente_precio,bid_usd,ask_usd,medio_usd,libro_compra_fraccion,inicio_muestra_utc,fin_muestra_utc,operaciones,importe_usd,compras_fraccion,marca_perpetuo_usd,interes_abierto,perpetuo_utc,modelo,resultado_modelo,regla_flujo,resultado_flujo,cierre_utc,bid_final,ask_final,estimacion_alza,indice_perpetuo_usd,signo_financiacion,fuente_perpetuo,marca_perpetuo_usdt,indice_perpetuo_usdt,tasa_financiacion_fraccion']
   const sql=`SELECT a.slot,a.stamp,a.issued,a.bid,a.ask,a.payload,b.bid endBid,b.ask endAsk,b.stamp closeStamp FROM flow_ticks a
     LEFT JOIN flow_ticks b ON a.slot%3600=0 AND b.pair=a.pair AND b.version=a.version AND b.slot=a.slot+3600 AND b.issued<=?
     WHERE a.version=? AND a.pair=? AND a.slot>? AND a.issued<=? ORDER BY a.slot DESC`
@@ -387,7 +409,7 @@ export async function exportFlow(db,filter,t=now()){
         num(x.cash),num(x.flow),usdt?'':num(x.futures?.mark),num(x.futures?.openInterest),iso(x.futures?.stamp),
         direction(x.side),hourly?score(x.side):'',direction(x.flowSide),hourly&&x.flowVersion===1?score(x.flowSide):'',
         iso(r.closeStamp),num(r.endBid),num(r.endAsk),num(x.p),usdt?'':num(x.futures?.index),num(x.futures?.funding),
-        x.futures?(usdt?(x.futures.venue==='Hyperliquid'?'Hyperliquid':'Bitget'):'Kraken'):'',usdt?num(x.futures.mark):'',usdt?num(x.futures.index):''].join(','))
+        x.futures?(usdt?(x.futures.venue==='Hyperliquid'?'Hyperliquid':'Bitget'):'Kraken'):'',usdt?num(x.futures.mark):'',usdt?num(x.futures.index):'',num(x.futures?.rate)].join(','))
     }
   }
   return lines.join('\r\n')+'\r\n'

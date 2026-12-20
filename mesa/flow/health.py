@@ -26,6 +26,13 @@ for pair in pairs:
         assert f['mark']>0 and f['index']>0 and f['openInterest']>=0 and -2<=state['now']-f['stamp']<=190
         assert (f['venue'],f['currency']) in [('Hyperliquid','USDT'),('Kraken','USD')]
     assert 'flowTest' in state['live']
+    for method in [state['live'],state['live']['flowTest']]:
+        metric=method['progress']
+        assert metric['n']==method['n'] and metric['hits']==method['hits']
+        assert 0<=metric['coverage']<=1
+        assert metric['goal']==(100*metric['hits']>76*metric['n'] and metric['n']>=100
+                and metric['weeks']>=8 and metric['span']>=56*86400 and metric['coverage']>=0.05
+                and metric['hits']>metric['constant'] and metric['missing']==0)
     print('LEDGER',pair,{k:v for k,v in state['live'].items() if k!='recent'},flush=True)
     scan=state['scan']
     assert len(scan['assets'])==6 and 0<=state['now']-scan['slot']<=395
@@ -96,7 +103,7 @@ for width in [320,360,412,1440]:
         assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,h)
         assert page.evaluate("""k=>{let a=[...document.querySelectorAll('#scanRows button')].map(x=>Math.abs(report.scan.assets.find(i=>i.symbol===x.firstElementChild.textContent)[k]??0));return a.every((v,i)=>i===0||a[i-1]>=v)}""",h)
     page.locator('#scanRows button').filter(has_text='SOL').click()
-    page.wait_for_function("document.querySelector('#marketSOL').getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25",timeout=22000)
+    page.wait_for_function("()=>document.querySelector('#marketSOL').getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25",timeout=22000)
     page.locator('#sweep summary').click()
     for k in (['BTC','ETH','SOL','XRP','BNB','PAXG'] if width==360 else ['ETH','BTC']):
         page.locator('#market'+k).click()
@@ -122,6 +129,9 @@ for width in [320,360,412,1440]:
     assert page.locator('html').get_attribute('data-skin')=='day'
     page.locator('#shadow summary').click()
     assert page.locator('#flowTestResult').inner_text()
+    page.locator('#target summary').click()
+    assert page.locator('#targetRows article').count()==2
+    assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'target')
     assert page.locator('#funding').inner_text()
     if width==360:
         for selector in ['#one','#all']:
@@ -156,7 +166,7 @@ for width in [320,360,412,1440]:
                     tally[1]+=int(r[result]=='acierto')
                     resolved+=1
             if selector=='#all':
-                view=page.evaluate('report.scan')
+                view=page.evaluate('()=>report.scan')
                 if view['slot']==max(int(datetime.fromisoformat(r['origen_utc']).timestamp()) for r in rows):
                     for name,(n,hits) in counts.items():
                         assert [view[name]['n'],view[name]['hits']]==[n,hits]
