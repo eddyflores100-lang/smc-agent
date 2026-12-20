@@ -73,10 +73,18 @@ for width in [320,360,412,1440]:
     assert 'NaN' not in page.locator('body').inner_text() and not errs,errs
     page.route('**/mesa/spot/pulso*',lambda r:r.abort())
     page.locator('#reload').click()
-    page.wait_for_function("document.querySelector('#status').textContent.includes('Sin actualización')",timeout=14000)
+    page.locator('#status').filter(has_text='Sin actualización').wait_for(timeout=14000)
     assert page.locator('#price').inner_text()=='—'
     assert page.locator('#problem').is_visible()
     assert not errs,errs
+    if width==412:
+        page.unroute('**/mesa/spot/pulso*')
+        for market in ['EURUSD','GBPUSD','NAS100','BTCUSD']:
+            response=page.goto('https://smc.utalabs.tech/mesa/inicio?s='+market+'&modo=mesa',wait_until='domcontentloaded',timeout=18000)
+            assert response.ok
+            page.locator('#ticker').filter(has_text=market).wait_for(state='attached',timeout=12000)
+            assert page.locator('a[href="/mesa/spot/mercados"]').count()>0
+            print('LEGACY navigation',market,'overflow',page.evaluate('document.documentElement.scrollWidth-innerWidth'))
     print('VERIFIED controls, clock and offline protection',width)
     page.close()
 browser.close()
