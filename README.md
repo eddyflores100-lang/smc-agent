@@ -1,5 +1,7 @@
 # AliceLabs SMC · Terminal de mercados
 
+[Mercados 24/7](https://smc.utalabs.tech/mesa/spot/mercados) · [Capturas de las últimas 24 horas](https://smc.utalabs.tech/mesa/spot/muestras.csv) · [Metodología y resultados por activo](./mesa/MERCADOS.md)
+
 [Políticas](https://smc.utalabs.tech/mesa/politicas.html) · [Licencia](./LICENSE) · [Créditos](./THIRD_PARTY_NOTICES.md)
 
 [Simulador de oro por periodos](https://smc.utalabs.tech/mesa/simulador.html?s=XAUUSD&estudio=SPOT1H&periodo=forward) · [Método y resultados](./mesa/NEURAL.md) · [Comparaciones en CSV](./mesa/comparacion-horaria.csv)
