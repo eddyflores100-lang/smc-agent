@@ -30,6 +30,8 @@
 <div id="graph"><svg id="canvas" viewBox="0 0 640 204" preserveAspectRatio="none" aria-label="Cierres horarios" role="img"></svg><span id="noChart">Esperando cierres verificados</span></div>
 <div class="bar foot"><span id="first"></span><span id="hover"></span><span id="final"></span></div>
 <div class="three"><div>Mejor compra<b id="bid">—</b></div><div>Mejor venta<b id="ask">—</b></div><div>Volumen 24 h<b id="volume">—</b></div></div>
+<details id="futures" open><summary>Contrato perpetuo <span id="futureName"></span></summary>
+<p id="funding">Verificando datos del contrato.</p><p id="futStamp"></p></details>
 <details><summary>Ver cierres por hora</summary><div id="points" class="scroll"></div></details>
 </section>
 <section class="panel">
@@ -49,6 +51,9 @@
 <div class="bar"><h2>Pronósticos a una hora</h2><span class="badge" id="model">Registro directo</span></div>
 <div id="signal"></div><p id="live"></p><p id="recentStudy"></p>
 <p>El modelo de Kraken busca situaciones similares en los cierres anteriores. Solo emite una señal si la estimación se separa del 50 % en cinco puntos o más. Se comprueba el cambio del precio medio una hora después.</p>
+<details id="shadow"><summary>¿Coinciden el libro y las operaciones?</summary>
+<p id="flowTestResult"></p><p id="flowTestStats"></p>
+<p>Prueba separada en vivo. Se registra a la hora en punto si compras o ventas representan al menos el 55 % tanto en el libro como en las operaciones. Se requieren 20 transacciones o más y una en los últimos dos minutos. El resultado se comprueba una hora después. Esta regla aún está en evaluación.</p></details>
 <details id="receipts"><summary>Últimos registros en vivo</summary><div id="receiptsList" class="scroll"></div></details>
 <details id="history" open><summary>Prueba independiente en Binance · USDT</summary>
 <div class="tabs" role="group" aria-label="Muestra de evaluación">

@@ -80,6 +80,12 @@ function chart(bars=[]){
   set('first',when(bars[0][0],true));set('final',when(bars.at(-1)[0],true))
   for(const [t,v] of bars.slice().reverse())line('points',when(t,true),value(v)+' USD')
 }
+function derivative(f){
+  set('futureName',f?.symbol||'')
+  set('funding',f?'Precio de marca '+value(f.mark)+' USD · Índice '+value(f.index)+' USD · Interés abierto '+fmt(f.openInterest,3)+' unidades del contrato.':'Sin datos recientes del contrato perpetuo de este activo.')
+  const direction=f?.funding===1?'Los compradores pagan a los vendedores.':f?.funding===-1?'Los vendedores pagan a los compradores.':f?.funding===0?'Tasa de financiación nula.':'Tasa de financiación sin confirmar.'
+  set('futStamp',f?direction+' Fuente de derivados de Kraken, '+when(f.stamp,true,true)+' Quito.':'')
+}
 function priceCard(q,d){
   document.title=key+' / USD · Mercados 24/7 · AliceLabs'
   set('symbol',names[key]+' / USD')
@@ -118,6 +124,10 @@ function receipts(s,d,q){
   const active=q?.price&&current&&first.outcome==='pending'&&first.side
   set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' hasta las '+when(first.slot+3600)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
   set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas ('+percent(s.hits/s.n)+'). '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
+  const flow=s?.flowTest, signal=flow?.latest
+  const live=signal?.outcome==='pending'&&q?.price&&signal.slot+3600>report.now
+  set('flowTestResult',signal?'Registro del '+when(signal.slot,true)+' · '+(live?(signal.side===1?'Presión compradora':'Presión vendedora'):state[signal.outcome]) +'.':'Aún sin observaciones a la hora en punto.')
+  set('flowTestStats',flow?.n?flow.hits+' aciertos de '+flow.n+' señales. '+flow.above+' cubrieron el diferencial. La dirección constante habría acertado '+Math.max(flow.up,flow.n-flow.up)+'.':'Aún sin señales con cierre verificable.')
   const z=d?.recentAudit
   set('recentStudy',z?'Prueba reciente de '+key+'/USD con Kraken · '+(z.n?z.hits+' aciertos en '+z.n+' señales de '+z.hours+' horas con movimiento. ':'El filtro descartó las '+z.hours+' horas con movimiento. ')+(z.n?'La dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+' de ellas. ':'')+'Es una reconstrucción histórica con cierres horarios.':'Prueba reciente de Kraken pendiente de verificación.')
   $('receiptsList').replaceChildren()
@@ -176,7 +186,7 @@ function render(){
   const q=rows?.find(x=>x.pair===full(key))
   const d=report?.selected
   const total=rows?.filter(x=>!!x.price).length||0
-  paintTiles(rows);priceCard(q,d);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now);compare()
+  paintTiles(rows);priceCard(q,d);derivative(report?.futures);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now);compare()
   set('status',report?total+' de 6 cotizaciones · '+when(report.now,false,true)+' Quito':'Consultando cotizaciones…')
   const issue=report&&(!q?.price||!d?.bars||!d?.book||!Number.isFinite(d?.flow))
   $('problem').hidden=!issue

@@ -94,3 +94,19 @@ assert.deepEqual(compared.context,{n:1,hits:1,base:0,up:1,disagreements:1})
 assert.equal(compared.neural.n,1)
 assert.equal(compared.trend.n,2)
 assert.equal(compared.bayes.n,0)
+
+import {futuresSnapshot,orderFlowTest} from './flow-market.mjs'
+const rates={result:'success',serverTime:new Date(t*1000).toISOString(),tickers:[
+  {symbol:'PF_XBTUSD',markPrice:100,indexPrice:100,openInterest:10,fundingRate:-.01,suspended:false},
+  {symbol:'PF_ETHUSD',markPrice:100,indexPrice:100,openInterest:10,fundingRate:1,suspended:true}]}
+assert.deepEqual(Object.keys(futuresSnapshot(rates,t)),['BTCUSDT'])
+assert.equal(futuresSnapshot(rates,t).BTCUSDT.funding,-1)
+assert.deepEqual(futuresSnapshot(rates,t+181),{})
+const snapshot={trades:20,last:t-30,book:{stamp:t,share:.55},flow:.55,cash:100}
+assert.equal(orderFlowTest(snapshot,t,t+5),1)
+assert.equal(orderFlowTest({...snapshot,flow:.45},t,t+5),0)
+assert.equal(orderFlowTest({...snapshot,book:{stamp:t,share:.45},flow:.45},t,t+5),-1)
+assert.equal(orderFlowTest({...snapshot,last:t-130},t,t+5),null)
+assert.equal(orderFlowTest({...snapshot,trades:19},t,t+5),null)
+assert.equal(orderFlowTest(snapshot,t,t+91),null)
+assert.equal(orderFlowTest(snapshot,t+300,t+301),null)

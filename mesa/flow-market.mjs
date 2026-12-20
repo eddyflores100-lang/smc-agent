@@ -137,24 +137,59 @@ export async function details(q,origin,scheduled=false){
   const slot=origin-origin%3600
   return krakenDetails(q,slot,scheduled,scheduled&&origin===slot)
 }
+// Only the linear perpetual corresponding to the same USD instrument.
+// Funding is reported by sign because the absolute units depend on the contract.
+export function futuresSnapshot(body,t){
+  const stamp=Date.parse(body?.serverTime)/1000
+  if(!recent(stamp,t,180)||!Array.isArray(body.tickers)||body.result!=='success')return {}
+  const selected={}
+  for(const key of pairs){
+    const symbol='PF_'+names[key]
+    const obj=body.tickers.find(v=>v.symbol===symbol)
+    if(!obj||obj.suspended||!positive(obj.markPrice)||!positive(obj.indexPrice)||
+       !Number.isFinite(obj.openInterest)||obj.openInterest<0||Math.abs(obj.markPrice/obj.indexPrice-1)>.1)continue
+    selected[key]={symbol,stamp,mark:obj.markPrice,index:obj.indexPrice,openInterest:obj.openInterest,
+      funding:Number.isFinite(obj.fundingRate)?Math.sign(obj.fundingRate):null}
+  }
+  return selected
+}
+async function derivatives(){
+  try{
+    const res=await fetch('https://futures.kraken.com/derivatives/api/v3/tickers',{
+      cf:{cacheEverything:true,cacheTtl:45},redirect:'manual',signal:AbortSignal.timeout(4200)})
+    if(!res.ok)return {}
+    return futuresSnapshot(await res.json(),now())
+  }catch{return {}}
+}
+// Independent, prospective comparator. Evidence must be present BEFORE its hourly close.
+// Missing data are distinct from a measured lack of agreement. No late reconstruction.
+export function orderFlowTest(d,slot,issued){
+  if(slot%3600!==0||issued<slot||issued>slot+90||!recent(d.book?.stamp,issued,55)||
+      !recent(d.last,issued,120)||!Number.isSafeInteger(d.trades)||d.trades<20||
+      !Number.isFinite(d.cash)||d.cash<=0||![d.book.share,d.flow].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return null
+  if(d.book.share>=.55&&d.flow>=.55)return 1
+  if(d.book.share<=.45&&d.flow<=.45)return -1
+  return 0
+}
 export function sample(q,d,slot,issued){
   if(!q||q.error||!pairs.includes(q.pair)||!Number.isSafeInteger(slot)||slot%300||issued<slot||
       issued>slot+90||!recent(q.stamp,issued,55)||q.stamp<slot-55||!positive(q.bid)||!(q.ask>q.bid))return null
   const {book,flow,cash,trades,end}=d
   const ready=slot%3600===0&&slot===end&&Number.isFinite(d.p)&&d.p>=0&&d.p<=1&&[-1,0,1].includes(d.side)
   const payload={book,flow,cash,trades,end,start:d.start,last:d.last,price:q.price,tradePrice:d.tradePrice,change:d.change,volume:d.volume,count:d.count,
+    futures:d.futures||null,flowVersion:slot%3600===0?1:null,flowSide:orderFlowTest(d,slot,issued),
     p:ready?d.p:null,side:ready?d.side:null}
   return [versionFor(q.venue),keyFor(q.pair,q.venue),slot,q.stamp,issued,q.bid,q.ask,JSON.stringify(payload)]
 }
 export async function recordFlow(env,event){
   const slot=Math.floor(event.scheduledTime/300000)*300
   if(!Number.isSafeInteger(slot)||now()<slot||now()>slot+80)return
-  const quotes=await tickers(true)
+  const [quotes,contracts]=await Promise.all([tickers(true),derivatives()])
   const jobs=await Promise.all(quotes.map(async q=>{
     if(q.error)return null
     const d=await details(q,slot,true)
     if(!d.book)return null
-    const row=sample(q,d,slot,now())
+    const row=sample(q,{...d,futures:contracts[q.pair]},slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
   }))
   if(jobs.some(Boolean))await env.HISTORY.batch(jobs.filter(Boolean))
@@ -171,13 +206,22 @@ export function result(row,t){
 }
 export async function ledger(db,pair,t,venue){
   const sql=`SELECT a.slot,a.stamp,a.issued,a.bid,a.ask,json_extract(a.payload,'$.side') side,
-    json_extract(a.payload,'$.p') p,b.bid endBid,b.ask endAsk,b.stamp closeStamp
+    json_extract(a.payload,'$.p') p,json_extract(a.payload,'$.flowVersion') flowVersion,
+    json_extract(a.payload,'$.flowSide') flowSide,b.bid endBid,b.ask endAsk,b.stamp closeStamp
     FROM flow_ticks a LEFT JOIN flow_ticks b ON b.slot=a.slot+3600 AND b.pair=a.pair AND b.version=a.version
     WHERE a.version=? AND a.pair=? AND a.slot%3600=0 ORDER BY a.slot DESC`
   const {results}=await db.prepare(sql).bind(versionFor(venue),keyFor(pair,venue)).all()
   const rows=results.map(r=>({...r,outcome:result(r,t)}))
   const counted=rows.filter(r=>r.outcome==='hit'||r.outcome==='miss')
-  return {hours:rows.length,n:counted.length,hits:counted.filter(r=>r.outcome==='hit').length,
+  const eligible=rows.filter(r=>r.flowVersion===1)
+  const checks=eligible.map(r=>({...r,side:r.flowSide,outcome:result({...r,side:r.flowSide},t)}))
+  const resolved=checks.filter(r=>['hit','miss'].includes(r.outcome))
+  const flowTest={hours:eligible.length,valid:checks.filter(r=>r.side!=null).length,n:resolved.length,
+    hits:resolved.filter(r=>r.outcome==='hit').length,above:resolved.filter(r=>r.outcome==='hit'&&
+      (r.side===1?r.endBid>r.ask:r.endAsk<r.bid)).length,
+    up:resolved.filter(r=>r.endBid+r.endAsk>r.bid+r.ask).length,
+    latest:checks.length?{slot:checks[0].slot,side:checks[0].side,outcome:checks[0].outcome}:null}
+  return {flowTest,hours:rows.length,n:counted.length,hits:counted.filter(r=>r.outcome==='hit').length,
     above:counted.filter(r=>r.side===1?r.endBid>r.ask:r.endAsk<r.bid).length,
     missing:rows.filter(r=>r.outcome==='missing').length,recent:rows.slice(0,24)}
 }
@@ -239,10 +283,10 @@ export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old,eur,gbp]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t)])
+  const [quotes,old,eur,gbp,contracts]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),derivatives()])
   if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
   const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))
-  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
+  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:contracts[pair]??null,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
 }
