@@ -1,4 +1,4 @@
-import {dashboard,recordFlow,exportFlow} from './flow-market.mjs'
+import {dashboard,recordFlow,exportFlow,exchangeHours} from './flow-market.mjs'
 import {livePanel,recordSpotHour,archive,archiveCSV} from './radar.mjs'
 import {eventFile} from './calendar.mjs'
 import {trialReport} from './gravity.mjs'
@@ -31,6 +31,21 @@ export default {
     if(['GET','HEAD'].includes(req.method)&&['/mesa/spot/mercados','/mesa/spot/markets.js','/mesa/spot/markets.css'].includes(path)){
       const [file,mime]=path.endsWith('.css')?['markets.css','text/css']:path.endsWith('.js')?['markets.js','application/javascript']:['markets.html','text/html']
       return new Response(req.method==='HEAD'?null:files[file],{headers:{...security,'Content-Type':mime+'; charset=utf-8'}})
+    }
+    if(path==='/mesa/spot/global'&&req.method==='GET'){
+      try{
+        const stamp=Math.floor(Date.now()/1000),slot=stamp-stamp%300
+        const k=new Request(origin+'/mesa/spot/global?corte='+slot)
+        const cache=globalThis.caches?.default
+        const hit=await cache?.match(k).catch(()=>null)
+        if(hit)return json(await hit.json())
+        const data=await exchangeHours(stamp)
+        if(cache&&ctx){
+          const ttl=data.rows.some(r=>r.error)?30:240
+          ctx.waitUntil(cache.put(k,Response.json(data,{headers:{'Cache-Control':'public, max-age='+ttl}})).catch(()=>{}))
+        }
+        return json(data)
+      }catch{return json({error:'Faltan cierres de los contratos.'},503)}
     }
     if(path==='/mesa/spot/muestras.csv'&&req.method==='GET'){
       const key=u.searchParams.get('par')

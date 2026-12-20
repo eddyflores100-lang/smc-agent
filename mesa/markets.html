@@ -33,6 +33,16 @@
 <p id="breadth"></p>
 <p>Ordenado por la magnitud del cambio de precio, tanto al alza como a la baja. Pulsa una fila para abrir su gráfico. Las compras se miden sobre el importe negociado de la muestra. El diferencial entre compra y venta se expresa en puntos básicos. Un punto básico equivale al 0,01 %.</p>
 </details>
+<details id="global" class="panel section">
+<summary>Índices, materias primas y acciones <span class="badge">Perpetuos</span></summary>
+<p>Contratos de Hyperliquid · xyz. Pueden negociarse mientras el mercado de referencia está cerrado. Estos precios corresponden al contrato y quedan fuera de las estadísticas de acierto.</p>
+<p id="globalState" role="status">Abre esta sección para consultar las operaciones.</p>
+<div class="tabs" id="globalTabs" role="group" aria-label="Grupo de contratos"></div>
+<div class="worldRow worldHead"><span>Contrato</span><span>Cierre</span><span>1 hora</span><span>Operaciones<br>en 5 min</span></div>
+<div id="globalRows"></div>
+<p id="globalNote"></p>
+<div class="downloads"><button type="button" id="globalReload">Actualizar contratos</button><button type="button" id="globalCSV" disabled>Descargar CSV</button></div>
+</details>
 <div class="panels">
 <section class="panel chart">
 <div class="bar"><h2 id="symbol">Mercado al contado</h2><span class="badge" id="venue">Verificando</span></div>

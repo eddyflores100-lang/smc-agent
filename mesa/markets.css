@@ -121,6 +121,22 @@ nav{height:58px;gap:16px}.word{font-size:19px}.word svg{width:26px;height:26px}
 #strategyTotals small{display:block;color:var(--sub);margin-top:6px;font-size:13px}
 #targetRows article{margin-top:12px;padding:12px 15px;background:var(--fill);border-radius:12px}
 #targetRows p{margin-top:6px;font-size:14px}
+#global{padding:8px 20px}
+#global[open]{padding-bottom:18px}
+#global summary{padding:0;font-size:15px;min-height:44px}
+#global summary span{margin-left:auto}
+#globalState{color:var(--text)}
+.worldRow{display:grid;grid-template-columns:1.35fr 1fr .85fr .85fr;text-align:right;align-items:center;gap:8px;min-height:45px;padding:10px 0;border-bottom:1px solid var(--line)}
+.worldRow>*:first-child{text-align:left}
+.worldRow small{display:block;color:var(--sub);font-size:12px}
+.worldHead{color:var(--sub);font-size:13px}
+.downloads button{min-height:44px;background:var(--fill);color:var(--accent);padding:8px 14px;font-size:14px}
+.downloads button[disabled]{opacity:.55;cursor:default}
+@media(max-width:570px){
+  #global{padding:6px 10px}#global summary{font-size:13px;gap:5px}
+  .worldRow{gap:3px;font-size:clamp(11px,3.25vw,14px);grid-template-columns:1.2fr 1fr .8fr .84fr;overflow-wrap:anywhere}
+  .worldRow small{font-size:10px}.worldHead{font-size:11px}
+}
 @media(max-width:570px){
   #sweep{padding:6px 10px}
   #sweep summary{font-size:13px;gap:5px}

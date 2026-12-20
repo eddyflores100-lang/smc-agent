@@ -186,6 +186,58 @@ async function contracts(){
     return {data}
   }catch(e){return {error:safe(e),data:{}}}
 }
+// The xyz contracts are separate instruments. Expose completed trades only and keep them
+// out of spot forecasts. No order, account or symbol supplied by the caller is accepted.
+const universe=[
+  ['CL','Petróleo CL','materias'],['BRENT','Brent','materias'],['SILVER','Plata','materias'],
+  ['COPPER','Cobre','materias'],['GOLD','Oro','materias'],['NATGAS','Gas natural','materias'],
+  ['XYZ100','XYZ100','indices'],['SP500','SP500','indices'],['EUR','Euro','divisas'],['JPY','Yen','divisas'],
+  ['NVDA','NVIDIA','acciones'],['TSLA','Tesla','acciones'],['AAPL','Apple','acciones'],
+  ['MSFT','Microsoft','acciones'],['GOOGL','Alphabet','acciones'],['AMZN','Amazon','acciones']
+]
+export function contractBars(raw,coin,slot){
+  if(!Array.isArray(raw)||!Number.isSafeInteger(slot)||slot%300)throw Error('invalid')
+  const map=new Map()
+  for(const b of raw){
+    if(!Number.isSafeInteger(b.t)||b.t%300000||b.t<1000*(slot-3900)||b.t>=1000*slot)continue
+    if(b.s!==coin||b.i!=='5m'||b.T!==b.t+299999||!Number.isSafeInteger(b.n)||b.n<0)throw Error('invalid')
+    const end=b.t/1000+300
+    if(map.has(end))throw Error('invalid')
+    if(!b.n)continue
+    const [open,high,low,close,size]=[b.o,b.h,b.l,b.c,b.v].map(Number)
+    if(![open,high,low,close,size].every(positive)||Math.max(open,close)>high||Math.min(open,close)<low)throw Error('invalid')
+    map.set(end,{close,n:b.n})
+  }
+  const seen=[...map.keys()].filter(k=>k>slot-3600).sort((a,b)=>b-a)
+  const last=seen[0]??null
+  const change=delay=>map.has(slot)&&map.has(slot-delay)?map.get(slot).close/map.get(slot-delay).close-1:null
+  return {last,close:map.get(last)?.close??null,n:map.get(slot)?.n??0,intervals:seen.length,
+    trades:seen.reduce((total,k)=>total+map.get(k).n,0),short:change(900),hour:change(3600)}
+}
+async function xyz(body){
+  const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',redirect:'manual',
+    headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),
+    signal:AbortSignal.timeout(4000)})
+  if(!r.ok)throw Error('HTTP '+r.status)
+  if(!recent(Date.parse(r.headers.get('date'))/1000,now(),90))throw Error('stale')
+  return r.json()
+}
+export async function exchangeHours(t=now()){
+  const slot=t-t%300
+  const [meta]=await xyz({type:'metaAndAssetCtxs',dex:'xyz'})
+  if(!Array.isArray(meta?.universe))throw Error('invalid')
+  const listed=new Set(meta.universe.filter(c=>!c.isDelisted).map(c=>c.name))
+  const selected=universe.filter(([key])=>listed.has('xyz:'+key))
+  const rows=await Promise.all(selected.map(async ([key,label,group])=>{
+    const coin='xyz:'+key
+    try{
+      const bars=await xyz({type:'candleSnapshot',req:{coin,interval:'5m',startTime:1000*(slot-3900),endTime:slot*1000-1}})
+      return {coin,label,group,...contractBars(bars,coin,slot)}
+    }catch(e){return {coin,label,group,error:safe(e)}}
+  }))
+  if(!rows.some(r=>!r.error))throw Error('incomplete')
+  return {slot,source:'Hyperliquid · xyz',rows,checked:now()}
+}
 // Independent, prospective comparator. Evidence must be present BEFORE its hourly close.
 // Missing data are distinct from a measured lack of agreement. No late reconstruction.
 export function orderFlowTest(d,slot,issued){

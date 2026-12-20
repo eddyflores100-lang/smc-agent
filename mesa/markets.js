@@ -299,3 +299,76 @@ $('reload').onclick=refresh
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-stamp>60000)unavailable();refresh()}})
 setInterval(()=>{if(!document.hidden&&!busy)refresh()},30000)
 render();refresh()
+
+// Consult the public perpetual contracts only when the reader opens this section.
+const sectorNames={all:'Todos',materias:'Materias primas',indices:'Índices',divisas:'Divisas',acciones:'Acciones'}
+let world=null,sector='all',fetchingWorld=false,worldReceived=0
+function drawWorld(){
+  $('globalTabs').replaceChildren()
+  $('globalRows').replaceChildren()
+  const rows=world?.rows||[]
+  $('globalCSV').disabled=!rows.some(r=>!!r.last)
+  if(!world){set('globalNote','');return}
+  const visible=['all',...new Set(rows.map(r=>r.group))]
+  if(!visible.includes(sector))sector='all'
+  for(const code of visible){
+    const btn=node('button',sectorNames[code])
+    btn.dataset.sector=code
+    btn.setAttribute('aria-pressed',String(sector===code))
+    btn.onclick=()=>{sector=code;drawWorld()}
+    $('globalTabs').append(btn)
+  }
+  const selected=rows.filter(r=>sector==='all'||sector===r.group).sort((a,b)=>(b.n||0)-(a.n||0))
+  const recent=selected.filter(r=>r.n>0).length,missing=selected.filter(r=>!!r.error).length
+  set('globalState',recent+' de '+selected.length+' con operaciones entre '+when(world.slot-300)+' y '+when(world.slot)+' Quito.'+(missing?' Sin verificar · '+missing+'.':''))
+  for(const r of selected){
+    const row=node('div')
+    row.className='worldRow'
+    const title=node('b',r.label),price=node('span',r.last?value(r.close):'—')
+    title.append(node('small',r.coin))
+    price.append(node('small',r.last?when(r.last):r.error?'Sin datos':'Sin cierre'))
+    const move=node('span',Number.isFinite(r.hour)?signed(r.hour):'—')
+    move.className=r.hour>0?'pos':r.hour<0?'neg':''
+    row.append(title,price,move,node('strong',fmt(r.n,0)))
+    $('globalRows').append(row)
+  }
+  set('globalNote','Último cierre de cinco minutos con transacciones durante la hora, en las unidades del contrato. La variación exige cierres con operaciones en ambos extremos. El CSV incluye todos los grupos. Corte del '+when(world.slot,true)+' Quito.')
+}
+async function worldRefresh(){
+  if(fetchingWorld||!$('global').open||document.hidden)return
+  fetchingWorld=true
+  $('globalReload').disabled=true
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),18000)
+  set('globalState','Consultando operaciones cerradas…')
+  try{
+    const res=await fetch('/mesa/spot/global',{signal:c.signal,cache:'no-store'})
+    if(!res.ok)throw Error()
+    const data=await res.json(),clock=Date.parse(res.headers.get('date'))/1000
+    if(!Number.isFinite(clock)||!Number.isInteger(data.slot)||data.slot%300||clock-data.slot>330||clock<data.slot-2||
+      !Array.isArray(data.rows)||!data.rows.length||data.rows.some(r=>!/^xyz:[A-Z0-9]+$/.test(r.coin)||!sectorNames[r.group]))throw Error()
+    world=data;worldReceived=Date.now()
+  }catch{
+    world=null
+    set('globalState','Sin una consulta reciente. Vuelve a intentarlo en unos minutos.')
+  }finally{clearTimeout(timer);fetchingWorld=false;$('globalReload').disabled=false;drawWorld()}
+}
+$('global').ontoggle=()=>{if($('global').open)worldRefresh()}
+$('globalReload').onclick=worldRefresh
+$('globalCSV').onclick=()=>{
+  if(!world)return
+  const iso=s=>s?new Date(1000*s).toISOString():''
+  const csv=['contrato,corte_utc,ultimo_intervalo_utc,cierre,cambio_15min_fraccion,cambio_1h_fraccion,operaciones_5min,intervalos_con_operaciones_1h,operaciones_observadas_1h,estado']
+  for(const r of world.rows)csv.push([r.coin,iso(world.slot),iso(r.last),r.close,r.short,r.hour,r.n,r.intervals,r.trades,r.error?'sin_datos':r.n?'con_operaciones':'sin_operaciones_confirmadas'].join(','))
+  const a=node('a')
+  a.href=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}))
+  a.download='AliceLabs-contratos-'+world.slot+'.csv'
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function worldTick(){
+  if(document.hidden||!$('global').open||fetchingWorld)return
+  if(world&&Date.now()-worldReceived>330000){world=null;drawWorld()}
+  if(!world||Date.now()/1000-world.slot>=305)worldRefresh()
+}
+setInterval(worldTick,30000)
+document.addEventListener('visibilitychange',worldTick)
+if(location.hash==='#global')$('global').open=true
