@@ -96,6 +96,8 @@ def study(symbol):
     print('RESULT',symbol,json.dumps(report,separators=(',',':'),allow_nan=False),flush=True)
     i=np.flatnonzero(test)[-1]
     print('PARITY',symbol,json.dumps([x[i].tolist(),p[i]],separators=(',',':')),flush=True)
+    return a
 
 if __name__=='__main__':
-    for pair in PAIRS:study(pair)
+    from peers import compare
+    compare({pair:study(pair) for pair in PAIRS},stamp)

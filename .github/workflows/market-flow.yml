@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['mesa/flow/study.py','mesa/flow/features.mjs','mesa/flow-features.mjs','.github/workflows/market-flow.yml']
+    paths: ['mesa/flow/study.py','mesa/flow/peers.py','mesa/flow/features.mjs','mesa/flow-features.mjs','.github/workflows/market-flow.yml']
 permissions:
   contents: read
 jobs:
