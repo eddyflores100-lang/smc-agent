@@ -1,5 +1,7 @@
 """Only public GETs on the published application. No account interaction."""
-import json, time
+import csv, io, time
+from datetime import datetime
+from decimal import Decimal
 from playwright.sync_api import sync_playwright
 import shutil
 p=sync_playwright().start()
@@ -19,10 +21,11 @@ for pair in pairs:
     assert len(state['legacy'])==5
     s=state['selected']
     f=state.get('futures')
-    print('FUTURE',pair,f,flush=True)
+    print('FUTURE',pair,f,state.get('futuresError'),flush=True)
     if f:
         assert f['mark']>0 and f['index']>0 and f['openInterest']>=0 and -2<=state['now']-f['stamp']<=190
     assert 'flowTest' in state['live']
+    print('LEDGER',pair,{k:v for k,v in state['live'].items() if k!='recent'},flush=True)
     q=next(x for x in state['quotes'] if x['pair']==pair[:-1])
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
     if pair==pairs[0]:
@@ -97,6 +100,32 @@ for width in [320,360,412,1440]:
     page.locator('#shadow summary').click()
     assert page.locator('#flowTestResult').inner_text()
     assert page.locator('#funding').inner_text()
+    if width==360:
+        for selector in ['#one','#all']:
+            with page.expect_download(timeout=15000) as pending:
+                page.locator(selector).click()
+            file=pending.value
+            rows=list(csv.DictReader(io.StringIO(file.path().read_text(encoding='utf-8'))))
+            assert rows and all(0<Decimal(r['bid_usd'])<Decimal(r['ask_usd']) for r in rows)
+            assert len(set((r['par'],r['origen_utc']) for r in rows))==len(rows)
+            assert set(r['par'] for r in rows)==({k+'USD'} if selector=='#one' else {s[:-1] for s in pairs})
+            resolved=0
+            for r in rows:
+                issued=datetime.fromisoformat(r['guardado_utc'])
+                slot=datetime.fromisoformat(r['origen_utc'])
+                assert 0<=(issued-slot).total_seconds()<=90
+                if slot.minute:
+                    assert not any(r[field] for field in ['modelo','resultado_modelo','regla_flujo','resultado_flujo','estimacion_alza'])
+                for signal,result in [('modelo','resultado_modelo'),('regla_flujo','resultado_flujo')]:
+                    if r[result] not in ['acierto','error']:
+                        continue
+                    assert r[signal] in ['sube','baja']
+                    assert datetime.fromisoformat(r['cierre_utc'])>issued
+                    change=Decimal(r['bid_final'])+Decimal(r['ask_final'])-Decimal(r['bid_usd'])-Decimal(r['ask_usd'])
+                    assert change!=0
+                    assert ((change>0)==(r[signal]=='sube'))==(r[result]=='acierto')
+                    resolved+=1
+            print('CSV',selector,file.suggested_filename,len(rows),'scored',resolved,flush=True)
     page.locator('#receipts summary').click()
     page.locator('#canvas').press('ArrowLeft')
     assert page.locator('#hover').inner_text()
