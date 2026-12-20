@@ -20,7 +20,12 @@ for pair in pairs:
     s=state['selected']
     q=next(x for x in state['quotes'] if x['pair']==pair[:-1])
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
-    if pair==pairs[0]:print('SUMMARY',state['quotes'],flush=True)
+    if pair==pairs[0]:
+        print('SUMMARY',state['quotes'],flush=True)
+        for item in state['legacy']:
+            print('EVIDENCE',item['symbol'],item['n'],item['hits'],item['fx'],item['methods']['context'],flush=True)
+            for matchup in item['methods'].values():
+                assert max(matchup['hits'],matchup['base'])<=matchup['n']<=item['n']
     if 'error' in q or not s.get('book') or not s.get('bars'):
         failed.append(pair)
         continue
@@ -65,6 +70,10 @@ for width in [320,360,412,1440]:
     assert page.locator('[data-period=weekend]').get_attribute('aria-pressed')=='true'
     page.locator('[data-period=december]').click()
     assert 'USDT' in page.locator('#baseline').inner_text()
+    for code in ['EURUSD','GBPUSD','NAS100','XAUUSD','BTCUSD']:
+        page.locator('#otherSymbol').select_option(code)
+        assert page.locator('#otherRows .strategyRow').count()>=3
+        assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,code)
     page.locator('#skin').click()
     assert page.locator('html').get_attribute('data-skin')=='day'
     page.locator('#receipts summary').click()
