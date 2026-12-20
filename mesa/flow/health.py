@@ -33,7 +33,8 @@ for pair in pairs:
     else:
         assert 0<=s['flow']<=1 and s['trades']>=3
     assert q['venue']=='Kraken' and q['currency']=='USD'
-    print('RECENT',pair,s['recentAudit'])
+    print('RECENT',pair,s.get('recentAudit'),s.get('historySize'),s.get('historyErrors'))
+    if not s.get('recentAudit'):failed.append(pair+' history')
     assert 'side' not in s and 'p' not in s
     assert len(s['bars'])==25 and s['bars'][-1][0]==s['end']<=state['now']
     assert all(b[0]-a[0]==3600 for a,b in zip(s['bars'],s['bars'][1:]))
