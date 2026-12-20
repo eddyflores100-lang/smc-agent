@@ -1,0 +1,27 @@
+name: Verify six spot markets with traded volume and order flow
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mesa/flow/study.py','mesa/flow/features.mjs','mesa/flow-features.mjs','.github/workflows/market-flow.yml']
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q numpy==1.26.4 scipy==1.15.3 scikit-learn==1.6.1 requests==2.32.5
+      - run: python -u mesa/flow/study.py
