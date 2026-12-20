@@ -62,6 +62,15 @@
 <div class="bar"><h2>Otros mercados</h2><span class="badge">USD</span></div>
 <p>Registro de la mesa en dólares de los últimos 90 días. Solo se cuentan señales cuya hora de emisión y cuyos precios inicial y final permiten comprobar la dirección.</p>
 <div id="traditional"></div>
+<section class="methodPanel">
+<label for="otherSymbol">Comparar modelos en las mismas horas</label>
+<select id="otherSymbol">
+<option value="EURUSD">Euro / dólar</option><option value="GBPUSD">Libra / dólar</option><option value="NAS100">Nasdaq · futuros</option>
+<option value="BTCUSD">Bitcoin / dólar</option><option value="XAUUSD">Oro · futuros</option></select>
+<div id="otherRows" aria-live="polite"></div>
+<p id="deltaText"></p>
+</section>
+<p>La mesa admite registros en los primeros 20 minutos de la hora. El cierre es el de esa hora de mercado. Las cotizaciones directas de divisas llevan la hora de Swissquote y no cambian los resultados históricos.</p>
 <p id="context">La posición neta semanal de la CFTC mide contratos de compra menos contratos de venta de operadores no comerciales, divididos por el interés abierto. Se refiere a futuros y puede publicarse con retraso.</p>
 </section>
 <footer>Datos públicos de mercado · Hora de Quito · Sin envío de órdenes</footer>

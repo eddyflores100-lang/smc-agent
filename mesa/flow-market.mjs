@@ -1,3 +1,4 @@
+import {parseBBO} from './radar-engine.mjs'
 import {forecast} from './model.mjs'
 import {pairs,hour,vector,probability} from './flow-features.mjs'
 import data from './flow-data.mjs'
@@ -182,9 +183,40 @@ export async function ledger(db,pair,t,venue){
 }
 // Old ledger is in USD and may have records from before exit prices were saved.
 // Admit only independently recomputable outcomes and never mix these with the exchange.
+export function challengers(closed){
+  const results={}
+  for(const key of ['context','bayes','ensemble','trend','neural']){
+    const eligible=closed.filter(r=>{
+      if(key==='trend')return [-1,1].includes(r.trend)
+      if(key==='neural'&&!(r.created>=r.at&&r.created<r.at+1200))return false
+      return Number.isFinite(r[key])&&r[key]>=0&&r[key]<=1&&r[key]!==.5
+    })
+    const side=r=>key==='trend'?r.trend:Math.sign(r[key]-.5)
+    results[key]={
+      n:eligible.length,up:eligible.filter(r=>r.outcome===1).length,
+      hits:eligible.filter(r=>side(r)===r.outcome).length,
+      base:eligible.filter(r=>Math.sign(r.p-.5)===r.outcome).length,
+      disagreements:eligible.filter(r=>Math.sign(r.p-.5)!==side(r)).length
+    }
+  }
+  return results
+}
+async function directFX(symbol,t){
+  try{
+    const url='https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/'+symbol.slice(0,3)+'/USD'
+    const res=await fetch(url,{redirect:'manual',cf:{cacheEverything:true,cacheTtl:30},headers:{Accept:'application/json'},signal:AbortSignal.timeout(3500)})
+    if(!res.ok)return null
+    const value=parseBBO(await res.json(),t)
+    if(!value||value.mid<.1||value.mid>10)return null
+    return {mid:value.mid,stamp:value.stamp}
+  }catch{return null}
+}
 export async function legacy(db){
   const sql=`SELECT symbol,at,outcome,exit_price exitPrice,json_extract(snapshot,'$.price') price,
-    json_extract(snapshot,'$.recorded') issued,json_extract(snapshot,'$.smc') p,json_extract(snapshot,'$.trend') trend
+    json_extract(snapshot,'$.recorded') issued,json_extract(snapshot,'$.smc') p,json_extract(snapshot,'$.trend') trend,
+    json_extract(snapshot,'$.bayes') bayes,json_extract(snapshot,'$.context.p') context,
+    json_extract(snapshot,'$.candidate') ensemble,json_extract(snapshot,'$.gravity.recorded') created,
+    json_extract(snapshot,'$.gravity.trial.p') neural
     FROM prediction_history WHERE at>=? ORDER BY at DESC`
   const t=now()
   const {results}=await db.prepare(sql).bind(t-90*86400).all()
@@ -197,7 +229,7 @@ export async function legacy(db){
     const observed=rows.find(r=>positive(r.price)&&r.at<=t&&r.issued>=r.at&&r.issued<r.at+1200)
     const pos=positions?.[symbol]
     const d=Date.parse(pos?.day)/1000
-    return {symbol,position:pos&&Number.isFinite(pos.net)&&Math.abs(pos.net)<=1&&recent(d,t,15*86400)?{asOf:pos.day,value:pos.net}:null,
+    return {symbol,methods:challengers(closed),position:pos&&Number.isFinite(pos.net)&&Math.abs(pos.net)<=1&&recent(d,t,15*86400)?{asOf:pos.day,value:pos.net}:null,
       lastQuote:observed?{price:observed.price,at:observed.at}:null,n:closed.length,logged:rows.length,up:closed.filter(r=>r.outcome>0).length,
       hits:closed.filter(r=>Math.sign(r.p-.5)===r.outcome).length,trend:closed.filter(r=>r.trend===r.outcome).length,
       last:closed[0]?.at??null}
@@ -207,7 +239,8 @@ export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null)])
+  const [quotes,old,eur,gbp]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t)])
+  if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
   const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))

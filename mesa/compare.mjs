@@ -117,9 +117,10 @@ WHERE prediction_history.outcome IS NULL AND excluded.outcome IS NOT NULL`).run(
   for(const {symbol,snapshot,obs} of entries){
     if(obs.live&&hourKey(Date.now())===key)await save(env,symbol,{...snapshot,...(notes[symbol]??localReading(obs))})
   }
-  const status=!entries.length?'no_data':!prompts.length?'closed':
+  const delayedBTC=!entries.some(e=>e.symbol==='BTCUSD'&&e.obs.live)
+  const status=!entries.length?'no_data':!prompts.length?(delayedBTC?'delayed':'closed'):
     Object.keys(notes).length===prompts.length?'ok':Object.keys(notes).length?'partial':'statistical'
-  const details=JSON.stringify({mode:'reserve',observed:entries.length,gravity:entries.filter(e=>e.snapshot.gravity).length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
+  const details=JSON.stringify({mode:'reserve',delayedBTC,observed:entries.length,gravity:entries.filter(e=>e.snapshot.gravity).length,context:entries.filter(e=>e.obs.context).length,books:Number(!!cb)+Number(!!kr),effr:!!rate,attempts})
   await env.HISTORY.prepare('UPDATE ai_runs SET status=?,details=? WHERE slot=?').bind(status,details,key).run()
   await env.HISTORY.prepare("DELETE FROM ai_runs WHERE (slot LIKE 'hour:%' OR slot LIKE 'text:%') AND started<?").bind(ms-30*86400000).run()
 }

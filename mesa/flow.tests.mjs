@@ -86,3 +86,11 @@ for(const [file,mime] of [['mercados','text/html'],['markets.js','application/ja
 const bad=await handler.fetch(new Request('https://smc.utalabs.tech/mesa/spot/pulso?par=GOLD'),{})
 assert.equal(bad.status,400)
 console.log('Kraken own-currency, recent execution sample and live route guards verified.')
+
+import {challengers} from './flow-market.mjs'
+const compared=challengers([{at:t,p:.6,trend:1,outcome:1,context:.5,neural:.6,created:t-3},
+  {at:t,p:.4,trend:1,outcome:1,context:.6,neural:.7,created:t+5}])
+assert.deepEqual(compared.context,{n:1,hits:1,base:0,up:1,disagreements:1})
+assert.equal(compared.neural.n,1)
+assert.equal(compared.trend.n,2)
+assert.equal(compared.bayes.n,0)

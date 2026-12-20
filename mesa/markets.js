@@ -81,6 +81,7 @@ function chart(bars=[]){
   for(const [t,v] of bars.slice().reverse())line('points',when(t,true),value(v)+' USD')
 }
 function priceCard(q,d){
+  document.title=key+' / USD · Mercados 24/7 · AliceLabs'
   set('symbol',names[key]+' / USD')
   set('price',value(q?.price))
   set('venue',q?.price?'Kraken':'Sin verificar')
@@ -118,11 +119,37 @@ function receipts(s,d,q){
   set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' hasta las '+when(first.slot+3600)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
   set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas ('+percent(s.hits/s.n)+'). '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
   const z=d?.recentAudit
-  set('recentStudy',z?'Prueba reciente de '+key+'/USD con Kraken · '+z.hits+' aciertos en '+z.n+' señales de '+z.hours+' horas con movimiento. '+(z.n?'La dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+' de ellas. ':'')+'Es una reconstrucción histórica con cierres horarios.':'Prueba reciente de Kraken pendiente de verificación.')
+  set('recentStudy',z?'Prueba reciente de '+key+'/USD con Kraken · '+(z.n?z.hits+' aciertos en '+z.n+' señales de '+z.hours+' horas con movimiento. ':'El filtro descartó las '+z.hours+' horas con movimiento. ')+(z.n?'La dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+' de ellas. ':'')+'Es una reconstrucción histórica con cierres horarios.':'Prueba reciente de Kraken pendiente de verificación.')
   $('receiptsList').replaceChildren()
   if(!rows.length)set('receiptsList','Se guarda una lectura a la hora en punto. Los resultados aparecen después del cierre.')
   for(const r of rows)line('receiptsList',when(r.issued,true,true)+(r.side>0?' · Subida':r.side<0?' · Bajada':''),state[r.outcome])
 }
+function compare(){
+  const s=report?.legacy?.find(x=>x.symbol===$('otherSymbol').value)
+  const list=$('otherRows')
+  list.replaceChildren()
+  if(!s?.methods){set('deltaText','Sin registros comprobados.');return}
+  const labels={context:'Contexto de mercado',ensemble:'Conjunto de modelos',bayes:'Bayesiano',trend:'Supertrend',neural:'Red neuronal'}
+  for(const [key,label] of Object.entries(labels)){
+    const r=s.methods[key]
+    if(!r?.n)continue
+    const block=node('div')
+    block.className='strategyRow'
+    const title=node('span',label)
+    const majority=Math.max(r.up,r.n-r.up)
+    const gap=r.hits-r.base
+    title.append(node('small','Mismas '+r.n+' horas · '+r.disagreements+' desacuerdos'))
+    const detail=node('span',r.hits+' de '+r.n+' · '+percent(r.hits/r.n))
+    detail.append(node('small','Principal '+r.base+' · Constante '+majority))
+    block.append(title,detail)
+    const diff=node('b',(gap>0?'+':'')+gap)
+    diff.className=gap>0?'pos':gap<0?'neg':''
+    block.append(diff);list.append(block)
+  }
+  set('deltaText','La última columna mide los aciertos de ventaja frente al principal. La referencia constante elige la dirección más frecuente de esas mismas horas. Cada fila puede cubrir una muestra distinta.')
+}
+$('otherSymbol').onchange=compare
+
 const legacyNames={BTCUSD:'Bitcoin',EURUSD:'Euro / dólar',GBPUSD:'Libra / dólar',NAS100:'Nasdaq · NQ',XAUUSD:'Oro · GC'}
 function others(list,t){
   $('traditional').replaceChildren()
@@ -138,6 +165,8 @@ function others(list,t){
     a.append(node('b',legacyNames[x.symbol]+' ↗'),node('span',label),
       node('strong',x.n?percent(x.hits/x.n):'—'),node('small',x.hits+' aciertos de '+x.n),node('small','Referencia constante · '+Math.max(x.up,x.n-x.up)),
       node('small',last?'Registro del '+when(last.at,true)+' Quito':'Sin hora confirmada'))
+    if(x.fx)a.append(node('small','Swissquote · '+fmt(x.fx.mid,5)+' · '+when(x.fx.stamp,true)))
+    else if(last)a.append(node('small','Precio registrado · '+fmt(last.price,['EURUSD','GBPUSD'].includes(x.symbol)?5:2)))
     if(x.position)a.append(node('small','CFTC · '+signed(x.position.value)+' · '+x.position.asOf))
     $('traditional').append(a)
   }
@@ -147,7 +176,7 @@ function render(){
   const q=rows?.find(x=>x.pair===full(key))
   const d=report?.selected
   const total=rows?.filter(x=>!!x.price).length||0
-  paintTiles(rows);priceCard(q,d);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now)
+  paintTiles(rows);priceCard(q,d);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now);compare()
   set('status',report?total+' de 6 cotizaciones · '+when(report.now,false,true)+' Quito':'Consultando cotizaciones…')
   const issue=report&&(!q?.price||!d?.bars||!d?.book||!Number.isFinite(d?.flow))
   $('problem').hidden=!issue
@@ -179,11 +208,11 @@ for(const symbol of symbols){
   const b=node('button')
   b.id='market'+symbol;b.className='tile';b.dataset.symbol=symbol
   b.onclick=()=>{
+    const url=new URL(location.href)
+    url.searchParams.set('par',symbol)
+    history.replaceState(null,'',url)
     if(symbol!==key){
       key=symbol
-      const url=new URL(location.href)
-      url.searchParams.set('par',key)
-      history.replaceState(null,'',url)
       report=null;render()
     }
     refresh()
