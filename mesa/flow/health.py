@@ -95,6 +95,34 @@ for width in [320,360,412,1440]:
     assert '6 de 6' in page.locator('#status').inner_text()
     assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,width
     page.locator('#sweep summary').click()
+    page.locator('#global summary').click()
+    page.wait_for_function("()=>!fetchingWorld&&!!world",timeout=23000)
+    contracts=page.evaluate("()=>world")
+    if width==320:
+        print('GLOBAL',contracts,flush=True)
+    assert page.locator('#globalRows .worldRow').count()==len(contracts['rows'])
+    assert len(contracts['rows'])>=3
+    assert all(r['coin'].startswith('xyz:') for r in contracts['rows'])
+    for row in contracts['rows']:
+        if row.get('error'):
+            assert 'close' not in row
+            continue
+        assert row['trades']>=row['n']>=0 and 0<=row['intervals']<=12
+        if row['n']>0:
+            assert row['last']==contracts['slot'] and row['close']>0
+        else:
+            assert row['hour'] is None
+    assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'global')
+    if width==360:
+        for group in sorted({r['group'] for r in contracts['rows']}):
+            page.locator(f'[data-sector="{group}"]').click()
+            assert page.locator('#globalRows .worldRow').count()==sum(r['group']==group for r in contracts['rows'])
+        with page.expect_download(timeout=10000) as pending:
+            page.locator('#globalCSV').click()
+        rows=list(csv.DictReader(io.StringIO(pending.value.path().read_text(encoding='utf-8'))))
+        assert {r['contrato'] for r in rows}=={r['coin'] for r in contracts['rows']}
+        print('CONTRACT CSV',pending.value.suggested_filename,len(rows),flush=True)
+    page.locator('#global summary').click()
     assert page.locator('#scanRows button').count()==6
     assert page.locator('#strategyTotals article').count()==2
     for h in ['short','hour']:
