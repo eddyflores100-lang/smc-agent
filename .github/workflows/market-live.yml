@@ -1,0 +1,17 @@
+name: Check public exchange timestamps, depth and archived evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mesa/flow/health.py','.github/workflows/market-live.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -u mesa/flow/health.py
