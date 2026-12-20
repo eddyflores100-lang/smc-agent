@@ -56,3 +56,33 @@ assert.equal(result({...live.recent[1],side:0},t+4000),'pass')
 assert.equal(result({...live.recent[1],endAsk:101,endBid:100},t+4000),'flat')
 db.close()
 console.log('Six frozen models match Python. Streams, time, settlement and accounting verified.')
+
+import {usdBars,trades} from './flow-market.mjs'
+import handler from './worker.mjs'
+const final=Date.parse('2026-12-20T00:00:00Z')/1000
+const hourly=Array.from({length:145},(_,j)=>[final+(j-144)*3600,1,1,1,100+(j%3),100,2,10])
+const onlyClosed=usdBars(hourly,final,false,true)
+assert.equal(onlyClosed.end,final)
+assert.equal(onlyClosed.volume,4800)
+assert.equal(onlyClosed.bars.at(-1)[0],final)
+assert.equal(onlyClosed.bars.length,25)
+assert.equal(onlyClosed.p,undefined)
+assert.ok(onlyClosed.recentAudit.hours<=96)
+assert.ok(Number.isFinite(usdBars(hourly,final,true,false).p))
+assert.throws(()=>usdBars(hourly.filter((_,i)=>i!==142),final))
+assert.throws(()=>trades([[100,2,final-3601,'b']],final))
+const pulse=trades([[100,2,final-20,'s'],[100,1,final-10,'b'],[100,1,final,'b']],final)
+assert.equal(pulse.flow,.5)
+assert.equal(pulse.trades,3)
+assert.equal(balance({bids,asks},t,null,t,false).ask,101)
+const alt=sample({...q,venue:'Kraken'},cut,t,t+7)
+assert.equal(alt[0],'kraken-usd-1')
+assert.equal(alt[1],'XBTUSD')
+for(const [file,mime] of [['mercados','text/html'],['markets.js','application/javascript'],['markets.css','text/css']]){
+  const res=await handler.fetch(new Request('https://smc.utalabs.tech/mesa/spot/'+file),{})
+  assert.equal(res.status,200);assert.ok(res.headers.get('Content-Type').startsWith(mime))
+  assert.ok((await res.text()).length>2000)
+}
+const bad=await handler.fetch(new Request('https://smc.utalabs.tech/mesa/spot/pulso?par=GOLD'),{})
+assert.equal(bad.status,400)
+console.log('Kraken own-currency, recent execution sample and live route guards verified.')

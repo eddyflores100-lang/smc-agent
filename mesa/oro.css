@@ -271,3 +271,9 @@ details[id]{scroll-margin-top:22px}
 .alarm{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
 .alarm input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 #methodNote{margin-top:12px}
+
+.pulseLink,.pulseLink span{display:flex;align-items:center;gap:10px}
+.pulseLink{padding:10px 14px;background:var(--fill);border:1px solid var(--line);border-radius:12px;margin-top:8px;color:var(--accent);min-height:45px;font-size:14px;font-weight:650}
+.pulseLink small{color:var(--muted);font-size:13px;font-weight:500}
+.pulseLink>svg{margin-left:auto}
+@media(max-width:540px){.pulseLink{display:grid;grid-template-columns:1fr auto;gap:2px}.pulseLink small{font-size:12px;padding-left:29px}.pulseLink>svg{grid-row:1/3;grid-column:2}}

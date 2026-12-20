@@ -1,0 +1,197 @@
+'use strict'
+const $=id=>document.getElementById(id)
+const set=(id,value)=>{$(id).textContent=value}
+function node(tag,value){const n=document.createElement(tag);if(value!=null)n.textContent=value;return n}
+const names={BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',PAXG:'PAX Gold'}
+const symbols=Object.keys(names)
+const full=x=>x+'USD'
+const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString('es-EC',{minimumFractionDigits:n,maximumFractionDigits:n}):'—'
+const cash=v=>Number.isFinite(v)?v.toLocaleString('es-EC',{notation:'compact',maximumFractionDigits:2}):'—'
+const value=v=>fmt(v,v<1?5:v<10?4:2)
+const percent=v=>Number.isFinite(v)?fmt(100*v)+' %':'—'
+const signed=v=>(v>0?'+':'')+percent(v)
+const when=(s,day=false,seconds=false)=>new Date(1000*s).toLocaleString('es-EC',{timeZone:'America/Guayaquil',hourCycle:'h23',hour:'2-digit',minute:'2-digit',...(day?{day:'numeric',month:'short'}:{}),...(seconds?{second:'2-digit'}:{})})
+let key=new URL(location.href).searchParams.get('par')?.toUpperCase()||'BTC'
+if(!symbols.includes(key))key='BTC'
+let report=null,period='total',epoch=0,busy=null,stamp=0
+function switchTheme(mode){
+  document.documentElement.dataset.skin=mode
+  $('skin').setAttribute('aria-label',mode==='night'?'Activar tema claro':'Activar tema oscuro')
+  document.querySelector('meta[name=theme-color]').content=mode==='night'?'#0b1417':'#f2f5f2'
+  try{localStorage.setItem('smc.style',mode==='night'?'dark':'light')}catch{}
+}
+try{switchTheme(localStorage.getItem('smc.style')==='light'?'day':'night')}catch{}
+$('skin').onclick=()=>switchTheme(document.documentElement.dataset.skin==='day'?'night':'day')
+function line(id,title,note){
+  const n=node('div')
+  n.className='row'
+  n.append(node('span',title),node('b',note))
+  $(id).append(n)
+}
+function timeTick(s){return Math.max(0,Math.round((report.now-s)/60))}
+function paintTiles(rows){
+  for(const label of symbols){
+    const q=rows?.find(r=>r.pair===full(label))
+    const b=$('market'+label)
+    b.setAttribute('aria-pressed',String(label===key))
+    const title=node('span',label+' / USD')
+    const delta=node('span',q?.price?when(q.stamp,false,true):q?.error?'Sin datos':'Pendiente')
+    b.replaceChildren(title,node('strong',value(q?.price)),delta)
+  }
+}
+function meter(id,v){
+  const valid=Number.isFinite(v)&&v>=0&&v<=1
+  $(id).style.width=(valid?100*v:0)+'%'
+  $(id).parentNode.classList.toggle('valid',valid)
+}
+function svg(tag,params){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for(const [k,v] of Object.entries(params))e.setAttribute(k,v)
+  $('canvas').append(e)
+  return e
+}
+function chart(bars=[]){
+  const c=$('canvas')
+  c.replaceChildren();$('points').replaceChildren()
+  $('noChart').hidden=bars.length>1
+  for(const id of ['first','hover','final'])set(id,'')
+  c.onpointermove=null;c.onkeydown=null;c.onpointerleave=null
+  if(bars.length<2)return
+  const prices=bars.map(r=>r[1]),min=Math.min(...prices),max=Math.max(...prices)
+  const x=i=>6+628*i/(bars.length-1),y=v=>max===min?102:190-176*(v-min)/(max-min)
+  const color=prices.at(-1)>=prices[0]?'var(--pos)':'var(--neg)'
+  for(let i=0;i<5;i++)svg('line',{x1:0,y1:14+44*i,x2:640,y2:14+44*i,stroke:'var(--line)','stroke-dasharray':'4 5'})
+  const path='M'+prices.map((v,i)=>x(i)+' '+y(v)).join(' L')
+  svg('path',{d:path+' L634 202 L6 202 Z',fill:color,opacity:'.07'})
+  svg('path',{d:path,stroke:color,fill:'none','stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'})
+  const dot=svg('circle',{r:5,fill:color,stroke:'var(--panel)','stroke-width':2})
+  let idx=bars.length-1
+  function focus(i){
+    idx=Math.max(0,Math.min(bars.length-1,i))
+    dot.setAttribute('cx',x(idx));dot.setAttribute('cy',y(prices[idx]))
+    set('hover',when(bars[idx][0])+' · '+value(prices[idx]))
+  }
+  c.setAttribute('tabindex','0')
+  c.setAttribute('aria-label','Cierres de '+key+' en USD. Usa las flechas o consulta la lista de precios.')
+  c.onpointermove=e=>{const r=c.getBoundingClientRect();focus(Math.round((e.clientX-r.left)/r.width*(bars.length-1)))}
+  c.onpointerleave=()=>focus(bars.length-1)
+  c.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();focus(idx+(e.key==='ArrowRight'?1:-1))}}
+  focus(idx)
+  set('first',when(bars[0][0],true));set('final',when(bars.at(-1)[0],true))
+  for(const [t,v] of bars.slice().reverse())line('points',when(t,true),value(v)+' USD')
+}
+function priceCard(q,d){
+  set('symbol',names[key]+' / USD')
+  set('price',value(q?.price))
+  set('venue',q?.price?'Kraken':'Sin verificar')
+  set('asOf',q?.price?'Precio medio · '+when(q.stamp,true,true)+' Quito'+(d?.end?' · Variación y volumen de 24 h hasta las '+when(d.end):''):'Cotización pendiente de verificar')
+  set('change',Number.isFinite(d?.change)?signed(d.change):'')
+  $('change').className=d?.change>0?'pos':d?.change<0?'neg':''
+  set('bid',value(q?.bid));set('ask',value(q?.ask));set('volume',d?.volume?cash(d.volume)+' USD':'—')
+  chart(d?.bars)
+  set('buys',percent(d?.flow));set('bids',percent(d?.book?.share))
+  meter('flow',d?.flow);meter('book',d?.book?.share)
+  set('cash',d?.trades?d.trades+' operaciones · '+cash(d.cash)+' USD entre '+when(d.start,false,true)+' y '+when(d.last,false,true)+' Quito.'+
+    (timeTick(d.last)>5?' La última operación fue hace '+timeTick(d.last)+' min.':''):'No hay una muestra reciente de operaciones confirmada.')
+  set('depth',d?.book?'Diez niveles por lado · '+cash(d.book.bids)+' USD en compra y '+cash(d.book.asks)+' USD en venta. Consulta de las '+when(d.book.stamp,false,true)+'.':'Profundidad pendiente de verificar.')
+  const pre=key==='PAXG'?'PAX Gold es un activo digital distinto del oro XAU/USD. ':''
+  const hint=Number.isFinite(d?.flow)?(d.flow>.5?'Los compradores iniciaron más de la mitad del importe negociado. ':d.flow<.5?'Los vendedores iniciaron más de la mitad del importe negociado. ':'Los importes negociados se repartieron por igual. ')+
+    (d.book&&((d.flow>.5)!==(d.book.share>.5))?'El libro de órdenes se inclina hacia el otro lado. ':'')+'Este reparto puede cambiar en segundos.':'Sin una muestra de transacciones reciente, el libro solo indica cuánto se ofrece a cada precio.'
+  set('hint',pre+hint)
+}
+function evidence(){
+  for(const b of document.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String(b.dataset.period===period))
+  const z=report?.history?.[period]
+  set('score',z?.n?percent(z.hits/z.n):'—')
+  set('n',z?z.hits+' / '+z.n:'—')
+  set('coverage',z?.hours?percent(z.n/z.hours):'—')
+  set('baseline',z?key+'/USDT en Binance · '+z.n+' señales entre '+fmt(z.hours,0)+' horas evaluables. El modelo de precios acertó '+z.priceHits+' en las mismas señales y la dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+'.':'Sin prueba cargada.')
+  set('explain',z?'El modelo con volumen y flujo de compras acertó '+z.hits+'. '+(z.differences===0?'Ambos modelos indicaron el mismo sentido en todas las horas filtradas. ':'')+(z.n<100?'Muestra inferior a 100 señales. ':'')+'El registro de Kraken se evalúa aparte.':'')
+}
+function receipts(s,d,q){
+  const rows=s?.recent||[]
+  const first=rows[0]
+  const current=first&&first.slot<=report.now&&first.slot+3600>report.now
+  const next=report?when(report.now-report.now%3600+3600):''
+  const state={hit:'Acierto',miss:'Fallo',pass:'Sin señal',pending:'Pendiente',incomplete:'Sin cálculo',missing:'Sin cierre',flat:'Empate'}
+  const active=q?.price&&current&&first.outcome==='pending'&&first.side
+  set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' hasta las '+when(first.slot+3600)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
+  set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas ('+percent(s.hits/s.n)+'). '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
+  const z=d?.recentAudit
+  set('recentStudy',z?'Prueba reciente de '+key+'/USD con Kraken · '+z.hits+' aciertos en '+z.n+' señales de '+z.hours+' horas con movimiento. '+(z.n?'La dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+' de ellas. ':'')+'Es una reconstrucción histórica con cierres horarios.':'Prueba reciente de Kraken pendiente de verificación.')
+  $('receiptsList').replaceChildren()
+  if(!rows.length)set('receiptsList','Se guarda una lectura a la hora en punto. Los resultados aparecen después del cierre.')
+  for(const r of rows)line('receiptsList',when(r.issued,true,true)+(r.side>0?' · Subida':r.side<0?' · Bajada':''),state[r.outcome])
+}
+const legacyNames={BTCUSD:'Bitcoin',EURUSD:'Euro / dólar',GBPUSD:'Libra / dólar',NAS100:'Nasdaq · NQ',XAUUSD:'Oro · GC'}
+function others(list,t){
+  $('traditional').replaceChildren()
+  if(!list?.length){set('traditional','Las lecturas de la mesa están pendientes de verificación.');return}
+  const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hourCycle:'h23'})
+  const ny=Object.fromEntries(clock.formatToParts(new Date(t*1000)).map(k=>[k.type,k.value]))
+  for(const x of list){
+    const a=node('a')
+    a.href='/mesa/inicio?s='+x.symbol+'&modo=mesa'
+    const weekend=x.symbol!=='BTCUSD'&&(ny.weekday==='Sat'||(ny.weekday==='Fri'&&+ny.hour>=17)||(ny.weekday==='Sun'&&+ny.hour<(x.symbol.endsWith('USD')&&x.symbol!=='XAUUSD'?17:18)))
+    const last=x.lastQuote
+    const label=weekend?'Pausa semanal':last&&t-last.at<4200?'Último registro':'Lectura anterior'
+    a.append(node('b',legacyNames[x.symbol]+' ↗'),node('span',label),
+      node('strong',x.n?percent(x.hits/x.n):'—'),node('small',x.hits+' aciertos de '+x.n),node('small','Referencia constante · '+Math.max(x.up,x.n-x.up)),
+      node('small',last?'Registro del '+when(last.at,true)+' Quito':'Sin hora confirmada'))
+    if(x.position)a.append(node('small','CFTC · '+signed(x.position.value)+' · '+x.position.asOf))
+    $('traditional').append(a)
+  }
+}
+function render(){
+  const rows=report?.quotes
+  const q=rows?.find(x=>x.pair===full(key))
+  const d=report?.selected
+  const total=rows?.filter(x=>!!x.price).length||0
+  paintTiles(rows);priceCard(q,d);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now)
+  set('status',report?total+' de 6 cotizaciones · '+when(report.now,false,true)+' Quito':'Consultando cotizaciones…')
+  const issue=report&&(!q?.price||!d?.bars||!d?.book||!Number.isFinite(d?.flow))
+  $('problem').hidden=!issue
+  if(issue)set('problem',!q?.price?'La cotización está pendiente de verificación.':'Faltan datos para esta lectura. Los campos sin verificar quedan en blanco.')
+}
+function unavailable(){
+  report=null;render()
+  $('problem').hidden=false
+  set('problem','No se pudo renovar la información. Las cotizaciones quedan ocultas hasta recibir datos recientes.')
+  set('status','Sin actualización verificada')
+}
+async function refresh(){
+  busy?.abort()
+  const controller=new AbortController(),token=++epoch
+  busy=controller
+  const timer=setTimeout(()=>controller.abort(),13000)
+  $('reload').setAttribute('aria-busy','true')
+  try{
+    const r=await fetch('/mesa/spot/pulso?par='+key,{cache:'no-store',signal:controller.signal})
+    if(!r.ok)throw Error()
+    const data=await r.json()
+    if(epoch!==token)return
+    if(data.pair!==full(key)||!Array.isArray(data.quotes)||!Number.isFinite(data.now)||data.quotes.some(q=>q.price&&(!Number.isFinite(q.stamp)||data.now-q.stamp>100||q.stamp>data.now+2||q.currency!=='USD')))throw Error()
+    report=data;stamp=Date.now();render()
+  }catch{if(epoch===token)unavailable()}
+  finally{clearTimeout(timer);if(epoch===token){busy=null;$('reload').setAttribute('aria-busy','false')}}
+}
+for(const symbol of symbols){
+  const b=node('button')
+  b.id='market'+symbol;b.className='tile';b.dataset.symbol=symbol
+  b.onclick=()=>{
+    if(symbol!==key){
+      key=symbol
+      const url=new URL(location.href)
+      url.searchParams.set('par',key)
+      history.replaceState(null,'',url)
+      report=null;render()
+    }
+    refresh()
+  }
+  $('assets').append(b)
+}
+for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{period=b.dataset.period;evidence()}
+$('reload').onclick=refresh
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-stamp>60000)unavailable();refresh()}})
+setInterval(()=>{if(!document.hidden&&!busy)refresh()},30000)
+render();refresh()

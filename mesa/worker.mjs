@@ -28,6 +28,10 @@ export default {
     const u=new URL(req.url),path=u.pathname
     if(u.origin==='https://smc-insights.eddyflores100.workers.dev'&&req.method==='GET'&&path==='/mesa/tv'&&assets.includes(u.searchParams.get('s')))return widget(u.searchParams.get('s'),u.searchParams.get('style')==='light')
     if(u.origin!==origin)return new Response('Not found',{status:404})
+    if(['GET','HEAD'].includes(req.method)&&['/mesa/spot/mercados','/mesa/spot/markets.js','/mesa/spot/markets.css'].includes(path)){
+      const [file,mime]=path.endsWith('.css')?['markets.css','text/css']:path.endsWith('.js')?['markets.js','application/javascript']:['markets.html','text/html']
+      return new Response(req.method==='HEAD'?null:files[file],{headers:{...security,'Content-Type':mime+'; charset=utf-8'}})
+    }
     if(path==='/mesa/spot/pulso'&&req.method==='GET'){
       try{
         const body=await dashboard(env,u.searchParams.get('par')??'BTCUSDT')

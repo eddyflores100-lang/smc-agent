@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es" data-skin="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1417">
+<title>Mercados 24/7 · AliceLabs</title>
+<link rel="icon" href="/mesa/mark.svg">
+<link rel="manifest" href="/mesa/app.webmanifest">
+<link rel="stylesheet" href="/mesa/spot/markets.css?v=1">
+<script defer src="/mesa/spot/markets.js?v=1"></script>
+</head>
+<body>
+<header><nav class="frame" aria-label="Secciones">
+<a href="/mesa/spot" class="word"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M1 34 17 5h8L9 34zM25 10l14 24h-9L20 19z"/><path fill="currentColor" opacity=".6" d="m14 34 6-11 6 11z"/></svg>AliceLabs</a>
+<a href="/mesa/spot?modo=dummy" class="gold">Oro</a><a href="/mesa/inicio?s=BTCUSD&amp;modo=mesa">Mesa</a>
+<button type="button" id="skin" aria-label="Cambiar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+</nav></header>
+<main class="frame">
+<div class="hero"><div><h1>Mercados 24/7</h1><div class="sub" id="status" role="status">Consultando cotizaciones…</div></div>
+<button id="reload" aria-label="Actualizar cotizaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.1 8.1 0 0 1 14-4l2 3m0-6v6h-6M20 14a8.1 8.1 0 0 1-14 4l-2-3m0 6v-6h6"/></svg></button></div>
+<p id="problem" role="alert" hidden></p>
+<div class="period-label">Kraken · Precio medio en USD · Hora de Quito</div>
+<section class="tiles" id="assets" aria-label="Cambiar activo"></section>
+<div class="panels">
+<section class="panel chart">
+<div class="bar"><h2 id="symbol">Mercado al contado</h2><span class="badge" id="venue">Verificando</span></div>
+<div class="quote"><strong id="price">—</strong><span id="change">—</span></div>
+<div class="sub" id="asOf">Precios expresados en USD</div>
+<div id="graph"><svg id="canvas" viewBox="0 0 640 204" preserveAspectRatio="none" aria-label="Cierres horarios" role="img"></svg><span id="noChart">Esperando cierres verificados</span></div>
+<div class="bar foot"><span id="first"></span><span id="hover"></span><span id="final"></span></div>
+<div class="three"><div>Mejor compra<b id="bid">—</b></div><div>Mejor venta<b id="ask">—</b></div><div>Volumen 24 h<b id="volume">—</b></div></div>
+<details><summary>Ver cierres por hora</summary><div id="points" class="scroll"></div></details>
+</section>
+<section class="panel">
+<div class="bar"><h2>Flujo del mercado</h2><span class="badge" id="cut">Últimas operaciones</span></div>
+<div class="split"><span>Compras ejecutadas</span><strong id="buys">—</strong></div>
+<div class="meter"><div id="flow"></div></div>
+<p id="cash">Última hora completa</p>
+<div class="split"><span>Órdenes de compra</span><strong id="bids">—</strong></div>
+<div class="meter"><div id="book"></div></div>
+<p id="depth">Diez niveles por lado</p>
+<section class="coach"><h3>Alicia · Modo Dummy</h3><p id="hint">Selecciona un activo para conocer sus datos.</p>
+<details><summary>¿Cómo interpreto los porcentajes?</summary>
+<p>El primer indicador mide la proporción del importe negociado que iniciaron los compradores. Incluye hasta 500 operaciones de la última hora. El segundo suma el valor de las órdenes de compra frente al total visible de ambos lados. Las órdenes pendientes se pueden cancelar.</p></details></section>
+</section>
+</div>
+<section class="panel section">
+<div class="bar"><h2>Pronósticos a una hora</h2><span class="badge" id="model">Registro directo</span></div>
+<div id="signal"></div><p id="live"></p><p id="recentStudy"></p>
+<p>El modelo de Kraken busca situaciones similares en los cierres anteriores. Solo emite una señal si la estimación se separa del 50 % en cinco puntos o más. Se comprueba el cambio del precio medio una hora después.</p>
+<details id="receipts"><summary>Últimos registros en vivo</summary><div id="receiptsList" class="scroll"></div></details>
+<details id="history" open><summary>Prueba independiente en Binance · USDT</summary>
+<div class="tabs" role="group" aria-label="Muestra de evaluación">
+<button data-period="total" aria-pressed="true">Ene–nov</button><button data-period="weekend">Fines de semana</button><button data-period="december">1–18 dic.</button></div>
+<div class="three scores"><div>Acierto<b id="score">—</b></div><div>Aciertos / señales<b id="n">—</b></div><div>Cobertura<b id="coverage">—</b></div></div>
+<p id="baseline"></p><p id="explain"></p>
+<p>Prueba de 2026 con velas de Binance. El modelo usó datos de 2023 y 2024 y fijó su filtro con 2025. Los fines de semana corresponden a sábados y domingos en UTC de enero a noviembre. Se omiten cierres iguales y horas con huecos. El acierto direccional no mide ganancias.</p>
+</details>
+</section>
+<section class="panel section" id="other">
+<div class="bar"><h2>Otros mercados</h2><span class="badge">USD</span></div>
+<p>Registro de la mesa en dólares de los últimos 90 días. Solo se cuentan señales cuya hora de emisión y cuyos precios inicial y final permiten comprobar la dirección.</p>
+<div id="traditional"></div>
+<p id="context">La posición neta semanal de la CFTC mide contratos de compra menos contratos de venta de operadores no comerciales, divididos por el interés abierto. Se refiere a futuros y puede publicarse con retraso.</p>
+</section>
+<footer>Datos públicos de mercado · Hora de Quito · Sin envío de órdenes</footer>
+</main></body></html>

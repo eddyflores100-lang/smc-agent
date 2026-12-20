@@ -30,34 +30,30 @@ async function kr(path,seconds){
   if(json.error?.length||!json.result)throw Error('invalid')
   return {stamp,body:json.result}
 }
-export function usd(raw,stamp,pair,t){
-  if(!recent(stamp,t,90))throw Error('stale')
-  const bid=+raw?.b?.[0],ask=+raw?.a?.[0],price=+raw?.c?.[0],open=+raw?.o
-  const volume=+raw?.v?.[1]*+raw?.p?.[1],count=+raw?.t?.[1]
-  if(![bid,ask,price,volume,count,open].every(positive)||bid>=ask||ask/bid>1.02||Math.abs(price/bid-1)>.03)throw Error('invalid')
-  return {pair,venue:'Kraken',currency:'USD',price,bid,ask,stamp,volume,count,change:price/open-1,period:'utc'}
-}
 const keyFor=(pair,venue)=>venue==='Kraken'?names[pair]:pair
 const versionFor=venue=>venue==='Kraken'?altVersion:version
 export async function tickers(scheduled=false){
-  try{
-    const {body,stamp}=await kr('Ticker?pair='+Object.values(names).join(','),scheduled?0:12)
-    const aliases={XBTUSD:'XXBTZUSD',ETHUSD:'XETHZUSD',XRPUSD:'XXRPZUSD'}
-    return pairs.map(pair=>{
-      const k=names[pair]
-      try{return usd(body[k]||body[aliases[k]],stamp,pair,now())}
-      catch(e){return {pair,error:safe(e)}}
-    })
-  }catch(e){return pairs.map(pair=>({pair,error:safe(e)}))}
+  return Promise.all(pairs.map(async pair=>{
+    const label=pair.slice(0,-4)+'USD'
+    try{
+      const {stamp,body}=await kr('Depth?pair='+names[pair]+'&count=10',scheduled?0:14)
+      const book=balance(seriesValue(body),stamp,null,now(),false)
+      const {bid,ask}=book
+      return {pair,symbol:label,venue:'Kraken',currency:'USD',price:(bid+ask)/2,bid,ask,stamp,book}
+    }catch(e){return {pair,symbol:label,error:safe(e)}}
+  }))
 }
 const seriesValue=obj=>Object.entries(obj).find(([k])=>k!=='last')?.[1]
 export function usdBars(raw,slot,predict=false,audit=false){
   if(!Array.isArray(raw))throw Error('incomplete')
-  const bars=raw.map(r=>({time:Number(r[0]),close:Number(r[4]),count:Number(r[7])}))
+  const bars=raw.map(r=>({time:Number(r[0]),close:Number(r[4]),count:Number(r[7]),cash:Number(r[5])*Number(r[6])}))
     .filter(r=>r.time%3600===0&&r.time+3600<=slot&&positive(r.close)&&r.count>0)
   const window=bars.slice(-25)
   if(window.length!==25||window.some((b,i)=>b.time!==slot-(25-i)*3600))throw Error('incomplete')
-  const out={bars:window.map(b=>[b.time+3600,b.close]),end:slot}
+  const day=window.slice(1)
+  const out={bars:window.map(b=>[b.time+3600,b.close]),end:slot,
+    volume:day.every(b=>positive(b.cash))?day.reduce((n,b)=>n+b.cash,0):null,
+    count:day.reduce((n,b)=>n+b.count,0),change:window.at(-1).close/window[0].close-1}
   if((audit||predict)&&bars.length>=100){
     const trials=[]
     const m=forecast(bars,slot,v=>trials.push(v))
@@ -99,16 +95,15 @@ async function historyFor(k,slot,scheduled,predict){
 }
 async function krakenDetails(q,slot,scheduled,predict){
   const k=names[q.pair]
-  const [a,b,c]=await Promise.allSettled([
-    kr('Depth?pair='+k+'&count=10',scheduled?0:14).then(({body,stamp})=>balance(seriesValue(body),stamp,q,now(),false)),
+  const [b,c]=await Promise.allSettled([
     historyFor(k,slot,scheduled,predict),
     kr('Trades?pair='+k+'&count=500',scheduled?0:14).then(({body})=>trades(seriesValue(body),now()))
   ])
-  return {book:a.value||null,depthError:a.reason?safe(a.reason):null,barError:b.reason?safe(b.reason):null,
+  return {book:q.book,barError:b.reason?safe(b.reason):null,
     flowError:c.reason?safe(c.reason):null,...b.value,...c.value}
 }
 export function balance(book,stamp,q,t,checkId=true){
-  if((checkId&&!Number.isSafeInteger(book?.lastUpdateId))||!recent(stamp,t,90)||Math.abs(q.stamp-stamp)>90)throw Error('stale')
+  if((checkId&&!Number.isSafeInteger(book?.lastUpdateId))||!recent(stamp,t,90)||(q&&Math.abs(q.stamp-stamp)>90))throw Error('stale')
   function side(rows,sign){
     if(!Array.isArray(rows)||rows.length<10)throw Error('incomplete')
     let total=0,last=null
@@ -122,7 +117,7 @@ export function balance(book,stamp,q,t,checkId=true){
   }
   const bids=side(book.bids,-1),asks=side(book.asks,1)
   const buy=+book.bids[0][0],sell=+book.asks[0][0]
-  if(buy>=sell||sell/buy>=1.02||Math.abs(buy/q.bid-1)>.01||Math.abs(sell/q.ask-1)>.01)throw Error('invalid')
+  if(buy>=sell||sell/buy>=1.02||(q&&(Math.abs(buy/q.bid-1)>.01||Math.abs(sell/q.ask-1)>.01)))throw Error('invalid')
   return {bids,asks,bid:buy,ask:sell,share:bids/(bids+asks),stamp}
 }
 export function series(raw,pair,slot){
@@ -143,10 +138,10 @@ export async function details(q,origin,scheduled=false){
 }
 export function sample(q,d,slot,issued){
   if(!q||q.error||!pairs.includes(q.pair)||!Number.isSafeInteger(slot)||slot%300||issued<slot||
-      issued>slot+90||!recent(q.stamp,issued,55)||q.stamp<slot-55||q.bid>=q.ask)return null
+      issued>slot+90||!recent(q.stamp,issued,55)||q.stamp<slot-55||!positive(q.bid)||!(q.ask>q.bid))return null
   const {book,flow,cash,trades,end}=d
   const ready=slot%3600===0&&slot===end&&Number.isFinite(d.p)&&d.p>=0&&d.p<=1&&[-1,0,1].includes(d.side)
-  const payload={book,flow,cash,trades,end,start:d.start,last:d.last,price:q.price,change:q.change,volume:q.volume,count:q.count,
+  const payload={book,flow,cash,trades,end,start:d.start,last:d.last,price:q.price,tradePrice:d.tradePrice,change:d.change,volume:d.volume,count:d.count,
     p:ready?d.p:null,side:ready?d.side:null}
   return [versionFor(q.venue),keyFor(q.pair,q.venue),slot,q.stamp,issued,q.bid,q.ask,JSON.stringify(payload)]
 }
@@ -158,7 +153,7 @@ export async function recordFlow(env,event){
     if(q.error)return null
     const d=await details(q,slot,true)
     if(!d.book)return null
-    const row=sample({...q,bid:d.book.bid,ask:d.book.ask,stamp:d.book.stamp},d,slot,now())
+    const row=sample(q,d,slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
   }))
   if(jobs.some(Boolean))await env.HISTORY.batch(jobs.filter(Boolean))
@@ -215,10 +210,6 @@ export async function dashboard(env,pair){
   const [quotes,old]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null)])
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
-  if(selected.book)Object.assign(q,{bid:selected.book.bid,ask:selected.book.ask,stamp:selected.book.stamp})
-  if(positive(selected.tradePrice)){
-    const open=q.price/(1+q.change)
-    Object.assign(q,{price:selected.tradePrice,priceAt:selected.last,change:selected.tradePrice/open-1})
-  }
-  return {now:now(),version:altVersion,pair,quotes,selected,legacy:old,live:stats,history:data[pair].stats}
+  const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))
+  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
 }
