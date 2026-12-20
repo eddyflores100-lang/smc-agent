@@ -146,13 +146,39 @@ export function futuresSnapshot(body,t){
   const selected={}
   for(const key of pairs){
     const symbol='PF_'+names[key]
-    const obj=values.find(v=>v?.symbol===symbol)
+    const obj=values.find(v=>typeof v?.symbol==='string'&&v.symbol.toUpperCase()===symbol)
     if(!obj||obj.suspended||!positive(obj.markPrice)||!positive(obj.indexPrice)||
        !Number.isFinite(obj.openInterest)||obj.openInterest<0||Math.abs(obj.markPrice/obj.indexPrice-1)>.1)continue
-    selected[key]={symbol,stamp,mark:obj.markPrice,index:obj.indexPrice,openInterest:obj.openInterest,
+    selected[key]={symbol,stamp,venue:'Kraken',currency:'USD',mark:obj.markPrice,index:obj.indexPrice,openInterest:obj.openInterest,
       funding:Number.isFinite(obj.fundingRate)?Math.sign(obj.fundingRate):null}
   }
   return selected
+}
+// A USDT perpetual is a separate source of context. Never settle a USD call with it.
+export function bitgetContract(body,pair,t){
+  if(!pairs.includes(pair)||body?.code!=='00000'||!Array.isArray(body.data))return null
+  const f=body.data.find(v=>v?.symbol===pair&&v.category==='USDT-FUTURES')
+  if(!f||Number(f.deliveryTime)>0||f.deliveryStatus)return null
+  const parse=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)?Number(v):NaN
+  const [mark,index,openInterest,rate,ms]=[f.markPrice,f.indexPrice,f.openInterest,f.fundingRate,f.ts].map(parse)
+  const stamp=ms/1000
+  if(!recent(stamp,t,180)||!recent(body.requestTime/1000,t,180)||!positive(mark)||!positive(index)||
+     !Number.isFinite(openInterest)||openInterest<0||Math.abs(mark/index-1)>.1)return null
+  return {symbol:pair,venue:'Bitget',currency:'USDT',stamp,mark,index,openInterest,
+    funding:Number.isFinite(rate)?Math.sign(rate):null}
+}
+async function perpetual(pair){
+  let problem
+  try{
+    const res=await fetch('https://api.bitget.com/api/v3/market/tickers?category=USDT-FUTURES&symbol='+pair,{
+      headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:20},redirect:'manual',signal:AbortSignal.timeout(3300)})
+    if(!res.ok)throw Error('HTTP '+res.status)
+    const contract=bitgetContract(await res.json(),pair,now())
+    if(contract)return {contract}
+    problem='invalid'
+  }catch(e){problem=safe(e)}
+  const other=await derivative(pair)
+  return other.contract?other:{error:'Bitget '+problem+' / Kraken '+other.error}
 }
 async function derivative(pair){
   try{
@@ -194,7 +220,7 @@ export async function recordFlow(env,event){
   const quotes=await tickers(true)
   const jobs=await Promise.all(quotes.map(async q=>{
     if(q.error)return null
-    const [d,f]=await Promise.all([details(q,slot,true),derivative(q.pair)])
+    const [d,f]=await Promise.all([details(q,slot,true),perpetual(q.pair)])
     if(!d.book)return null
     const row=sample(q,{...d,futures:f.contract,futuresError:f.error},slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
@@ -290,7 +316,7 @@ export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),derivative(pair)])
+  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),perpetual(pair)])
   if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
@@ -306,7 +332,7 @@ const verdict={missing:'sin_cierre',flat:'empate',hit:'acierto',miss:'error',pas
 export async function exportFlow(db,filter,t=now()){
   const requested=pairs.filter(k=>filter==null||filter===k.slice(0,-4))
   if(!requested.length)return null
-  const lines=['par,origen_utc,libro_utc,guardado_utc,fuente_precio,bid_usd,ask_usd,medio_usd,libro_compra_fraccion,inicio_muestra_utc,fin_muestra_utc,operaciones,importe_usd,compras_fraccion,marca_perpetuo_usd,interes_abierto,perpetuo_utc,modelo,resultado_modelo,regla_flujo,resultado_flujo,cierre_utc,bid_final,ask_final,estimacion_alza,indice_perpetuo_usd,signo_financiacion']
+  const lines=['par,origen_utc,libro_utc,guardado_utc,fuente_precio,bid_usd,ask_usd,medio_usd,libro_compra_fraccion,inicio_muestra_utc,fin_muestra_utc,operaciones,importe_usd,compras_fraccion,marca_perpetuo_usd,interes_abierto,perpetuo_utc,modelo,resultado_modelo,regla_flujo,resultado_flujo,cierre_utc,bid_final,ask_final,estimacion_alza,indice_perpetuo_usd,signo_financiacion,fuente_perpetuo,marca_perpetuo_usdt,indice_perpetuo_usdt']
   const sql=`SELECT a.slot,a.stamp,a.issued,a.bid,a.ask,a.payload,b.bid endBid,b.ask endAsk,b.stamp closeStamp FROM flow_ticks a
     LEFT JOIN flow_ticks b ON a.slot%3600=0 AND b.pair=a.pair AND b.version=a.version AND b.slot=a.slot+3600 AND b.issued<=?
     WHERE a.version=? AND a.pair=? AND a.slot>? AND a.issued<=? ORDER BY a.slot DESC`
@@ -314,12 +340,14 @@ export async function exportFlow(db,filter,t=now()){
     const {results}=await db.prepare(sql).bind(t,altVersion,names[pair],t-86400,t).all()
     for(const r of results){
       const x=JSON.parse(r.payload),hourly=r.slot%3600===0
+      const usdt=x.futures?.currency==='USDT'
       const score=side=>verdict[result({...r,side},t)]
       lines.push([pair.slice(0,-4)+'USD',iso(r.slot),iso(r.stamp),iso(r.issued),x.book?.bid?'Kraken_depth':'Kraken_ticker',
         num(r.bid),num(r.ask),num((r.bid+r.ask)/2),num(x.book?.share),iso(x.start),iso(x.last),num(x.trades),
-        num(x.cash),num(x.flow),num(x.futures?.mark),num(x.futures?.openInterest),iso(x.futures?.stamp),
+        num(x.cash),num(x.flow),usdt?'':num(x.futures?.mark),num(x.futures?.openInterest),iso(x.futures?.stamp),
         direction(x.side),hourly?score(x.side):'',direction(x.flowSide),hourly&&x.flowVersion===1?score(x.flowSide):'',
-        iso(r.closeStamp),num(r.endBid),num(r.endAsk),num(x.p),num(x.futures?.index),num(x.futures?.funding)].join(','))
+        iso(r.closeStamp),num(r.endBid),num(r.endAsk),num(x.p),usdt?'':num(x.futures?.index),num(x.futures?.funding),
+        x.futures?(usdt?'Bitget':'Kraken'):'',usdt?num(x.futures.mark):'',usdt?num(x.futures.index):''].join(','))
     }
   }
   return lines.join('\r\n')+'\r\n'
