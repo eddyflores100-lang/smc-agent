@@ -16,7 +16,7 @@ for(const k of pairs){
 }
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-const d1={prepare:sql=>({bind:(...params)=>({all:()=>({results:db.prepare(sql).all(...params)})})})}
+const d1={prepare:sql=>({first:()=>db.prepare(sql).get(),bind:(...params)=>({all:()=>({results:db.prepare(sql).all(...params)})})})}
 assert.equal(await dashboard({},'FAKE'),null)
 assert.equal((await legacy(d1)).length,5)
 const t=Date.parse('2026-12-19T23:00:00Z')/1000
