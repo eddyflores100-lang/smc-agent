@@ -24,8 +24,17 @@ for pair in pairs:
     print('FUTURE',pair,f,state.get('futuresError'),flush=True)
     if f:
         assert f['mark']>0 and f['index']>0 and f['openInterest']>=0 and -2<=state['now']-f['stamp']<=190
+        assert (f['venue'],f['currency']) in [('Hyperliquid','USDT'),('Kraken','USD')]
     assert 'flowTest' in state['live']
     print('LEDGER',pair,{k:v for k,v in state['live'].items() if k!='recent'},flush=True)
+    scan=state['scan']
+    assert len(scan['assets'])==6 and 0<=state['now']-scan['slot']<=395
+    for field in ['model','flow']:
+        a=scan[field]
+        assert a['n']+a['flat']+a['pass']+a['missing']+a['pending']==a['valid']<=a['hours']
+        assert a['above']<=a['hits']<=a['n']
+    if pair==pairs[0]:
+        print('SCANNER',scan,flush=True)
     q=next(x for x in state['quotes'] if x['pair']==pair[:-1])
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
     if pair==pairs[0]:
@@ -78,6 +87,17 @@ for width in [320,360,412,1440]:
     assert page.locator('#traditional a').count()==5
     assert '6 de 6' in page.locator('#status').inner_text()
     assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,width
+    page.locator('#sweep summary').click()
+    assert page.locator('#scanRows button').count()==6
+    assert page.locator('#strategyTotals article').count()==2
+    for h in ['short','hour']:
+        page.locator(f'[data-horizon="{h}"]').click()
+        assert page.locator('#scanRows [data-sort]').count()==6
+        assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,h)
+        assert page.evaluate("""k=>{let a=[...document.querySelectorAll('#scanRows button')].map(x=>Math.abs(report.scan.assets.find(i=>i.symbol===x.firstElementChild.textContent)[k]??0));return a.every((v,i)=>i===0||a[i-1]>=v)}""",h)
+    page.locator('#scanRows button').filter(has_text='SOL').click()
+    page.wait_for_function("document.querySelector('#marketSOL').getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25",timeout=22000)
+    page.locator('#sweep summary').click()
     for k in (['BTC','ETH','SOL','XRP','BNB','PAXG'] if width==360 else ['ETH','BTC']):
         page.locator('#market'+k).click()
         page.wait_for_function('''s=>document.querySelector('#venue').textContent==='Kraken'&&document.querySelector('#market'+s).getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25''',arg=k,timeout=20000)
@@ -91,6 +111,9 @@ for width in [320,360,412,1440]:
     assert page.locator('[data-period=weekend]').get_attribute('aria-pressed')=='true'
     page.locator('[data-period=december]').click()
     assert 'USDT' in page.locator('#baseline').inner_text()
+    page.locator('#paired summary').click()
+    assert 'Sin filtro' in page.locator('#peerScore').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'paired')
     for code in ['EURUSD','GBPUSD','NAS100','XAUUSD','BTCUSD']:
         page.locator('#otherSymbol').select_option(code)
         assert page.locator('#otherRows .strategyRow').count()>=3
@@ -110,7 +133,11 @@ for width in [320,360,412,1440]:
             assert len(set((r['par'],r['origen_utc']) for r in rows))==len(rows)
             assert set(r['par'] for r in rows)==({k+'USD'} if selector=='#one' else {s[:-1] for s in pairs})
             resolved=0
+            counts={'model':[0,0],'flow':[0,0]}
             for r in rows:
+                if r['fuente_perpetuo']=='Hyperliquid':
+                    assert not r['marca_perpetuo_usd'] and not r['indice_perpetuo_usd']
+                    assert Decimal(r['marca_perpetuo_usdt'])>0 and Decimal(r['indice_perpetuo_usdt'])>0
                 issued=datetime.fromisoformat(r['guardado_utc'])
                 slot=datetime.fromisoformat(r['origen_utc'])
                 assert 0<=(issued-slot).total_seconds()<=90
@@ -124,7 +151,16 @@ for width in [320,360,412,1440]:
                     change=Decimal(r['bid_final'])+Decimal(r['ask_final'])-Decimal(r['bid_usd'])-Decimal(r['ask_usd'])
                     assert change!=0
                     assert ((change>0)==(r[signal]=='sube'))==(r[result]=='acierto')
+                    tally=counts['model' if signal=='modelo' else 'flow']
+                    tally[0]+=1
+                    tally[1]+=int(r[result]=='acierto')
                     resolved+=1
+            if selector=='#all':
+                view=page.evaluate('report.scan')
+                if view['slot']==max(int(datetime.fromisoformat(r['origen_utc']).timestamp()) for r in rows):
+                    for name,(n,hits) in counts.items():
+                        assert [view[name]['n'],view[name]['hits']]==[n,hits]
+                    print('MATCHED CSV',counts,flush=True)
             print('CSV',selector,file.suggested_filename,len(rows),'scored',resolved,flush=True)
     page.locator('#receipts summary').click()
     page.locator('#canvas').press('ArrowLeft')
