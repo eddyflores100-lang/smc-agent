@@ -82,14 +82,26 @@ export function trades(raw,t){
     cash+=n;trades++;if(side==='b')buy+=n
   }
   if(!recent(last,t,3600)||trades<3||!positive(cash))throw Error('incomplete')
-  return {flow:buy/cash,cash,trades,start,last}
+  return {flow:buy/cash,cash,trades,start,last,tradePrice:+raw.find(r=>r[2]===last)[0]}
+}
+async function historyFor(k,slot,scheduled,predict){
+  const url='OHLC?pair='+k+'&interval=60'
+  const failed=[]
+  for(const path of (predict||!scheduled?[url,url+'&since='+(slot-150*3600),url+'&since='+(slot-28*3600)]:[url+'&since='+(slot-28*3600)])){
+    try{
+      const {body}=await kr(path,scheduled?0:45)
+      const raw=seriesValue(body)
+      const b=usdBars(raw,slot,predict,!scheduled)
+      return {...b,historySize:raw.length,historyErrors:failed}
+    }catch(e){failed.push(safe(e))}
+  }
+  throw Error(failed.at(-1))
 }
 async function krakenDetails(q,slot,scheduled,predict){
   const k=names[q.pair]
   const [a,b,c]=await Promise.allSettled([
     kr('Depth?pair='+k+'&count=10',scheduled?0:14).then(({body,stamp})=>balance(seriesValue(body),stamp,q,now(),false)),
-    kr('OHLC?pair='+k+'&interval=60&since='+(slot-3600*(predict||!scheduled?505:28)),scheduled?0:60)
-      .then(({body})=>usdBars(seriesValue(body),slot,predict,!scheduled)),
+    historyFor(k,slot,scheduled,predict),
     kr('Trades?pair='+k+'&count=500',scheduled?0:14).then(({body})=>trades(seriesValue(body),now()))
   ])
   return {book:a.value||null,depthError:a.reason?safe(a.reason):null,barError:b.reason?safe(b.reason):null,
@@ -111,7 +123,7 @@ export function balance(book,stamp,q,t,checkId=true){
   const bids=side(book.bids,-1),asks=side(book.asks,1)
   const buy=+book.bids[0][0],sell=+book.asks[0][0]
   if(buy>=sell||sell/buy>=1.02||Math.abs(buy/q.bid-1)>.01||Math.abs(sell/q.ask-1)>.01)throw Error('invalid')
-  return {bids,asks,share:bids/(bids+asks),stamp}
+  return {bids,asks,bid:buy,ask:sell,share:bids/(bids+asks),stamp}
 }
 export function series(raw,pair,slot){
   if(!pairs.includes(pair)||!Array.isArray(raw)||slot%3600!==0)throw Error('invalid')
@@ -145,7 +157,8 @@ export async function recordFlow(env,event){
   const jobs=await Promise.all(quotes.map(async q=>{
     if(q.error)return null
     const d=await details(q,slot,true)
-    const row=sample(q,d,slot,now())
+    if(!d.book)return null
+    const row=sample({...q,bid:d.book.bid,ask:d.book.ask,stamp:d.book.stamp},d,slot,now())
     return row?env.HISTORY.prepare('INSERT OR IGNORE INTO flow_ticks(version,pair,slot,stamp,issued,bid,ask,payload) VALUES(?,?,?,?,?,?,?,?)').bind(...row):null
   }))
   if(jobs.some(Boolean))await env.HISTORY.batch(jobs.filter(Boolean))
@@ -202,5 +215,10 @@ export async function dashboard(env,pair){
   const [quotes,old]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null)])
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
+  if(selected.book)Object.assign(q,{bid:selected.book.bid,ask:selected.book.ask,stamp:selected.book.stamp})
+  if(positive(selected.tradePrice)){
+    const open=q.price/(1+q.change)
+    Object.assign(q,{price:selected.tradePrice,priceAt:selected.last,change:selected.tradePrice/open-1})
+  }
   return {now:now(),version:altVersion,pair,quotes,selected,legacy:old,live:stats,history:data[pair].stats}
 }
