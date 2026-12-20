@@ -18,6 +18,11 @@ for pair in pairs:
     assert state['historyPair']==pair and state['pair']==pair[:-1] and abs(state['now']-time.time())<90
     assert len(state['legacy'])==5
     s=state['selected']
+    f=state.get('futures')
+    print('FUTURE',pair,f,flush=True)
+    if f:
+        assert f['mark']>0 and f['index']>0 and f['openInterest']>=0 and -2<=state['now']-f['stamp']<=190
+    assert 'flowTest' in state['live']
     q=next(x for x in state['quotes'] if x['pair']==pair[:-1])
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
     if pair==pairs[0]:
@@ -76,6 +81,9 @@ for width in [320,360,412,1440]:
         assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,code)
     page.locator('#skin').click()
     assert page.locator('html').get_attribute('data-skin')=='day'
+    page.locator('#shadow summary').click()
+    assert page.locator('#flowTestResult').inner_text()
+    assert page.locator('#funding').inner_text()
     page.locator('#receipts summary').click()
     page.locator('#canvas').press('ArrowLeft')
     assert page.locator('#hover').inner_text()
