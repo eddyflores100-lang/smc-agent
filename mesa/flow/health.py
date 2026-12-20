@@ -15,17 +15,17 @@ for pair in pairs:
       if(!r.ok)throw Error('Página no disponible '+r.status)
       return r.json()
     }""",URL+pair)
-    assert state['pair']==pair and abs(state['now']-time.time())<90
+    assert state['historyPair']==pair and state['pair']==pair[:-1] and abs(state['now']-time.time())<90
     assert len(state['legacy'])==5
     s=state['selected']
-    q=next(x for x in state['quotes'] if x['pair']==pair)
+    q=next(x for x in state['quotes'] if x['pair']==pair[:-1])
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
     if pair==pairs[0]:print('SUMMARY',state['quotes'],flush=True)
     if 'error' in q or not s.get('book') or not s.get('bars'):
         failed.append(pair)
         continue
     assert state['live'] is not None and q['currency'] in ('USD','USDT')
-    assert 0<q['bid']<q['ask'] and q['volume']>0
+    assert 0<q['bid']<q['ask'] and s['volume']>0 and abs((q['bid']+q['ask'])/2-q['price'])<1e-8
     assert -2<=state['now']-q['stamp']<=100
     assert 0<s['book']['share']<1
     if s.get('flow') is None:
@@ -39,6 +39,46 @@ for pair in pairs:
     assert len(s['bars'])==25 and s['bars'][-1][0]==s['end']<=state['now']
     assert all(b[0]-a[0]==3600 for a,b in zip(s['bars'],s['bars'][1:]))
 
+page.close()
+for width in [320,360,412,1440]:
+    page=browser.new_page(viewport={'width':width,'height':840},locale='es-EC',is_mobile=width<600,has_touch=width<600)
+    errs=[]
+    page.on('pageerror',lambda e:errs.append(str(e)))
+    page.on('request',lambda r:errs.append('broker') if '/broker' in r.url else None)
+    assert page.goto('https://smc.utalabs.tech/mesa/spot?modo=dummy',wait_until='domcontentloaded').ok
+    page.locator('.pulseLink').click()
+    page.locator('#canvas path').first.wait_for(timeout=22000,state='attached')
+    assert page.locator('.tile').count()==6
+    assert page.locator('#traditional a').count()==5
+    assert '6 de 6' in page.locator('#status').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,width
+    for k in (['BTC','ETH','SOL','XRP','BNB','PAXG'] if width==360 else ['ETH','BTC']):
+        page.locator('#market'+k).click()
+        page.wait_for_function('''s=>document.querySelector('#venue').textContent==='Kraken'&&document.querySelector('#market'+s).getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25''',arg=k,timeout=20000)
+        assert k in page.url
+        assert page.locator('#price').inner_text()!='—'
+        assert page.locator('#bids').inner_text()!='—'
+        assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,k)
+        assert page.locator('#score').inner_text()!='—'
+        print('VISIBLE',width,k,page.locator('#price').inner_text(),page.locator('#asOf').inner_text())
+    page.locator('[data-period=weekend]').click()
+    assert page.locator('[data-period=weekend]').get_attribute('aria-pressed')=='true'
+    page.locator('[data-period=december]').click()
+    assert 'USDT' in page.locator('#baseline').inner_text()
+    page.locator('#skin').click()
+    assert page.locator('html').get_attribute('data-skin')=='day'
+    page.locator('#receipts summary').click()
+    page.locator('#canvas').press('ArrowLeft')
+    assert page.locator('#hover').inner_text()
+    assert 'NaN' not in page.locator('body').inner_text() and not errs,errs
+    page.route('**/mesa/spot/pulso*',lambda r:r.abort())
+    page.locator('#reload').click()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Sin actualización')",timeout=14000)
+    assert page.locator('#price').inner_text()=='—'
+    assert page.locator('#problem').is_visible()
+    assert not errs,errs
+    print('VERIFIED controls, clock and offline protection',width)
+    page.close()
 browser.close()
 assert not failed,failed
 p.stop()
