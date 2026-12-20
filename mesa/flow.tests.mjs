@@ -13,6 +13,15 @@ for(const k of pairs){
   assert.equal(v.stats.total.n,v.stats.weekend.n+v.stats.weekday.n)
   assert.equal(v.stats.total.hits,v.stats.weekend.hits+v.stats.weekday.hits)
   assert.ok(v.stats.december.n<=v.stats.december.hours)
+  for(const period of ['total','weekend','december']){
+    const {hours,peers}=v.stats[period]
+    assert.equal(hours,peers.hours)
+    assert.ok(peers.n<=hours&&peers.n>=peers.hits&&peers.n>=peers.alone)
+    assert.ok(Math.abs(peers.hits-peers.alone)<=peers.changed)
+  }
+}
+for(const [k,expected] of [['total',[4196,2246,2247]],['weekend',[1014,549,549]],['december',[295,150,150]]]){
+  assert.deepEqual(['n','hits','alone'].map(s=>pairs.reduce((n,pair)=>n+info[pair].stats[k].peers[s],0)),expected)
 }
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
@@ -127,7 +136,7 @@ assert.equal(orderFlowTest({...snapshot,trades:19},t,t+5),null)
 assert.equal(orderFlowTest(snapshot,t,t+91),null)
 assert.equal(orderFlowTest(snapshot,t+300,t+301),null)
 
-import {exportFlow} from './flow-market.mjs'
+import {exportFlow,marketScan} from './flow-market.mjs'
 const liveDB=new DatabaseSync(':memory:')
 liveDB.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
 const link={prepare:sql=>({bind:(...values)=>({all:()=>({results:liveDB.prepare(sql).all(...values)})})})}
@@ -148,4 +157,17 @@ assert.equal(await exportFlow(link,'=BAD',t),null)
 const c=await ledger(link,'BTCUSDT',t+3610,'Kraken')
 assert.equal(c.flowTest.hits,1)
 assert.equal(c.flowTest.above,1)
+const overview=await marketScan(link,t+3610)
+assert.equal(overview.slot,t+3600)
+assert.equal(overview.model.hits,1)
+assert.equal(overview.flow.above,1)
+assert.equal(overview.assets.length,6)
+assert.equal(overview.assets[0].hour,205/201-1)
+assert.equal(overview.assets[0].short,null)
+assert.deepEqual(overview.assets[1],{symbol:'ETH'})
+assert.equal((await marketScan(link,t+3603)).model.pending,1)
+assert.equal((await marketScan(link,t+4210)).slot,null)
+write.run(...sample({...origin,stamp:t+2700,bid:97,ask:98},{},t+2700,t+2710))
+assert.equal((await marketScan(link,t+3610)).assets[0].short,205/195-1)
+assert.equal((await marketScan(link,t+86401)).model.n,0)
 liveDB.close()

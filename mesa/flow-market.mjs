@@ -305,16 +305,63 @@ export async function legacy(db){
       last:closed[0]?.at??null}
   })
 }
+// Use an identical observation slot for every comparison. A missing quote creates a gap.
+export async function marketScan(db,t){
+  const latest=t-t%300,hr=t-t%3600
+  const slots=new Set(Array.from({length:24},(_,i)=>hr-i*3600))
+  for(const s of [latest,latest-300])for(const delay of [0,900,3600])slots.add(s-delay)
+  const ids=pairs.map(k=>names[k])
+  const params=xs=>xs.map(()=>'?').join(',')
+  const query=`SELECT pair,slot,stamp,issued,bid,ask,json_extract(payload,'$.side') side,
+    json_extract(payload,'$.flowSide') flowSide,json_extract(payload,'$.flowVersion') flowVersion,
+    json_extract(payload,'$.last') lastTrade,json_extract(payload,'$.flow') flow
+    FROM flow_ticks WHERE version=? AND pair IN (${params(ids)}) AND slot IN (${params([...slots])}) AND issued<=?`
+  const {results}=await db.prepare(query).bind(altVersion,...ids,...slots,t).all()
+  const index=new Map(results.map(r=>[r.pair+'-'+r.slot,r]))
+  const get=(k,s)=>index.get(k+'-'+s)
+  const slot=[latest,latest-300].find(s=>ids.some(k=>get(k,s)))
+  const assets=pairs.map(k=>{
+    const name=names[k],symbol=k.slice(0,-4),r=get(name,slot)
+    if(!r||!recent(r.stamp,t,400))return {symbol}
+    const movement=delay=>{
+      const old=get(name,slot-delay)
+      if(!old||Math.abs(r.stamp-old.stamp-delay)>90)return null
+      return (r.bid+r.ask)/(old.bid+old.ask)-1
+    }
+    const flow=recent(r.lastTrade,r.issued,120)&&Number.isFinite(r.flow)&&r.flow>=0&&r.flow<=1?r.flow:null
+    return {symbol,stamp:r.stamp,short:movement(900),hour:movement(3600),spread:20000*(r.ask-r.bid)/(r.ask+r.bid),flow}
+  })
+  function summary(field){
+    const v={hours:0,valid:0,pass:0,pending:0,flat:0,missing:0,n:0,hits:0,above:0,up:0}
+    for(const a of results){
+      if(a.slot%3600!==0||a.slot<=t-86400||(field==='flowSide'&&a.flowVersion!==1))continue
+      v.hours++
+      const side=a[field]
+      if(![-1,0,1].includes(side))continue
+      v.valid++
+      const b=get(a.pair,a.slot+3600)
+      const outcome=result({...a,side,endBid:b?.bid,endAsk:b?.ask,closeStamp:b?.stamp},t)
+      if(outcome==='hit'||outcome==='miss'){
+        v.n++
+        if(outcome==='hit')v.hits++
+        if(side===1?b.bid>a.ask:b.ask<a.bid)v.above++
+        if(b.bid+b.ask>a.bid+a.ask)v.up++
+      }else v[outcome]++
+    }
+    return v
+  }
+  return {slot:slot??null,assets,model:summary('side'),flow:summary('flowSide')}
+}
 export async function dashboard(env,pair){
   if(!pairs.includes(pair))pair=pairs.find(k=>k.slice(0,-4)===pair)
   if(!pair)return null
   const t=now()
-  const [quotes,old,eur,gbp,f]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),contracts()])
+  const [quotes,old,eur,gbp,f,scan]=await Promise.all([tickers(),legacy(env.HISTORY).catch(()=>null),directFX('EURUSD',t),directFX('GBPUSD',t),contracts(),marketScan(env.HISTORY,t).catch(()=>null)])
   if(old)for(const r of old)r.fx=r.symbol==='EURUSD'?eur:r.symbol==='GBPUSD'?gbp:null
   const q=quotes.find(v=>v.pair===pair)
   const [selected,stats]=await Promise.all([details(q,t),ledger(env.HISTORY,pair,t,'Kraken').catch(()=>null)])
   const publicQuotes=quotes.map(({pair:alias,symbol,book,...q})=>({...q,pair:symbol}))
-  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,futures:f.data[pair]??null,futuresError:f.data[pair]?null:(f.error||'incomplete'),legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
+  return {now:now(),version:altVersion,pair:q.symbol,quotes:publicQuotes,selected,scan,futures:f.data[pair]??null,futuresError:f.data[pair]?null:(f.error||'incomplete'),legacy:old,live:stats,historyPair:pair,history:data[pair].stats}
 }
 
 // Download only stored market data. Requesting a file never triggers a forecast.

@@ -36,9 +36,52 @@ function paintTiles(rows){
     b.setAttribute('aria-pressed',String(label===key))
     const title=node('span',label+' / USD')
     const delta=node('span',q?.price?when(q.stamp,false,true):q?.error?'Sin datos':'Pendiente')
-    b.replaceChildren(title,node('strong',value(q?.price)),delta)
+    const change=report?.scan?.assets?.find(a=>a.symbol===label)?.hour
+    const movement=node('span',Number.isFinite(change)?signed(change)+' · 1 h':'— · 1 h')
+    movement.className=change>0?'pos':change<0?'neg':''
+    b.replaceChildren(title,node('strong',value(q?.price)),movement,delta)
   }
 }
+let horizon='hour'
+function scanBoard(){
+  const s=report?.scan
+  $('scanRows').replaceChildren()
+  $('strategyTotals').replaceChildren()
+  set('sweepClock',s?.slot?when(s.slot)+' Quito':'Sin corte')
+  for(const b of document.querySelectorAll('[data-horizon]'))b.setAttribute('aria-pressed',String(b.dataset.horizon===horizon))
+  const score=r=>Number.isFinite(r[horizon])?Math.abs(r[horizon]):-1
+  const rows=(s?.assets||[]).slice().sort((a,b)=>score(b)-score(a))
+  for(const r of rows){
+    const b=node('button')
+    b.className='scanRow'
+    b.setAttribute('aria-pressed',String(r.symbol===key))
+    b.append(node('b',r.symbol))
+    for(const k of ['short','hour']){
+      const x=r[k],v=node('span',Number.isFinite(x)?signed(x):'—')
+      v.className=x>0?'pos':x<0?'neg':''
+      if(k===horizon)v.dataset.sort=''
+      b.append(v)
+    }
+    b.append(node('span',percent(r.flow)),node('span',fmt(r.spread)))
+    b.onclick=()=>{$('market'+r.symbol).click();$('reload').focus({preventScroll:true});$('assets').scrollIntoView({block:'start'})}
+    $('scanRows').append(b)
+  }
+  const usable=rows.filter(r=>score(r)>=0)
+  const up=usable.filter(r=>r[horizon]>0).length,down=usable.filter(r=>r[horizon]<0).length
+  set('breadth',usable.length?'En '+(horizon==='hour'?'una hora':'15 minutos')+', '+up+' al alza, '+down+' a la baja y '+(usable.length-up-down)+' sin cambio. '+(usable.length<6?'Faltan '+(6-usable.length)+' comparaciones. ':'')+'Capturas de Kraken cada cinco minutos.':'Sin capturas comparables para este intervalo.')
+  set('targetNote',s?'Objetivo de acierto superior al 76 %. Estas cifras describen las últimas 24 horas. Las señales de distintos activos pueden coincidir en el tiempo.':'Esperando registros verificables.')
+  if(!s)return
+  for(const [name,x] of [['Modelo de precios',s.model],['Libro y operaciones',s.flow]]){
+    const card=node('article')
+    const title=x.n?x.hits+' de '+x.n+' · '+percent(x.hits/x.n):'Sin cierres evaluables'
+    card.append(node('h3',name),node('b',title))
+    card.append(node('small',x.valid+' lecturas válidas de '+x.hours+' registros · '+x.pass+' sin señal · '+x.pending+' pendientes.'))
+    if(x.flat+x.missing)card.append(node('small',x.flat+' empates · '+x.missing+' sin cierre.'))
+    if(x.n)card.append(node('small',x.above+' cubrieron el diferencial. '+(x.n<100?'Muestra menor de 100 señales.':'')))
+    $('strategyTotals').append(card)
+  }
+}
+for(const button of document.querySelectorAll('[data-horizon]'))button.onclick=()=>{horizon=button.dataset.horizon;scanBoard()}
 function meter(id,v){
   const valid=Number.isFinite(v)&&v>=0&&v<=1
   $(id).style.width=(valid?100*v:0)+'%'
@@ -116,6 +159,8 @@ function evidence(){
   set('coverage',z?.hours?percent(z.n/z.hours):'—')
   set('baseline',z?key+'/USDT en Binance · '+z.n+' señales entre '+fmt(z.hours,0)+' horas evaluables. El modelo de precios acertó '+z.priceHits+' en las mismas señales y la dirección mayoritaria acertó '+Math.max(z.up,z.n-z.up)+'.':'Sin prueba cargada.')
   set('explain',z?'El modelo con volumen y flujo de compras acertó '+z.hits+'. '+(z.differences===0?'Ambos modelos indicaron el mismo sentido en todas las horas filtradas. ':'')+(z.n<100?'Muestra inferior a 100 señales. ':'')+'El registro de Kraken se evalúa aparte.':'')
+  const r=z?.peers
+  set('peerScore',r?.n?key+'/USDT · Con otros activos, '+r.hits+' aciertos de '+r.n+' ('+percent(r.hits/r.n)+'). Con '+key+' solo, '+r.alone+' de '+r.n+'. Las predicciones discreparon en '+r.changed+' de esas horas. Sin filtro, '+r.allHits+' y '+r.allAlone+' de '+r.hours+', respectivamente.':'Sin comparación verificada.')
 }
 function receipts(s,d,q){
   const rows=s?.recent||[]
@@ -188,7 +233,7 @@ function render(){
   const q=rows?.find(x=>x.pair===full(key))
   const d=report?.selected
   const total=rows?.filter(x=>!!x.price).length||0
-  paintTiles(rows);priceCard(q,d);derivative(report?.futures);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now);compare()
+  paintTiles(rows);scanBoard();priceCard(q,d);derivative(report?.futures);receipts(report?.live,d,q);evidence();others(report?.legacy,report?.now);compare()
   set('status',report?total+' de 6 cotizaciones · '+when(report.now,false,true)+' Quito':'Consultando cotizaciones…')
   const issue=report&&(!q?.price||!d?.bars||!d?.book||!Number.isFinite(d?.flow))
   $('problem').hidden=!issue

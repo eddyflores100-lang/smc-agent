@@ -22,6 +22,17 @@
 <p id="problem" role="alert" hidden></p>
 <div class="period-label">Kraken · Precio medio en USD · Hora de Quito</div>
 <section class="tiles" id="assets" aria-label="Cambiar activo"></section>
+<details id="sweep" class="panel section">
+<summary>Comparar movimientos <span class="badge" id="sweepClock"></span></summary>
+<div class="tabs" role="group" aria-label="Ordenar por mayor cambio absoluto">
+<button data-horizon="short" aria-pressed="false">15 minutos</button>
+<button data-horizon="hour" aria-pressed="true">1 hora</button>
+</div>
+<div class="scanRow scanHead"><span>Activo</span><span>15 min</span><span>1 hora</span><span>Compras</span><span>Dif. (pb)</span></div>
+<div id="scanRows"></div>
+<p id="breadth"></p>
+<p>Ordenado por la magnitud del cambio de precio, tanto al alza como a la baja. Pulsa una fila para abrir su gráfico. Las compras se miden sobre el importe negociado de la muestra. El diferencial entre compra y venta se expresa en puntos básicos. Un punto básico equivale al 0,01 %.</p>
+</details>
 <div class="panels">
 <section class="panel chart">
 <div class="bar"><h2 id="symbol">Mercado al contado</h2><span class="badge" id="venue">Verificando</span></div>
@@ -55,6 +66,10 @@
 <p id="flowTestResult"></p><p id="flowTestStats"></p>
 <p>Prueba separada en vivo. Se registra a la hora en punto si compras o ventas representan al menos el 55 % tanto en el libro como en las operaciones. Se requieren 20 transacciones o más y una en los últimos dos minutos. El resultado se comprueba una hora después. Esta regla aún está en evaluación.</p></details>
 <details id="receipts"><summary>Últimos registros en vivo</summary><div id="receiptsList" class="scroll"></div></details>
+<details id="allStats" open><summary>Los seis activos · Últimas 24 horas</summary>
+<p id="targetNote"></p><div id="strategyTotals"></div>
+<p>Cada activo aporta una observación por hora. El acierto solo incluye señales cerradas con cambio de precio. Cubrir el diferencial exige superar la distancia entre compra y venta. Faltan las comisiones y el posible deslizamiento.</p>
+</details>
 <div class="downloads"><a id="one" download href="/mesa/spot/muestras.csv?par=BTC">CSV de BTC</a><a id="all" download href="/mesa/spot/muestras.csv">CSV de los seis activos</a></div>
 <p>Últimas 24 horas disponibles. Las capturas se toman cada cinco minutos y las horas del archivo están en UTC. Las columnas de pronóstico solo corresponden a la hora en punto.</p>
 <details id="history" open><summary>Prueba independiente en Binance · USDT</summary>
@@ -62,6 +77,10 @@
 <button data-period="total" aria-pressed="true">Ene–nov</button><button data-period="weekend">Fines de semana</button><button data-period="december">1–18 dic.</button></div>
 <div class="three scores"><div>Acierto<b id="score">—</b></div><div>Aciertos / señales<b id="n">—</b></div><div>Cobertura<b id="coverage">—</b></div></div>
 <p id="baseline"></p><p id="explain"></p>
+<details id="paired"><summary>¿Ayudaron los otros cinco activos?</summary>
+<p id="peerScore"></p>
+<p>Comparamos dos modelos de árboles de decisión. Uno usa solo el activo elegido y el otro incorpora los movimientos, el volumen y el flujo de los otros cinco. El segundo selecciona las horas con un filtro fijado en 2025. Ambos se califican en esas mismas horas. Es una prueba exploratoria.</p>
+</details>
 <p>Prueba de 2026 con velas de Binance. El modelo usó datos de 2023 y 2024 y fijó su filtro con 2025. Los fines de semana corresponden a sábados y domingos en UTC de enero a noviembre. Se omiten cierres iguales y horas con huecos. El acierto direccional no mide ganancias.</p>
 </details>
 </section>
