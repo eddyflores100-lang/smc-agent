@@ -8,6 +8,7 @@ page=browser.new_page(locale='es-EC')
 assert page.goto('https://smc.utalabs.tech/mesa/spot',wait_until='domcontentloaded').ok
 URL='https://smc.utalabs.tech/mesa/spot/pulso?par='
 pairs=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','BNBUSDT','PAXGUSDT']
+failed=[]
 for pair in pairs:
     state=page.evaluate("""async url=>{
       const r=await fetch(url,{cache:'no-store'})
@@ -15,12 +16,16 @@ for pair in pairs:
       return r.json()
     }""",URL+pair)
     assert state['pair']==pair and abs(state['now']-time.time())<90
-    assert len(state['legacy'])==5 and state['live'] is not None
+    assert len(state['legacy'])==5
     s=state['selected']
     q=next(x for x in state['quotes'] if x['pair']==pair)
     print('DATA',pair,state['now'],q,'BOOK',s.get('book'),s.get('depthError'),'FLOW',s.get('flow'),s.get('barError'),flush=True)
     if pair==pairs[0]:print('SUMMARY',state['quotes'],flush=True)
-    assert 'error' not in q and 0<q['bid']<q['ask'] and q['volume']>0
+    if 'error' in q or not s.get('book') or s.get('flow') is None or not s.get('bars'):
+        failed.append(pair)
+        continue
+    assert state['live'] is not None and q['currency'] in ('USD','USDT')
+    assert 0<q['bid']<q['ask'] and q['volume']>0
     assert -2<=state['now']-q['stamp']<=100
     assert 0<s['book']['share']<1 and 0<=s['flow']<=1
     assert 'side' not in s and 'p' not in s
@@ -28,4 +33,5 @@ for pair in pairs:
     assert all(b[0]-a[0]==3600 for a,b in zip(s['bars'],s['bars'][1:]))
 
 browser.close()
+assert not failed,failed
 p.stop()
