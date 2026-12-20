@@ -49,6 +49,19 @@ for pair in pairs:
     assert len(s['bars'])==25 and s['bars'][-1][0]==s['end']<=state['now']
     assert all(b[0]-a[0]==3600 for a,b in zip(s['bars'],s['bars'][1:]))
 
+# Compare the venue clock with the application clock without exposing account data.
+try:
+    url='https://futures.kraken.com/derivatives/api/v3/tickers'
+    check=page.request.get(url,timeout=9000)
+    print('PROVIDER',check.status,check.headers.get('date'))
+    if check.ok:
+        venue=check.json()
+        print('DERIVATIVES',venue.get('serverTime'),venue.get('result'))
+        for row in venue.get('tickers',[]):
+            if row.get('symbol') in {'PF_XBTUSD','PF_ETHUSD','PF_SOLUSD','PF_XRPUSD','PF_BNBUSD','PF_PAXGUSD'}:
+                print('CONTRACT',{k:row.get(k) for k in ['symbol','markPrice','indexPrice','openInterest','suspended','fundingRate','lastTime']})
+except Exception as e:
+    print('PROVIDER',type(e).__name__)
 page.close()
 for width in [320,360,412,1440]:
     page=browser.new_page(viewport={'width':width,'height':840},locale='es-EC',is_mobile=width<600,has_touch=width<600)
