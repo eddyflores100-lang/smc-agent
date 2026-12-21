@@ -27,6 +27,20 @@ with sync_playwright() as p:
         assert all(t['bid']<t['ask'] and t['stamp']<=data['now']+2 for t in data['ticks'])
         page.locator('#price small').wait_for(timeout=18000)
         assert page.locator('#notice').is_hidden()
+        review=data['review']
+        assert review['n']<=review['accepted']<=review['logged']
+        assert review['n']+review['pending']+review['flat']+review['missing']==review['accepted']
+        page.locator('#revision summary').click()
+        assert '278 de 553' in page.locator('#reviewStudy').inner_text()
+        assert page.locator('#reviewCards > div').count()==4
+        assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'review')
+        if width==360:
+            with page.expect_download(timeout=15000) as exported:
+                page.locator('#reviewCSV').click()
+            verified=list(csv.reader(io.StringIO(exported.value.path().read_text(encoding='utf-8'))))
+            assert verified[0][7]=='entrada_utc' and all(len(row)==16 for row in verified)
+            print('REVIEW EXPORT',len(verified)-1,'saved proposals')
+        page.locator('#revision summary').click()
         page.locator('#guide').click()
         page.locator('[data-answer=score]').click()
         assert '100' in page.locator('#reply').inner_text()

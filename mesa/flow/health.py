@@ -26,6 +26,13 @@ for pair in pairs:
         assert f['mark']>0 and f['index']>0 and f['openInterest']>=0 and -2<=state['now']-f['stamp']<=190
         assert (f['venue'],f['currency']) in [('Hyperliquid','USDT'),('Kraken','USD')]
     assert 'flowTest' in state['live']
+    assert state['protocol']==state['live']['protocol']==2
+    assert set(state['experiments']['temporal'])=={'total','weekend','december'}
+    for item in state['live']['recent']:
+        if item['outcome'] not in ('hit','miss','flat'):continue
+        assert item['stamp']>item['issued'] and abs(item['stamp']-item['slot']-300)<=90
+        assert abs(item['closeStamp']-item['stamp']-3600)<=90
+        assert abs(item['closeStamp']-item['slot']-3900)<=90
     for method in [state['live'],state['live']['flowTest']]:
         metric=method['progress']
         assert metric['n']==method['n'] and metric['hits']==method['hits']
@@ -142,7 +149,12 @@ for width in [320,360,412,1440]:
         assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,k)
         assert page.locator('#score').inner_text()!='—'
         print('VISIBLE',width,k,page.locator('#price').inner_text(),page.locator('#asOf').inner_text())
+    page.locator('#redes summary').click()
+    assert page.locator('#neuralRows .strategyRow').count()==3
+    assert '444 de 774' in page.locator('#neuralRows').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'networks')
     page.locator('[data-period=weekend]').click()
+    assert 'Fines de semana' in page.locator('#neuralSource').inner_text()
     assert page.locator('[data-period=weekend]').get_attribute('aria-pressed')=='true'
     page.locator('[data-period=december]').click()
     assert 'USDT' in page.locator('#baseline').inner_text()
@@ -181,12 +193,20 @@ for width in [320,360,412,1440]:
                 assert 0<=(issued-slot).total_seconds()<=90
                 if slot.minute:
                     assert not any(r[field] for field in ['modelo','resultado_modelo','regla_flujo','resultado_flujo','estimacion_alza'])
+                if not slot.minute and r['protocolo']=='anterior':
+                    assert r['resultado_modelo']==r['resultado_flujo']=='serie_anterior'
+                    assert not r['entrada_utc'] and not r['cierre_utc']
                 for signal,result in [('modelo','resultado_modelo'),('regla_flujo','resultado_flujo')]:
                     if r[result] not in ['acierto','error']:
                         continue
                     assert r[signal] in ['sube','baja']
-                    assert datetime.fromisoformat(r['cierre_utc'])>issued
-                    change=Decimal(r['bid_final'])+Decimal(r['ask_final'])-Decimal(r['bid_usd'])-Decimal(r['ask_usd'])
+                    assert r['protocolo']=='kraken_5_65_v2'
+                    start=datetime.fromisoformat(r['entrada_utc'])
+                    close=datetime.fromisoformat(r['cierre_utc'])
+                    assert close>start>issued
+                    assert abs((start-slot).total_seconds()-300)<=90 and abs((close-start).total_seconds()-3600)<=90
+                    assert abs((close-slot).total_seconds()-3900)<=90
+                    change=Decimal(r['bid_final'])+Decimal(r['ask_final'])-Decimal(r['bid_entrada'])-Decimal(r['ask_entrada'])
                     assert change!=0
                     assert ((change>0)==(r[signal]=='sube'))==(r[result]=='acierto')
                     tally=counts['model' if signal=='modelo' else 'flow']
