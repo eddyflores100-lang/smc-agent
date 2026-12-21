@@ -1,12 +1,47 @@
 # Oro al contado a una hora
 
-Corte del 19 de diciembre de 2026. La meta es **superar el 76 %** de aciertos de dirección. Sigue pendiente de validación en vivo.
+Corte del 21 de diciembre de 2026. La meta es **superar el 76 %** de aciertos de dirección. Sigue pendiente de validación en vivo.
 
 - [Abrir la guía de Alicia](https://smc.utalabs.tech/mesa/spot?modo=dummy)
 - [Comparar métodos](https://smc.utalabs.tech/mesa/spot?modo=pro#comparativa)
 - [Consultar los datos publicados](https://smc.utalabs.tech/mesa/spot/datos)
 
-## Qué muestran las pruebas
+## Revisión independiente del 21 de diciembre
+
+[Abrir la revisión](https://smc.utalabs.tech/mesa/spot?modo=pro#revision) · [CSV de diciembre en UTC](https://smc.utalabs.tech/mesa/spot/revision.csv?mes=2026-12) · [Prueba reproducible](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50741821228)
+
+**Decisión.** El modelo principal sigue activo. El nuevo método acertó 278 de 553 señales evaluables (50,27 %). En esas mismas horas el técnico acertó 280 y elegir siempre la dirección más frecuente habría dado 294 aciertos. La referencia de dirección constante se calcula una vez conocidos los resultados. Estos datos aún no justifican cambiar el modelo.
+
+### Dos agentes con funciones distintas
+
+1. El agente de investigación usa 49 precios de cinco minutos. Estima la dirección con una regresión logística que considera movimientos, volatilidad, recorrido y hora de Nueva York. Se ajustó con 32.357 observaciones de 2016 a 2023 con desenlace conocido.
+2. El revisor aprendió con 4.116 observaciones de 2024 a reconocer errores del primer agente. Considera la discrepancia con el modelo técnico, el diferencial y la volatilidad. El umbral de aceptación se fijó en el percentil 90 de sus puntuaciones para 4.069 observaciones de 2025. El revisor puede abstenerse. Una propuesta rechazada conserva su dirección para la auditoría.
+
+El cálculo se hace al inicio de cada hora elegible. La medición comienza después del cálculo, en el minuto 5, y termina en el minuto 65. Las variables de entrada terminan en la hora en punto. El precio inicial de evaluación y el de cierre permanecen fuera del cálculo. Por eso los resultados del método original, que mide desde la hora en punto, no son una referencia directa. El modelo técnico se vuelve a calificar con los dos mismos precios para la comparación.
+
+### Resultados históricos de 2026
+
+| Período | Horas estudiadas | Aciertos tras revisión | Técnico en las mismas horas | Cubrieron el diferencial |
+|---|---:|---:|---:|---:|
+| Enero a septiembre | 3.047 | 224/439 | 222/439 | 214 |
+| Octubre parcial a 4 de diciembre | 632 | 54/114 | 58/114 | 52 |
+| Total | 3.679 | 278/553 | 280/553 | 266 |
+
+Siete horas quedaron sin ambos precios y tres acabaron sin cambio. Sin filtrar hubo 1.857 aciertos en 3.669 horas con movimiento. El revisor aceptó 554 propuestas, una de ellas sin dirección evaluable. Hubo 28 discrepancias entre los métodos sobre las 553 señales puntuadas. La implementación del panel reprodujo las salidas calculadas en Python en las 3.679 horas. Parte del período ya se había estudiado en otros experimentos. La prueba es exploratoria.
+
+### Comprobación del 7 al 18 de diciembre
+
+El [control de archivos](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50742504469) contrastó los [ticks de compra y venta](https://github.com/chijing83105-eng/gold-tick-data/tree/34d533644b1745b580bd01825ff04972811fb3f9) con [cierres de compra de un segundo archivo](https://github.com/BTKzeyrox/pro-trading-data/tree/1656826b28f21958f5509d3a17f4635876c62bc7). Ambos proceden de Dukascopy. Solo cuatro días superaron el control diario del 99,5 % y se exigían al menos cinco. El bloque completo queda sin validar.
+
+En un diagnóstico separado se mantuvieron solo las ventanas con coincidencia de los precios de compra de los 49 puntos de entrada, con tolerancia de 0,0001 USD. Quedaron 76 ventanas del 7 al 11, dos sin desenlace verificado. La propuesta sin filtro acertó 27 de 74. El método revisado acertó 5 de 15 y el técnico 7 de 15 en las mismas horas. El precio de venta viene del primer archivo. La instantánea de control procede de una rama de datos con historial rotativo. Si la fuente deja de conservarla, las nuevas ejecuciones podrían quedar sin datos verificables. Las cifras quedan fuera de la muestra principal y del seguimiento en vivo.
+
+### Seguimiento en vivo
+
+La tarea horaria conserva la propuesta y el dictamen junto al registro de Swissquote. Los dos precios de prueba se consultan en capturas posteriores de la misma fuente. Las lecturas anteriores a la publicación carecen de dictamen y se excluyen. El CSV de revisión incluye propuestas descartadas y distingue entre su resultado bruto y el resultado después del filtro. Para otro mes se puede cambiar el parámetro `mes=AAAA-MM`. Un archivo con solo encabezados indica que el mes aún no tiene propuestas registradas.
+
+La [prueba de la página publicada](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50743331322) comprobó las cifras históricas, el CSV, los modos de lectura y cuatro tamaños de pantalla. La descarga del nuevo registro aún solo tenía encabezados. El modelo experimental no puede enviar órdenes ni sustituir la señal principal. Los aciertos son direccionales. Superar el diferencial excluye comisiones, latencia, tamaño negociable y deslizamiento.
+
+## Resultados del modelo principal y sus filtros
 
 En los tres períodos combinados, con 11.846 horas disponibles, el modelo principal acertó 1.057 de 2.085 señales (50,70 %) y el técnico acertó 750 de 1.399 (53,61 %). La comparación sobre las 452 horas que ambos seleccionaron da 259 aciertos para cada uno (57,30 %). La referencia de predecir siempre una subida acertó en 255 de esas horas. La cobertura conjunta se quedó en el 3,82 %. Solo 243 de los 452 movimientos cubrieron el diferencial.
 
@@ -74,15 +109,15 @@ Se usaron los [horarios históricos](review/release-times.csv), los calendarios 
 
 ## Validación en vivo
 
-El registro de oro al contado obtiene el precio de compra y de venta del mismo perfil de Swissquote. Las observaciones se identifican por intervalos de cinco minutos. En las horas de evaluación se guarda una sola lectura, durante los primeros 90 segundos. El resultado se determina con la observación de la hora siguiente. No se crean señales retrospectivas. La serie diaria de Gold API sirve para el gráfico. Los resultados de futuros llevan su propio registro.
+El registro de oro al contado obtiene el precio de compra y de venta del mismo perfil de Swissquote. Las observaciones se identifican por intervalos de cinco minutos. En las horas de evaluación se guarda una sola lectura, durante los primeros 90 segundos. El resultado principal se determina con la observación de la hora siguiente. La revisión experimental se mide entre los minutos 5 y 65 y tiene su propio registro. No se crean señales retrospectivas. La serie diaria de Gold API sirve para el gráfico. Los resultados de futuros llevan su propio registro.
 
-Al elegir una regla en el comparador se muestran sus señales, el acierto del modelo principal en las horas comunes, la cobertura, la referencia constante y el recuento de movimientos que superaron el diferencial. Se evalúa la subida comparando el precio de venta final con el de compra inicial. En las bajadas se compara el precio de venta inicial con el de compra final. No se simulan operaciones. La rentabilidad requeriría información adicional sobre comisiones y ejecución.
+Al elegir una regla en el comparador se muestran sus señales, el acierto del modelo principal en las horas comunes, la cobertura, la referencia constante y el recuento de movimientos que superaron el diferencial. Para cubrir el diferencial al alza, el mejor precio comprador final debe superar el precio vendedor inicial. A la baja, el comprador inicial debe superar al vendedor final. No se simulan operaciones. La rentabilidad requeriría información adicional sobre comisiones y ejecución.
 
 El indicador de objetivo corresponde al modelo principal. Requiere más del 76 % de aciertos, al menos 100 señales con cierre evaluable, ocho semanas con datos, un mínimo de 56 días entre la primera señal y el último cierre, al menos un 5 % de cobertura, ningún cierre perdido y más aciertos que la mejor dirección constante. Hay que considerar la dependencia entre las horas y los cambios del mercado. El umbral es un criterio de seguimiento y no garantiza el comportamiento futuro.
 
 ## Qué se tomó de otros servicios
 
-- [XauCloud](https://xaucloud.io/gold-research) separa el acierto de dirección de otras condiciones de éxito. Su sección de motor en vivo a 60 minutos mostraba 486 de 875 aciertos (55,5 %) al 19 de diciembre de 2026 a las 22:43 UTC. El proveedor publica esta cifra con sus propios datos. No se dispone aquí de su registro completo para emparejarlo con nuestras horas.
+- [XauCloud](https://xaucloud.io/gold-research) separa el acierto de dirección de otras condiciones de éxito. En la consulta del 21 de diciembre de 2026, el motor en vivo a 60 minutos mostraba 489 de 884 aciertos (55,3 %). La tabla de múltiples horizontes indicaba 393 de 797 (49,3 %) para 60 minutos. Las muestras son distintas. El proveedor publica esta cifra con sus propios datos. No se dispone aquí de su registro completo para emparejarlo con nuestras horas.
 - [TradingView](https://www.tradingview.com/support/solutions/43000614331-technical-ratings/) separa medias y osciladores. Nuestra regla calcula un consenso propio a cinco y quince minutos, con muestras completas de las cuatro horas anteriores.
 - [Autochartist](https://tradersupport.autochartist.com/en/knowledgebase/article/performance-statistics) permite examinar resultados por dirección y hora de detección. En el seguimiento se separan las subidas, las bajadas y tres franjas de Nueva York.
 

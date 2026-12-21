@@ -4,7 +4,38 @@
 
 **Resultado de la revisión del 19 de diciembre de 2026.** El modelo que compara los seis mercados acertó 2.246 de 4.196 direcciones filtradas entre enero y noviembre. En las mismas horas, el modelo que analizaba cada activo por separado acertó 2.247. El resultado no justifica sustituir el modelo de producción. La meta superior al 76 % sigue sin demostrarse.
 
-## Primeros resultados del registro
+## Actualización del 21 de diciembre de 2026
+
+[Abrir la comparación por activo](https://smc.utalabs.tech/mesa/spot/mercados?par=BTC#redes) · [Descargar observaciones](https://smc.utalabs.tech/mesa/spot/muestras.csv)
+
+### Corrección del precio de partida
+
+Revisamos 180 registros horarios de seis activos, entre las 20:00 del 19 de diciembre y la 01:00 del 21 en Quito. En cinco, la última transacción de la muestra tenía una marca temporal posterior a la cotización usada como punto de partida. Dos generaron una señal de flujo. Las fechas HTTP tienen una resolución de un segundo. La diferencia impide establecer con certeza el orden dentro de ese segundo.
+
+El protocolo `kraken_5_65_v2` separa la medición de la decisión. Para el pronóstico de las 10:00, el sistema espera una cotización de las 10:05 y otra de las 11:05. Ambas deben ser del mismo par en el mismo mercado, con una separación de una hora y una tolerancia de 90 segundos. Si falta una observación, se marca la ausencia. El precio de la decisión sigue disponible como contexto. El CSV identifica las columnas `entrada_utc`, `bid_entrada`, `ask_entrada`, `cierre_utc`, `bid_final` y `ask_final`. Los recuentos de la versión 2 solo admiten pronósticos emitidos bajo este protocolo.
+
+Como diagnóstico, al cambiar los dos extremos de la ventana en los registros anteriores, el flujo pasó de 21 a 20 aciertos en 51 observaciones resueltas. Cambió la dirección de cinco movimientos. El modelo de precios conservó 5 aciertos en 9 casos, con dos cambios de dirección. La ventana distinta puede alterar el resultado incluso si los datos iniciales estaban sincronizados. Esta reconstrucción no se suma al registro de la versión 2.
+
+La [prueba de la aplicación publicada](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50743602979) verificó el cambio entre activos, las cifras de cada red y las descargas con 320, 360, 412 y 1.440 píxeles de ancho. El CSV conjunto contenía 1.728 capturas de los seis activos y el individual 288 de PAXG. Aún no había señales cerradas de la versión 2. La prueba de cierres, ausencias y precios anteriores a la emisión se ejecutó aparte en [SQLite](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50743175366).
+
+### Redes neuronales en seis activos
+
+La [prueba temporal](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50741358624) verificó 390 archivos. Cada modelo analizó ventanas continuas de 12 horas. Las redes aprendieron con 2023 y 2024. El filtro de la combinación aprendió con el primer semestre de 2025. Los umbrales se fijaron con el segundo semestre de ese año. Cada fila se compara con una regresión sobre precios y hora en sus propias observaciones.
+
+| Modelo | Enero a noviembre de 2026 | Referencia | 1 al 18 de diciembre | Referencia |
+|---|---:|---:|---:|---:|
+| Convolucional | 2.316/4.322 | 2.291/4.322 | 184/356 | 183/356 |
+| Transformer | 1.924/3.578 | 1.935/3.578 | 135/273 | 134/273 |
+| Combinación con filtro | 2.044/3.828 | 2.045/3.828 | 170/343 | 169/343 |
+
+En BTC/USDT, la red convolucional registró 444 de 774 frente a 427 de 774 entre enero y noviembre. En diciembre, 29 de 62 frente a 28 de 62. El panel permite cambiar de activo y separar fines de semana. La ventaja agregada de 25 aciertos entre enero y noviembre se redujo a uno en diciembre. La prueba no basta para promover el modelo.
+
+### Derivados y liquidaciones
+
+- [Binance](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50741358712). Se verificaron 280 archivos mensuales de BTC y ETH, de 2024 a noviembre de 2026. Se midió el contado entre los minutos 5 y 65. Incorporar la prima, la financiación ya publicada y el flujo de futuros produjo las mismas 1.392 direcciones filtradas que el control al contado. Ambos acertaron 748. Sin filtro, el modelo ampliado acertó 8.319 y el control 8.242 en 15.929 horas con movimiento.
+- [Kraken](https://github.com/eddyflores100-lang/smc-agent/actions/runs/50741358641). Se evaluaron contratos perpetuos con información retrasada una hora. Se reservaron los últimos 21 días completos hasta el 20 de diciembre en UTC. En los casos filtrados BTC empató a 79 de 148, ETH obtuvo 88 frente a 91 de 163 y SOL empató a 49 de 96. En conjunto fueron 216 de 407 frente a 219 del control de precios. Los contratos y el contado mantienen estadísticas independientes.
+
+## Primeros resultados del registro anterior
 
 Entre las 19:40 del 19 de diciembre y las 00:00 del 20 de diciembre de 2026, hora de Quito, se guardaron 318 capturas del libro de Kraken en 53 intervalos de cinco minutos. Se obtuvo una muestra de operaciones en 317 capturas y una serie completa de cierres en 296. Las 22 series incompletas correspondieron a PAXG. Los datos de contratos perpetuos comenzaron en el corte de las 23:50, con 18 observaciones al llegar a medianoche.
 
@@ -19,7 +50,7 @@ De las 30 observaciones a la hora en punto, el modelo de precios se abstuvo en 2
 | 19 dic. 22:00 | XRP/USD | Flujo | Baja | 0,78137 | 0,78155 | Fallo |
 | 19 dic. 23:00 | PAXG/USD | Flujo | Baja | 3.628,80 | 3.628,535 | Acierto, insuficiente para cubrir el diferencial |
 
-Para PAXG a las 23:00, la mejor compra inicial fue de 3.628,41 USD y la mejor venta al cierre, de 3.628,76 USD. Aunque el precio medio cayó, la diferencia entre esos dos precios fue desfavorable en 0,35 USD por unidad antes de comisiones. La señal pendiente de BNB se excluyó de las seis filas. La sección en vivo se actualiza con los cierres posteriores.
+Para PAXG a las 23:00, la mejor compra inicial fue de 3.628,41 USD y la mejor venta al cierre, de 3.628,76 USD. Aunque el precio medio cayó, la diferencia entre esos dos precios fue desfavorable en 0,35 USD por unidad antes de comisiones. La señal pendiente de BNB se excluyó de las seis filas. Los registros de este ejemplo quedan en la serie anterior.
 
 ## Cómo leer los datos actuales
 
@@ -84,9 +115,9 @@ El 19 de diciembre de 2026, a las 23:56 de Quito, la API pública de Binance con
 
 Los precios de esta tabla se obtuvieron del campo `lastPrice` de `/api/v3/ticker/24hr`, con el filtro de estado de negociación habilitado. El horario proviene de `closeTime`. El estado de TON/USDT se comprobó mediante `/api/v3/exchangeInfo`.
 
-## Qué se califica en vivo
+## Qué se califica en vivo desde la versión 2
 
-A la hora en punto se abre una ventana máxima de 90 segundos. El registro conserva la hora prevista, la hora del libro y el momento de guardado. Se acepta una sola captura por versión, activo e intervalo. La señal se evalúa con la captura de la hora siguiente, con una tolerancia de 90 segundos entre observaciones. No se reconstruyen decisiones omitidas.
+A la hora en punto se abre una ventana máxima de 90 segundos. El registro conserva la hora prevista, la hora del libro y el momento de guardado. Se acepta una sola captura por versión, activo e intervalo. La medición utiliza las capturas programadas a los 5 y 65 minutos, con la tolerancia descrita arriba. No se reconstruyen decisiones omitidas.
 
 | Método | Condiciones definidas antes del resultado |
 |---|---|
@@ -95,7 +126,7 @@ A la hora en punto se abre una ventana máxima de 90 segundos. El registro conse
 
 Una señal acierta si coincide con el signo de la diferencia de los precios medios. Para una subida, el mejor comprador final tiene que superar al mejor vendedor inicial para cubrir el diferencial. Para una bajada, el mejor vendedor final tiene que quedar por debajo del mejor comprador inicial. Se omiten comisiones, tamaño ejecutable, latencia y deslizamiento. El panel no envía órdenes.
 
-Las abstenciones, las horas sin cálculo, los empates, los cierres ausentes y los resultados pendientes quedan fuera del denominador de aciertos. El CSV conserva los estados y los precios necesarios para repetir la cuenta. La pestaña de meta usa todo el registro de cada método y par. El resumen agrupado de 24 horas es descriptivo porque varios mercados pueden reaccionar al mismo evento.
+Las abstenciones, las horas sin cálculo, los empates, los cierres ausentes y los resultados pendientes quedan fuera del denominador de aciertos. El CSV conserva los estados y los precios necesarios para repetir la cuenta. La pestaña de meta usa el registro completo de la versión 2 para cada método y par. El resumen agrupado de 24 horas es descriptivo porque varios mercados pueden reaccionar al mismo evento.
 
 Para considerar alcanzada la meta se exigen más de 76 aciertos por cada 100 señales evaluadas, al menos 100 señales, ocho semanas con resultados, 56 días entre la primera señal evaluada y el último cierre, una cobertura mínima del 5 % de los registros, cero cierres perdidos y ventaja frente a la mejor dirección constante en las mismas horas. La cobertura mide horas con señal sobre horas registradas. La dirección constante es una referencia calculada después de conocer la muestra.
 
