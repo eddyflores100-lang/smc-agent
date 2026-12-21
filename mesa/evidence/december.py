@@ -38,22 +38,37 @@ def day_quotes(d):
     match=check.close.reindex(q.index)
     agrees=np.isclose(match,q.bid,atol=.0001,rtol=0)
     print('DAILY',key,count,len(q),len(check),int(agrees.sum()),hashlib.sha256(raw).hexdigest(),flush=True)
-    if len(q)<1000 or agrees.sum()/max(len(q),len(check))<.995:
-        raise ValueError('Unverified day '+key)
+    strict=len(q)>=1000 and agrees.sum()/max(len(q),len(check))>=.995
+    if not strict:
+        print('EXCLUDED FROM PRIMARY',key,flush=True)
     # Neither mismatched minutes nor gaps are carried forward.
     q=q[agrees&(q.ask>q.bid)&(q.ask/q.bid<1.01)&(q.index.minute%5==4)].copy()
     q.index+=pd.Timedelta(minutes=1)
-    return q
+    return q,strict
 
 
 def main():
     parts=[]
+    strict=[]
     for d in pd.bdate_range('2026-12-07','2026-12-18',tz='UTC'):
         try:
-            parts.append(day_quotes(d))
+            quotes,verified=day_quotes(d)
+            parts.append(quotes)
+            if verified:strict.append(quotes)
         except (ValueError,AssertionError,requests.RequestException,KeyError,OSError) as e:
             print('EXCLUDED',d,type(e).__name__,str(e)[:130],flush=True)
-    assert len(parts)>=5,'Fewer than five verified days'
+    assert parts,'No matching observations'
+    # Do not relax the pre-specified threshold or pretend the exploratory set passed it.
+    if len(strict)>=5:
+        evaluate(strict,'PRIMARY')
+    else:
+        print('PRIMARY_UNAVAILABLE',len(strict),'days of 5 required',flush=True)
+    # Every input and both endpoints must agree minute by minute even here.
+    evaluate(parts,'MATCHED_ONLY')
+
+
+def evaluate(parts,label):
+    print('SUBSET',label,flush=True)
     q=pd.concat(parts)
     ix,lines,_,y,a,b=observe(q)
     path=OUT/'held.json'
@@ -68,7 +83,7 @@ def main():
         spread_ok=np.where(calls>0,b.bid.to_numpy()>a.ask.to_numpy(),b.ask.to_numpy()<a.bid.to_numpy())
         return dict(n=int(mask.sum()),hits=int((mask&(calls==y)).sum()),up=int((mask&(y>0)).sum()),
                     above=int((mask&spread_ok).sum()))
-    summary=dict(days=len(parts),hours=len(ix),first=str(ix.min()),last=str(ix.max()),
+    summary=dict(subset=label,days=len(parts),hours=len(ix),first=str(ix.min()),last=str(ix.max()),
                  missing=int((~np.isfinite(y)).sum()),flat=int((y==0).sum()),all=stats(proposal),
                  reviewed=stats(proposal*selected),technicalSame=stats(challenger*selected))
     print('EXTENSION',json.dumps(summary,separators=(',',':')),flush=True)
