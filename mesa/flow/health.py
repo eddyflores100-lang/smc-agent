@@ -140,7 +140,9 @@ for width in [320,360,412,1440]:
     page.locator('#scanRows button').filter(has_text='SOL').click()
     page.wait_for_function("()=>document.querySelector('#marketSOL').getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25",timeout=22000)
     page.locator('#sweep summary').click()
-    for k in (['BTC','ETH','SOL','XRP','BNB','PAXG'] if width==360 else ['ETH','BTC']):
+    reference={'BTC':'444 de 774','ETH':'403 de 730','SOL':'270 de 503',
+               'XRP':'325 de 638','BNB':'411 de 782','PAXG':'463 de 895'}
+    for k in (list(reference) if width==360 else ['ETH','BTC']):
         page.locator('#market'+k).click()
         page.wait_for_function('''s=>document.querySelector('#venue').textContent==='Kraken'&&document.querySelector('#market'+s).getAttribute('aria-pressed')==='true'&&document.querySelectorAll('#points .row').length===25''',arg=k,timeout=20000)
         assert k in page.url
@@ -148,10 +150,12 @@ for width in [320,360,412,1440]:
         assert page.locator('#bids').inner_text()!='—'
         assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,k)
         assert page.locator('#score').inner_text()!='—'
+        assert k+'/USDT' in page.locator('#neuralSource').text_content()
+        assert reference[k] in page.locator('#neuralRows').text_content()
         print('VISIBLE',width,k,page.locator('#price').inner_text(),page.locator('#asOf').inner_text())
     page.locator('#redes summary').click()
     assert page.locator('#neuralRows .strategyRow').count()==3
-    assert '444 de 774' in page.locator('#neuralRows').inner_text()
+    assert reference[k] in page.locator('#neuralRows').inner_text()
     assert page.evaluate('document.documentElement.scrollWidth-innerWidth')<=1,(width,'networks')
     page.locator('[data-period=weekend]').click()
     assert 'Fines de semana' in page.locator('#neuralSource').inner_text()
