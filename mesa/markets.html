@@ -7,8 +7,8 @@
 <title>Mercados 24/7 · AliceLabs</title>
 <link rel="icon" href="/mesa/mark.svg">
 <link rel="manifest" href="/mesa/app.webmanifest">
-<link rel="stylesheet" href="/mesa/spot/markets.css?v=1">
-<script defer src="/mesa/spot/markets.js?v=1"></script>
+<link rel="stylesheet" href="/mesa/spot/markets.css?v=2">
+<script defer src="/mesa/spot/markets.js?v=2"></script>
 </head>
 <body>
 <header><nav class="frame" aria-label="Secciones">
@@ -73,27 +73,33 @@
 <section class="panel section">
 <div class="bar"><h2>Pronósticos a una hora</h2><span class="badge" id="model">Registro directo</span></div>
 <div id="signal"></div><p id="explainCall"></p><p id="live"></p>
+<p id="windowNote"></p>
 <details id="target"><summary>¿Qué falta para superar el 76 %?</summary>
 <p id="targetAsset"></p><div id="targetRows"></div>
 <p>Para cada método y activo se exigen más del 76 % de aciertos, al menos 100 señales evaluadas, ocho semanas con resultados, 56 días entre la primera señal evaluada y el último cierre, una cobertura mínima del 5 %, ningún cierre perdido y más aciertos que la mejor dirección constante en esas mismas horas. Alcanzar la meta en una muestra no garantiza su repetición.</p>
 </details>
 <p id="recentStudy"></p>
-<p>El modelo de Kraken busca situaciones similares en los cierres anteriores. Solo emite una señal si la estimación se separa del 50 % en cinco puntos o más. Se comprueba el cambio del precio medio una hora después.</p>
+<p>El modelo de Kraken busca situaciones similares en los cierres anteriores. Solo emite una señal si la estimación se separa del 50 % en cinco puntos o más. Se mide el cambio del precio medio entre los minutos 5 y 65 posteriores a la hora en punto.</p>
 <details id="shadow"><summary>¿Coinciden el libro y las operaciones?</summary>
 <p id="flowTestResult"></p><p id="flowTestStats"></p>
-<p>Prueba separada en vivo. Se registra a la hora en punto si compras o ventas representan al menos el 55 % tanto en el libro como en las operaciones. Se requieren 20 transacciones o más y una en los últimos dos minutos. El resultado se comprueba una hora después. Esta regla aún está en evaluación.</p></details>
+<p>Prueba separada en vivo. Se registra a la hora en punto si compras o ventas representan al menos el 55 % tanto en el libro como en las operaciones. Se requieren 20 transacciones o más y una en los últimos dos minutos. La medición usa la misma ventana de 5 a 65 minutos. Esta regla aún está en evaluación.</p></details>
 <details id="receipts"><summary>Últimos registros en vivo</summary><div id="receiptsList" class="scroll"></div></details>
 <details id="allStats" open><summary>Los seis activos · Últimas 24 horas</summary>
 <p id="targetNote"></p><div id="strategyTotals"></div>
 <p>Cada activo aporta una observación por hora. El acierto solo incluye señales cerradas con cambio de precio. Cubrir el diferencial exige superar la distancia entre compra y venta. Faltan las comisiones y el posible deslizamiento.</p>
 </details>
 <div class="downloads"><a id="one" download href="/mesa/spot/muestras.csv?par=BTC">CSV de BTC</a><a id="all" download href="/mesa/spot/muestras.csv">CSV de los seis activos</a></div>
-<p>Últimas 24 horas disponibles. Las capturas se toman cada cinco minutos y las horas del archivo están en UTC. Las columnas de pronóstico solo corresponden a la hora en punto.</p>
+<p>Últimas 24 horas disponibles. Las capturas se toman cada cinco minutos y las horas del archivo están en UTC. Para repetir la cuenta, usa las columnas de entrada y cierre de la versión 2. Los registros de la serie anterior se identifican aparte.</p>
 <details id="history" open><summary>Prueba independiente en Binance · USDT</summary>
 <div class="tabs" role="group" aria-label="Muestra de evaluación">
 <button data-period="total" aria-pressed="true">Ene–nov</button><button data-period="weekend">Fines de semana</button><button data-period="december">1–18 dic.</button></div>
 <div class="three scores"><div>Acierto<b id="score">—</b></div><div>Aciertos / señales<b id="n">—</b></div><div>Cobertura<b id="coverage">—</b></div></div>
 <p id="baseline"></p><p id="explain"></p>
+<details id="redes"><summary>¿Mejoran las redes neuronales el acierto?</summary>
+<p id="neuralSource"></p><div id="neuralRows"></div>
+<p>Las tres variantes leen 12 horas de datos y tienen filtros distintos. Compara cada fila con su referencia de precios en las mismas horas. La última columna muestra los aciertos de más o de menos.</p>
+<p id="futureStudy"></p>
+</details>
 <details id="paired"><summary>¿Ayudaron los otros cinco activos?</summary>
 <p id="peerScore"></p>
 <p>Comparamos dos modelos de árboles de decisión. Uno usa solo el activo elegido y el otro incorpora los movimientos, el volumen y el flujo de los otros cinco. El segundo selecciona las horas con un filtro fijado en 2025. Ambos se califican en esas mismas horas. Es una prueba exploratoria.</p>
@@ -101,6 +107,10 @@
 <p>Prueba de 2026 con velas de Binance. El modelo usó datos de 2023 y 2024 y fijó su filtro con 2025. Los fines de semana corresponden a sábados y domingos en UTC de enero a noviembre. Se omiten cierres iguales y horas con huecos. El acierto direccional no mide ganancias.</p>
 </details>
 </section>
+<details id="liquidations" class="panel section"><summary>Liquidaciones y contratos de Kraken</summary>
+<p id="liquidationStudy"></p>
+<p>Prueba del 30 de noviembre al 20 de diciembre de 2026 en UTC. Comparamos la predicción de contratos perpetuos con y sin liquidaciones, interés abierto y presión de compra o venta. El precio al contado se evalúa por separado.</p>
+</details>
 <section class="panel section" id="other">
 <div class="bar"><h2>Otros mercados</h2><span class="badge">USD</span></div>
 <p>Registro de la mesa en dólares de los últimos 90 días. Solo se cuentan señales cuya hora de emisión y cuyos precios inicial y final permiten comprobar la dirección.</p>

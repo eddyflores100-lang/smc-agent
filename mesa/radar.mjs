@@ -1,3 +1,6 @@
+import reviewModel from './review-weights.mjs'
+import {researchInputs,reviewCall} from './research.mjs'
+import {evaluateReview,reviewCSV} from './review-ledger.mjs'
 import technical,{october} from './technical-weights.mjs'
 import {factors as technicalFactors,rate,liveComparison} from './ratings.mjs'
 import model from './radar-weights.mjs'
@@ -80,10 +83,12 @@ export async function recordSpotHour(env,event){
   // Retain alternative calls before learning the close. Missing points disable this comparison only.
   const tape=Array.from({length:49},(_,k)=>byTime.get(slot-(48-k)*300)??null)
   const benchmark=result?rate(technical,technicalFactors(slot,tape),result):null
+  // Preserve independent proposals and rejections before observing either test price.
+  const review=benchmark?reviewCall(reviewModel,researchInputs(slot,tape,(current.ask-current.bid)/prices[0]*1e4),benchmark.p):null
   const issued=unix()
   if(issued>slot+90)return
   const release=eventAt(slot)
-  const detail=JSON.stringify({context:c?.created??null,values:c?.x??null,prices,...result,benchmark,benchmarkVersion:benchmark?technical.version:null,
+  const detail=JSON.stringify({review,context:c?.created??null,values:c?.x??null,prices,...result,benchmark,benchmarkVersion:benchmark?technical.version:null,
     event:release?{at:release.at,category:release.category}:null})
   await db.prepare('INSERT OR IGNORE INTO spot_h1_calls(slot,issued,version,reason,side,selected,detail) VALUES(?,?,?,?,?,?,?)')
     .bind(slot,issued,version,reason,result?.side??null,Number(!!result?.selected),detail).run()
@@ -92,22 +97,27 @@ export async function recordSpotHour(env,event){
 const historySql=`SELECT a.slot,a.issued,a.side,a.selected,a.reason,
     json_extract(a.detail,'$.event.category') category,json_extract(a.detail,'$.event.at') eventAt,
     CASE WHEN json_extract(a.detail,'$.benchmarkVersion')=? THEN json_extract(a.detail,'$.benchmark.sides') END alternatives,
+    json_extract(a.detail,'$.review') review,
+    i.stamp startStamp,i.bid startBid,i.ask startAsk,z.stamp finishStamp,z.bid finishBid,z.ask finishAsk,
     b.stamp,b.bid,b.ask,e.stamp endStamp,e.bid endBid,e.ask endAsk
     FROM spot_h1_calls a
     LEFT JOIN spot_h1_ticks b ON b.slot=a.slot
     LEFT JOIN spot_h1_ticks e ON e.slot=a.slot+3600
+    LEFT JOIN spot_h1_ticks i ON i.slot=a.slot+300
+    LEFT JOIN spot_h1_ticks z ON z.slot=a.slot+3900
     WHERE a.version=?`
 const descending=' ORDER BY a.slot DESC'
 // Quito observes UTC-5 during the entire life of this record. Days are selected
 // by forecast origin, even when the closing quote falls in the next month.
-export async function archive(db,month,now=unix()){
+export async function archive(db,month,now=unix(),reviewOnly=false){
   if(typeof month!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))return null
   const [year,m]=month.split('-').map(Number)
   const start=Date.UTC(year,m-1,1,5)/1000,stop=Date.UTC(year,m,1,5)/1000
   if(start>now)return null
   const query=historySql+' AND a.slot>=? AND a.slot<? AND a.issued<=?'+descending
   const {results}=await db.prepare(query).bind(technical.version,version,start,stop,now).all()
-  const rows=results.map(r=>{
+  if(reviewOnly)return reviewCSV(evaluateReview(results,now))
+  const rows=results.map(({review,startStamp,startBid,startAsk,finishStamp,finishBid,finishAsk,...r})=>{
     const outcome=r.selected?grade(r,now):'skip'
     const closed=['hit','miss','flat'].includes(outcome)
     const alternatives=r.alternatives?JSON.parse(r.alternatives):null
@@ -155,7 +165,8 @@ export async function livePanel(env,now=unix()){
   const fresh=bbo&&bbo.stamp>=now-390&&bbo.stamp<=now+2&&state?.status==='ok'&&state.checked>=now-390
   const status=marketState!=='open'?marketState:!fresh?'stale':!macro?'context':'open'
   const last=latest?JSON.parse(latest.detail):null
-  const stats=scorecard(calls.results,now)
+  const {calls:details,...review}=evaluateReview(calls.results,now)
+  const stats=scorecard(calls.results.map(({review,startStamp,startBid,startAsk,finishStamp,finishBid,finishAsk,...r})=>r),now)
   const comparisons={...blocks,combined,live:liveComparison(calls.results,now)}
   const current=stats.recent[0]
   const reason=status!=='open'?status:
@@ -164,7 +175,7 @@ export async function livePanel(env,now=unix()){
   const sources=macro?Object.fromEntries(['USD','WTI','VIX','DFII10','TNX','T10Y2Y','GPR']
     .filter(k=>Number.isFinite(macro.sources[k]?.value)&&/^\d{4}-\d{2}-\d{2}$/.test(macro.sources[k]?.day))
     .map(k=>[k,{day:macro.sources[k].day,value:macro.sources[k].value}])):null
-  return {version,now,availability,checked:state?.checked??null,status,reason,bbo,agenda:agenda(now),evidence,
+  return {version,review,now,availability,checked:state?.checked??null,status,reason,bbo,agenda:agenda(now),evidence,
     source:'Swissquote · AT Standard',fresh:!!fresh,
     daily:days.results.reverse(),ticks:quotes,stats,study:model.study,comparisons,
     latest:last?{slot:latest.slot,votes:last.votes,moves:last.moves,score:last.score,context:last.context,technical:last.benchmark??null}:null,

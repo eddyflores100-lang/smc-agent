@@ -277,3 +277,11 @@ details[id]{scroll-margin-top:22px}
 .pulseLink small{color:var(--muted);font-size:13px;font-weight:500}
 .pulseLink>svg{margin-left:auto}
 @media(max-width:540px){.pulseLink{display:grid;grid-template-columns:1fr auto;gap:2px}.pulseLink small{font-size:12px;padding-left:29px}.pulseLink>svg{grid-row:1/3;grid-column:2}}
+#revision{scroll-margin-top:70px}
+#revision .reviewNote{background:var(--fill);border-radius:12px;padding:14px;margin:12px 0}
+#revision .reviewNote h3,#revision .reviewNote p{margin:0}
+#revision .reviewNote h3{margin-bottom:8px}
+#revision .cells>div{background:var(--card);overflow-wrap:anywhere}
+#revision .export{margin:4px 0 14px;max-width:100%}
+#reviewStudy .item>div:last-child{flex-shrink:0}
+@media(max-width:500px){#revision .cells{gap:7px}#revision .cells>div{padding:9px}}

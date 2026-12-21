@@ -73,7 +73,7 @@ function scanBoard(){
   if(!s)return
   for(const [name,x] of [['Modelo de precios',s.model],['Libro y operaciones',s.flow]]){
     const card=node('article')
-    const title=x.n?x.hits+' de '+x.n+' · '+percent(x.hits/x.n):'Sin cierres evaluables'
+    const title=x.n?x.hits+' de '+x.n+(x.n>=100?' · '+percent(x.hits/x.n):''):'Sin cierres evaluables'
     card.append(node('h3',name),node('b',title))
     card.append(node('small',x.valid+' lecturas válidas de '+x.hours+' registros · '+x.pass+' sin señal · '+x.pending+' pendientes.'))
     if(x.flat+x.missing)card.append(node('small',x.flat+' empates · '+x.missing+' sin cierre.'))
@@ -156,7 +156,34 @@ function priceCard(q,d){
     (d.book&&((d.flow>.5)!==(d.book.share>.5))?'El libro de órdenes se inclina hacia el otro lado. ':'')+'Este reparto puede cambiar en segundos.':'Sin una muestra de transacciones reciente, el libro solo indica cuánto se ofrece a cada precio.'
   set('hint',pre+hint)
 }
+function trialText(title,a){
+  if(!a)return ''
+  const [n,h,b,d]=a
+  return title+' · '+h+' aciertos de '+n+' ('+percent(h/n)+'). La referencia acertó '+b+' de '+n+'. Hubo '+d+' discrepancias.'
+}
+function research(){
+  const x=report?.experiments
+  const rows=x?.temporal?.[period]
+  $('neuralRows').replaceChildren()
+  const label={total:'Enero a noviembre',weekend:'Fines de semana de enero a noviembre',december:'1 al 18 de diciembre'}[period]
+  set('neuralSource',rows?key+'/USDT · '+label+' de 2026. Entrenamiento en 2023 y 2024. Filtros fijados en 2025.':'Pendiente de verificación.')
+  if(rows)for(const [k,name] of [['conv','Convolucional'],['transformer','Transformer'],['gated','Combinación con filtro']]){
+    const [n,h,b,d]=rows[k]
+    const card=node('div'),left=node('span',name),right=node('span',h+' de '+n+' · '+percent(h/n))
+    card.className='strategyRow'
+    left.append(node('small','Referencia de precios · '+b+' de '+n))
+    right.append(node('small',d+' direcciones distintas'))
+    const delta=node('b',(h>b?'+':'')+(h-b))
+    delta.className=h>b?'pos':h<b?'neg':''
+    card.append(left,right,delta)
+    $('neuralRows').append(card)
+  }
+  set('futureStudy',period==='total'?trialText('Añadir datos de futuros a la predicción al contado de '+key+' entre los minutos 5 y 65',x?.derivatives):'')
+  $('liquidations').hidden=!x?.kraken
+  set('liquidationStudy',trialText(key+'/USD · Contrato perpetuo',x?.kraken))
+}
 function evidence(){
+  research()
   for(const b of document.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String(b.dataset.period===period))
   const z=report?.history?.[period]
   set('score',z?.n?percent(z.hits/z.n):'—')
@@ -174,23 +201,24 @@ function receipts(s,d,q){
   const next=report?when(report.now-report.now%3600+3600):''
   const state={hit:'Acierto',miss:'Fallo',pass:'Sin señal',pending:'Pendiente',incomplete:'Sin cálculo',missing:'Sin cierre',flat:'Empate'}
   const active=q?.price&&current&&first.outcome==='pending'&&first.side
-  set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' hasta las '+when(first.slot+3600)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
+  set('signal',!q?.price||!s?'Sin lectura verificada':active?(first.side>0?'Sesgo al alza':'Sesgo a la baja')+' · Cierre a las '+when(first.slot+3900)+' Quito':current?state[first.outcome]:'Próxima evaluación a las '+next+' Quito')
   set('explainCall',current&&Number.isFinite(first.p)?'Estimación de subida al registrar la hora · '+percent(first.p)+'. '+(first.side===0?'Quedó entre 45 % y 55 %, por eso el modelo se abstuvo. ':'')+'La estimación es distinta de la tasa de aciertos medida.':'')
-  set('targetAsset',s?.progress?key+'/USD · Desde el inicio del registro en Kraken. Cada método se mide por separado.':'Registro aún sin verificar.')
+  set('windowNote',s?.protocol===2?'Versión 2 · La lectura de las 10:00 se mide de 10:05 a 11:05, por ejemplo. Así el precio inicial llega después del cálculo. '+s.excluded+' registros horarios anteriores de '+key+' quedan fuera del recuento.':'')
+  set('targetAsset',s?.progress?key+'/USD · Desde el inicio de la versión 2 en Kraken. Cada método se mide por separado.':'Registro aún sin verificar.')
   $('targetRows').replaceChildren()
   for(const [title,m] of [['Modelo de precios',s?.progress],['Libro y operaciones',s?.flowTest?.progress]]){
     if(!m)continue
     const block=node('article')
     block.append(node('h3',title+' · '+(m.goal?'Meta observada':'Sin validar')))
-    const score=m.n?m.hits+' de '+m.n+' ('+percent(m.hits/m.n)+')':'Sin cierres evaluables'
+    const score=m.n?m.hits+' de '+m.n+(m.n>=100?' ('+percent(m.hits/m.n)+')':''):'Sin cierres evaluables'
     block.append(node('p',score+' · '+Math.max(0,100-m.n)+' cierres para completar el mínimo de 100.'))
     block.append(node('p',m.weeks+' semanas con resultados · '+Math.floor(m.span/86400)+' días · '+percent(m.coverage)+' de las horas registradas con señal · '+m.missing+' sin cierre.'))
     if(m.n)block.append(node('p','La mejor dirección constante habría acertado '+m.constant+' de '+m.n+'.'))
     $('targetRows').append(block)
   }
-  set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas ('+percent(s.hits/s.n)+'). '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
+  set('live',s?'Kraken · '+(s.n?s.hits+' aciertos de '+s.n+' señales cerradas'+(s.n>=100?' ('+percent(s.hits/s.n)+')':'')+'. '+s.above+' cubrieron el diferencial.':'Aún sin señales cerradas que puedan evaluarse.')+' '+s.hours+' horas registradas y '+s.missing+' señales sin cierre verificable.':'No se pudo comprobar el registro.')
   const flow=s?.flowTest, signal=flow?.latest
-  const live=signal?.outcome==='pending'&&q?.price&&signal.slot+3600>report.now
+  const live=signal?.outcome==='pending'&&q?.price&&signal.slot+3900>report.now
   set('flowTestResult',signal?'Registro del '+when(signal.slot,true)+' · '+(live?(signal.side===1?'Presión compradora':'Presión vendedora'):state[signal.outcome]) +'.':'Aún sin observaciones a la hora en punto.')
   set('flowTestStats',flow?.n?flow.hits+' aciertos de '+flow.n+' señales. '+flow.above+' cubrieron el diferencial. La dirección constante habría acertado '+Math.max(flow.up,flow.n-flow.up)+'.':'Aún sin señales con cierre verificable.')
   const z=d?.recentAudit
@@ -298,6 +326,7 @@ for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{period=
 $('reload').onclick=refresh
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-stamp>60000)unavailable();refresh()}})
 setInterval(()=>{if(!document.hidden&&!busy)refresh()},30000)
+if(location.hash==='#redes')$('redes').open=true
 render();refresh()
 
 // Consult the public perpetual contracts only when the reader opens this section.

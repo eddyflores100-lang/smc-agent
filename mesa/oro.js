@@ -94,6 +94,35 @@ function presentDirection(value){
   set('directionModel',value||'')
   el('directionModel').hidden=!value
 }
+function showReview(r,month){
+  el('reviewCards').replaceChildren()
+  el('reviewStudy').replaceChildren()
+  el('reviewCSV').hidden=true
+  set('reviewProof','')
+  set('reviewVerdict','')
+  if(!r?.study?.periods?.all){set('reviewStatus','Sin revisión verificada.');return}
+  const last=r.latest
+  const direction=v=>v===1?'alza':v===-1?'baja':'sin dirección'
+  const state={hit:'acierto',miss:'fallo',flat:'empate',missing:'sin precios verificables',pending:'pendiente de cierre'}
+  set('reviewStatus',last?'Lectura del '+time(last.slot,false,true)+' en Quito. Propuesta de '+direction(last.direction)+
+    '. Modelo técnico, '+direction(last.opponent)+'. '+(last.accepted?'El revisor la aceptó.':'El revisor la descartó.')+
+    ' Resultado de la propuesta, '+state[last.outcome]+'.':'Esperando la primera propuesta registrada con cuatro horas completas de precios.')
+  cell('reviewCards','Propuestas',String(r.logged),r.conflicts+' desacuerdos con el técnico')
+  cell('reviewCards','Aceptadas',String(r.accepted),r.pending+' pendientes')
+  cell('reviewCards','Aciertos tras revisión',r.n?r.hits+' de '+r.n:'—',r.n?pct(r.hits/r.n):'Sin cierres evaluables')
+  cell('reviewCards','Aciertos sin filtro',r.used?r.unfilteredHits+' de '+r.used:'—',r.used?pct(r.unfilteredHits/r.used):'Sin cierres evaluables')
+  set('reviewProof',(r.comparable?'En '+r.comparable+' señales aceptadas con ambas direcciones disponibles, el modelo revisado acertó '+r.commonHits+' y el técnico '+r.technical+'. ':'')+
+    'Entre las aceptadas, '+r.above+' cubrieron el diferencial, '+r.flat+' empataron y '+r.missing+' quedaron sin precios válidos.')
+  el('reviewCSV').href='/mesa/spot/revision.csv?mes='+month
+  el('reviewCSV').hidden=false
+  const a=r.study.periods.all
+  row('reviewStudy','Tras revisión','Aciertos de las señales aceptadas',pct(a.hits/a.n),a.hits+' de '+a.n)
+  row('reviewStudy','Modelo técnico','En las mismas horas',pct(a.technical/a.n),a.technical+' de '+a.n)
+  row('reviewStudy','Dirección más frecuente','Elegida al final de la prueba',pct(a.constant/a.n),a.constant+' de '+a.n)
+  const gap=a.hits-a.technical
+  const comparison=gap?'Diferencia frente al técnico, '+(gap>0?'+':'')+gap+' aciertos. ':'Los dos modelos empataron. '
+  set('reviewVerdict','El revisor aceptó '+a.selected+' de '+a.hours+' propuestas. '+(a.selected-a.n)+' sin dirección evaluable. '+comparison+a.above+' movimientos cubrieron el diferencial. El modelo sigue en evaluación.')
+}
 function render(){
   const {stats,reason,status,bbo,now,daily,study,source,macro,latest,fresh}=report
   const end=stats.recent[0]
@@ -116,8 +145,8 @@ function render(){
   presentDirection(direction)
   set('next',active?'Cierre previsto el '+time(end.slot+3600,false,true)+' en Quito':'Próxima evaluación el '+nextHour(now)+' en Quito')
   set('goal',stats.directionalGoal?'Meta direccional alcanzada':'Meta > 76 %')
-  set('accuracy',pct(stats.accuracy))
-  set('record',stats.n?stats.hits+' de '+stats.n+' aciertos':'Sin cierres evaluables')
+  set('accuracy',stats.n>0&&stats.n<100?stats.hits+' / '+stats.n:pct(stats.accuracy))
+  set('record',stats.n?(stats.n<100?'Aciertos · muestra inicial':stats.hits+' de '+stats.n+' aciertos'):'Sin cierres evaluables')
   set('closed',String(stats.n))
   set('waiting',stats.open===1?'1 señal pendiente':stats.open+' señales pendientes')
   set('coverage',pct(stats.coverage))
@@ -125,6 +154,7 @@ function render(){
   set('weeks',String(stats.weeks))
   set('proof',stats.total?'Se registraron '+stats.total+' horas, con '+stats.gaps+' descartadas por falta de datos o por el diferencial. De las señales emitidas, '+stats.flat+' terminaron en empate y '+stats.missing+' quedaron sin cierre verificable.':
     'El registro de oro al contado comienza con la primera evaluación programada. La meta requiere al menos 100 señales resueltas. Los resultados históricos van aparte.')
+  if(stats.n>0&&stats.n<100)el('proof').prepend('Faltan '+(100-stats.n)+' cierres para el mínimo de 100. ' )
   displayLive(stats)
   renderDuel()
   const history=report?.comparisons?.combined?.strategies?.base
@@ -134,6 +164,7 @@ function render(){
   for(const key of ['study','votes','moves','macro'])el(key).replaceChildren()
   const month=new Date((now-5*3600)*1000).toISOString().slice(0,7)
   const field=el('archiveMonth')
+  showReview(report.review,month)
   field.max=month
   if(!field.value)field.value=month
   if(!viewingMonth)paintRows(stats.recent)
@@ -292,7 +323,7 @@ async function refresh(){
     set('notice','No se pudo actualizar el registro. '+(report?'Se conservan los últimos datos verificados. ':'')+'Pulsa el botón de actualizar para reintentar.')
     el('notice').hidden=false
     set('signal','Esperar');set('badge','Actualización no disponible');set('why','La lectura quedó en pausa porque no hay datos recientes. Pulsa actualizar para volver a comprobarla.');presentDirection(null)
-    set('next','Actualización pendiente');el('badge').classList.remove('active')
+    set('reviewStatus','Actualización pendiente. Se muestran las últimas cifras guardadas.');set('next','Actualización pendiente');el('badge').classList.remove('active')
     el('macroAlert').hidden=true
     set('nextEvent','Actualización pendiente')
     if(!report){set('blank','Sin precios verificados');set('source','Fuente pendiente');set('asof','')}
@@ -546,7 +577,7 @@ async function loadMonth(){
 el('archiveMonth').oninput=recent
 el('loadArchive').onclick=loadMonth
 el('recentRows').onclick=recent
-for(const key of ['agenda','ledger','calidad']){
+for(const key of ['agenda','ledger','calidad','revision']){
   if(location.hash==='#'+key)el(key).open=true
 }
 

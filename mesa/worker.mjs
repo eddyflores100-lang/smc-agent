@@ -63,6 +63,13 @@ export default {
     if(path==='/mesa/spot/agenda.ics'&&req.method==='GET'){
       return download(eventFile(u.searchParams.get('aviso')==='15'),'text/calendar','AliceLabs-Oro-2027.ics')
     }
+    if(path==='/mesa/spot/revision.csv'&&req.method==='GET'){
+      const month=u.searchParams.get('mes')
+      try{
+        const csv=await archive(env.HISTORY,month,Math.floor(Date.now()/1000),true)
+        return csv?download(csv,'text/csv','AliceLabs-Revision-'+month+'.csv'):json({error:'Mes no disponible.'},400)
+      }catch{return json({error:'No se pudo leer la revisión.'},503)}
+    }
     if((path==='/mesa/spot/registro'||path==='/mesa/spot/registro.csv')&&req.method==='GET'){
       try{
         const data=await archive(env.HISTORY,u.searchParams.get('mes'))

@@ -170,3 +170,54 @@ for(const [k,x] of Object.entries(evidence.profiles.combined)){
 }
 for(const x of Object.values(evidence.events))assert.ok(x.hours>=x.eligible&&x.controlHours>100&&x.median>0)
 console.log('OK calendar, uncapped monthly evidence, paired endpoints and model quality')
+
+import {researchInputs,reviewCall} from './research.mjs'
+import {evaluateReview,reviewCSV} from './review-ledger.mjs'
+import reviewer,{study as delayedStudy} from './review-weights.mjs'
+const fixtures=JSON.parse(readFileSync(new URL('./evidence/review-cases.json',import.meta.url)))
+for(const [[slot,tape,spread],expected] of fixtures){
+  const tech=rate(technical,inputs(slot,tape),{side:1,selected:false})
+  const actual=reviewCall(reviewer,researchInputs(slot,tape,spread),tech.p)
+  for(const field of ['score','p'])assert.ok(Math.abs(actual[field]-expected[field])<1e-10)
+  for(const field of ['opponent','direction','accepted','version','conflict'])assert.equal(actual[field],expected[field])
+  assert.equal(researchInputs(slot,tape.slice(1),spread),null)
+  assert.equal(researchInputs(slot,tape,4.01),null)
+  assert.equal(researchInputs(slot+300,tape,spread),null)
+  assert.equal(reviewCall(reviewer,researchInputs(slot,tape,spread),null),null)
+}
+const mainStudy=delayedStudy.periods.all
+assert.equal(mainStudy.n,553)
+assert.equal(mainStudy.hits,278)
+assert.equal(mainStudy.technical,280)
+assert.equal(mainStudy.hours,mainStudy.allN+mainStudy.missing+mainStudy.flat)
+const accepted=fixtures.find(f=>f[1].accepted)[1]
+const rejected=fixtures.find(f=>!f[1].accepted)[1]
+const item={slot:dec,issued:dec+30,startStamp:dec+330,startBid:100,startAsk:100.25,finishStamp:dec+3931,
+  finishBid:100+accepted.direction,finishAsk:100.25+accepted.direction,review:JSON.stringify(accepted)}
+assert.equal(evaluateReview([{...item,review:null}],dec+4000).logged,0)
+assert.equal(evaluateReview([{...item,review:JSON.stringify({...accepted,accepted:false})}],dec+4000).logged,0)
+assert.equal(evaluateReview([{...item,startStamp:dec+10}],dec+4000).missing,1)
+assert.equal(evaluateReview([item],dec+3930).pending,1)
+const summary=evaluateReview([item,{...item,review:JSON.stringify(rejected)}],dec+3950)
+assert.deepEqual([summary.logged,summary.accepted,summary.n,summary.hits,summary.above],[2,1,1,1,1])
+assert.equal(summary.technical,accepted.conflict?0:1)
+assert.equal(reviewCSV(summary).trim().split('\r\n').length,3)
+assert.ok(reviewCSV(summary).includes('descartada'))
+const storage=new DatabaseSync(':memory:')
+storage.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
+const api={prepare:sql=>({bind:(...args)=>({all:()=>({results:storage.prepare(sql).all(...args)})})})}
+storage.prepare('INSERT INTO spot_h1_calls VALUES(?,?,?,?,?,?,?)').run(dec,dec+30,model.version,'filter',1,0,JSON.stringify({review:accepted}))
+const addPrice=storage.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?,?)')
+addPrice.run(dec+300,item.startStamp,dec+330,item.startBid,item.startAsk)
+addPrice.run(dec+3900,item.finishStamp,dec+3931,item.finishBid,item.finishAsk)
+const monthly=await archive(api,'2026-12',dec+4100,true)
+assert.match(monthly,/acierto,acierto,si/)
+assert.match(monthly,/100,100.25/)
+const url='https://smc.utalabs.tech/mesa/spot/revision.csv?mes='
+assert.equal((await handler.fetch(new Request(url+'1930-01'),{HISTORY:api})).status,400)
+const liveMonth=new Date((Date.now()-18000000)).toISOString().slice(0,7)
+const f=await handler.fetch(new Request(url+liveMonth),{HISTORY:api})
+assert.equal(f.status,200)
+assert.match(f.headers.get('content-type'),/^text\/csv/)
+storage.close()
+console.log('Verified XAU research parity, abstentions, delayed quotes, separate counters and monthly CSV.')
