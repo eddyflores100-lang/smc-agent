@@ -1,0 +1,37 @@
+name: XAU spot candidates · independent archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/xau-tuning-20261226]
+    paths: ['mesa/tuning/**', '.github/workflows/xau-tuning.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5
+      - name: Score November 1 to December 18 without fitting
+        working-directory: mesa/tuning
+        run: |
+          mkdir -p output
+          python -u archive.py weeks quotes
+          node rows.mjs quotes > extension.csv
+          node check.mjs extension.csv output extension
+          python -u extension.py output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heldout-xau
+          path: mesa/tuning/output/extension.json
+          if-no-files-found: error
+          retention-days: 7
