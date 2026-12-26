@@ -1,0 +1,45 @@
+"""Read-only smoke check for the public XAU comparison. No account requests."""
+import shutil
+from playwright.sync_api import sync_playwright
+
+ORIGIN='https://smc.utalabs.tech'
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome'),headless=True)
+    errors=[]
+    doc=b.new_page(locale='es-EC')
+    doc.on('pageerror',lambda err:errors.append(str(err)))
+    doc.on('request',lambda r:errors.append('broker') if '/broker' in r.url else None)
+    status=doc.goto(ORIGIN+'/mesa/spot?modo=pro',wait_until='domcontentloaded',timeout=30000)
+    assert status.ok
+    assert doc.locator('a[href="/mesa/spot/tuning"]').count()==1
+    for width in (320,360,390,430,810,1280):
+        doc.set_viewport_size({'width':width,'height':905})
+        assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+    response=doc.request.get(ORIGIN+'/mesa/spot/datos')
+    assert response.ok
+    original=response.json()
+    assert original['version']=='spot-h1-v1'
+    assert original['stats']['n']>=15 and original['stats']['hits']<=original['stats']['n']
+    print('Primary',original['status'],original['stats']['hits'],original['stats']['n'])
+    url=ORIGIN+'/mesa/spot/tuning'
+    doc.locator('a[href="/mesa/spot/tuning"]').click()
+    doc.wait_for_url(url,timeout=12000)
+    for width in (320,360,390,430,810,1280):
+        doc.set_viewport_size({'width':width,'height':905})
+        assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+        assert doc.locator('article').count()==2 and doc.locator('tbody tr').count()==6
+        assert '211 / 366' in doc.locator('tbody').inner_text()
+        assert '102 / 184' in doc.locator('tbody').inner_text()
+        assert doc.locator('a[href="/mesa/spot/tuning.json"]').is_visible()
+        print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
+    api=doc.request.get(url+'.json')
+    assert api.ok
+    result=api.json()
+    assert [r['model'] for r in result['rows']]==['xau-risk-1','xau-shadow-1']
+    for r in result['rows']:
+        assert r['checked']==r['eligible']+r['gap']
+        assert 0<=r['hits']<=r['n']<=r['selected']<=r['eligible']
+        assert r['selected']==r['n']+r['pending']+r['missing']+r['tie']
+        print('Prospective',r['model'],r['n'],r['checked'],r['selected'])
+    assert not errors,errors
+    b.close()

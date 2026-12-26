@@ -20,7 +20,13 @@ from weekly import minutes, match
 
 def fetch(path,oid,size=None):
     for attempt in range(3):
-        r=requests.get(HOST+path,timeout=60)
+        try:
+            r=requests.get(HOST+path,timeout=60)
+        except (requests.Timeout,requests.ConnectionError):
+            if attempt==2:
+                raise
+            time.sleep(3)
+            continue
         if r.status_code in (502,503,504) and attempt<2:
             time.sleep(3)
             continue

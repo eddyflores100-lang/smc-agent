@@ -30,3 +30,7 @@ database_id = "af9df60e-54b6-4414-a8e6-29804552db20"
 
 [triggers]
 crons = ["6 * * * *", "*/5 * * * *"]
+
+[vars]
+PAPER30_ENABLED = "YES"
+XAU_SHADOW_ENABLED = "YES"

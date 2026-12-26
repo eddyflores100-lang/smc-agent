@@ -1,3 +1,6 @@
+import {capture} from './tuning/shadow.mjs'
+import {tuningResponse} from './tuning/page.mjs'
+import {maybePaper30} from './integration.mjs'
 import {dashboard,recordFlow,exportFlow,exchangeHours} from './flow-market.mjs'
 import {livePanel,recordSpotHour,archive,archiveCSV} from './radar.mjs'
 import {eventFile} from './calendar.mjs'
@@ -20,6 +23,11 @@ export default {
   async scheduled(event,env){
     if(event.cron==='*/5 * * * *'){
       const both=await Promise.allSettled([recordSpotHour(env,event),recordFlow(env,event)])
+      const paper=await maybePaper30(env,event,both)
+      if(paper.state==='paper_unavailable')console.error('Paper30 audit unavailable')
+      if(env.XAU_SHADOW_ENABLED==='YES'&&both[0].status==='fulfilled'){
+        try{await capture(env.HISTORY,event)}catch{console.error('XAU shadow capture unavailable')}
+      }
       if(both.some(r=>r.status==='rejected'))throw Error('Collection incomplete')
       return
     }
@@ -77,6 +85,8 @@ export default {
         return path.endsWith('.csv')?download(archiveCSV(data),'text/csv','AliceLabs-Oro-'+data.month+'.csv'):json(data)
       }catch{return json({error:'No se pudo leer el registro mensual.'},503)}
     }
+    if(req.method==='GET'&&(path==='/mesa/spot/tuning'||path==='/mesa/spot/tuning.json'))
+      return tuningResponse(env.HISTORY,path,security)
     if(path==='/mesa/spot/datos'&&req.method==='GET'){
       try{return json(await livePanel(env))}
       catch{return json({error:'No se pudo comprobar el registro del oro.'},503)}

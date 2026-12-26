@@ -3,7 +3,17 @@ on:
   workflow_dispatch:
   push:
     branches: [research/xau-tuning-20261226]
-    paths: ['mesa/tuning/**', '.github/workflows/xau-tuning.yml']
+    paths:
+      - 'mesa/tuning/weights.mjs'
+      - 'mesa/tuning/lag.mjs'
+      - 'mesa/tuning/risk.mjs'
+      - 'mesa/tuning/rows.mjs'
+      - 'mesa/tuning/inference.mjs'
+      - 'mesa/tuning/features.mjs'
+      - 'mesa/tuning/archive.py'
+      - 'mesa/tuning/extension.py'
+      - 'mesa/tuning/weeks.csv'
+      - '.github/workflows/xau-tuning.yml'
 permissions:
   contents: read
 jobs:
