@@ -32,6 +32,7 @@ def table(g,delay=False):
     comp=z.loc[valid]
     baseline=comp.refSide.eq(a.loc[valid])
     delta=hit.loc[valid].astype(int)-baseline.astype(int)
+    directional=comp.refSide.ne(0)
     up=int(a.gt(0).sum())
     down=int(a.lt(0).sum())
     out=dict(n=len(z),hits=int(hit.sum()),rate=float(hit.mean()),up=up,down=down,constant=int(a.value_counts().max()),
@@ -40,6 +41,8 @@ def table(g,delay=False):
              span_days=float((z.end.max()-z.slot.min())/86400),
              paired=dict(n=len(comp),hits=int(hit[valid].sum()),reference=int(baseline.sum()),
                          gained=int((delta==1).sum()),lost=int((delta==-1).sum()),
+                         referenceDirectional=dict(n=int(directional.sum()),hits=int(hit.loc[valid][directional].sum()),
+                                                   reference=int(baseline[directional].sum())),
                          lift95=interval(comp,delta)),accuracy95=interval(z,hit.astype(int)))
     if up and down:
         out['balanced']=float((hit[a.gt(0)].mean()+hit[a.lt(0)].mean())/2)
@@ -73,9 +76,9 @@ def main():
     parser.add_argument('folder',type=Path)
     args=parser.parse_args()
     results={}
-    for h in (60,30):
+    for h in (60,30,'Lag','Risk'):
         a=pd.read_csv(args.folder/f'test{h}.csv')
-        assert a.slot.is_monotonic_increasing and a.slot.is_unique and a.minutes.eq(h).all()
+        assert a.slot.is_monotonic_increasing and a.slot.is_unique and a.minutes.eq(30 if h==30 else 60).all()
         stamp=pd.to_datetime(a.slot,unit='s',utc=True)
         results[h]={'combined':report(a)}
         for k,g in a.groupby(stamp.dt.year):

@@ -25,6 +25,7 @@ jobs:
         working-directory: mesa/tuning
         run: |
           mkdir -p output
+          node --test test.mjs
           python -u archive.py weeks quotes
           node rows.mjs quotes > extension.csv
           node check.mjs extension.csv output extension
