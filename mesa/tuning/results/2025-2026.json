@@ -1,0 +1,1930 @@
+{
+  "60": {
+    "combined": {
+      "total": 7319,
+      "issued": 608,
+      "coverage": 0.08307145784943298,
+      "all": {
+        "n": 7303,
+        "hits": 3705,
+        "rate": 0.5073257565384088,
+        "up": 3784,
+        "down": 3519,
+        "constant": 3784,
+        "callsUp": 4040,
+        "missing": 4,
+        "excludedTies": 12,
+        "weeks": 95,
+        "span_days": 655.375,
+        "paired": {
+          "n": 7303,
+          "hits": 3705,
+          "reference": 3740,
+          "gained": 714,
+          "lost": 749,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3705,
+            "reference": 3740
+          },
+          "lift95": [
+            -0.01482368757717558,
+            0.005889128698563312
+          ],
+          "brier": 0.24995775895434544,
+          "refBrier": 0.25011928805327316,
+          "deltaBrier95": [
+            -0.0008526226382444777,
+            0.0005166968963865202
+          ]
+        },
+        "accuracy95": [
+          0.49707575185719105,
+          0.5180874265453308
+        ],
+        "balanced": 0.5054025279260217
+      },
+      "filtered": {
+        "n": 607,
+        "hits": 318,
+        "rate": 0.5238879736408567,
+        "up": 338,
+        "down": 269,
+        "constant": 338,
+        "callsUp": 413,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 95,
+        "span_days": 655.2083333333334,
+        "paired": {
+          "n": 607,
+          "hits": 318,
+          "reference": 330,
+          "gained": 21,
+          "lost": 33,
+          "referenceDirectional": {
+            "n": 607,
+            "hits": 318,
+            "reference": 330
+          },
+          "lift95": [
+            -0.04409636626693748,
+            0.004680553419319873
+          ],
+          "brier": 0.2497498094719306,
+          "refBrier": 0.24753257514402394,
+          "deltaBrier95": [
+            -0.0008045135507028756,
+            0.005177736396863043
+          ]
+        },
+        "accuracy95": [
+          0.48202415581617264,
+          0.5628158044825354
+        ],
+        "balanced": 0.5034260135060822
+      },
+      "delayed": {
+        "n": 607,
+        "hits": 322,
+        "rate": 0.5304777594728172,
+        "up": 334,
+        "down": 273,
+        "constant": 334,
+        "callsUp": 413,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 95,
+        "span_days": 655.2083333333334,
+        "paired": {
+          "n": 607,
+          "hits": 322,
+          "reference": 334,
+          "gained": 21,
+          "lost": 33,
+          "referenceDirectional": {
+            "n": 607,
+            "hits": 322,
+            "reference": 334
+          },
+          "lift95": [
+            -0.04463389202131768,
+            0.004926514149373891
+          ]
+        },
+        "accuracy95": [
+          0.48403241723735757,
+          0.5721231766612642
+        ],
+        "balanced": 0.5124750499001995,
+        "cleared": 298,
+        "avgNetBP": -1.5012273503163545,
+        "stressBP": -2.5012273503163547
+      },
+      "allDelayed": {
+        "n": 7303,
+        "hits": 3770,
+        "rate": 0.5162262084075038,
+        "up": 3789,
+        "down": 3514,
+        "constant": 3789,
+        "callsUp": 4040,
+        "missing": 5,
+        "excludedTies": 11,
+        "weeks": 95,
+        "span_days": 655.3333333333334,
+        "paired": {
+          "n": 7303,
+          "hits": 3770,
+          "reference": 3831,
+          "gained": 701,
+          "lost": 762,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3770,
+            "reference": 3831
+          },
+          "lift95": [
+            -0.018000419940395557,
+            0.0016375023959049769
+          ]
+        },
+        "accuracy95": [
+          0.5054187489704802,
+          0.5272096371505128
+        ],
+        "balanced": 0.5142432194083073,
+        "cleared": 3518,
+        "avgNetBP": -1.4807919470739712,
+        "stressBP": -2.480791947073971
+      },
+      "historicalScreen": false
+    },
+    "2025": {
+      "total": 4069,
+      "issued": 385,
+      "coverage": 0.09461784222167609,
+      "all": {
+        "n": 4060,
+        "hits": 2061,
+        "rate": 0.5076354679802956,
+        "up": 2166,
+        "down": 1894,
+        "constant": 2166,
+        "callsUp": 2211,
+        "missing": 0,
+        "excludedTies": 9,
+        "weeks": 53,
+        "span_days": 363.6666666666667,
+        "paired": {
+          "n": 4060,
+          "hits": 2061,
+          "reference": 2076,
+          "gained": 406,
+          "lost": 421,
+          "referenceDirectional": {
+            "n": 4060,
+            "hits": 2061,
+            "reference": 2076
+          },
+          "lift95": [
+            -0.01722911540731406,
+            0.00950878038826394
+          ],
+          "brier": 0.24995265493453822,
+          "refBrier": 0.25018088560832896,
+          "deltaBrier95": [
+            -0.0010940644169714318,
+            0.000662151361990015
+          ]
+        },
+        "accuracy95": [
+          0.4945453417550192,
+          0.5199405680959808
+        ],
+        "balanced": 0.5046697009850809
+      },
+      "filtered": {
+        "n": 384,
+        "hits": 196,
+        "rate": 0.5104166666666666,
+        "up": 214,
+        "down": 170,
+        "constant": 214,
+        "callsUp": 252,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 53,
+        "span_days": 362.9583333333333,
+        "paired": {
+          "n": 384,
+          "hits": 196,
+          "reference": 200,
+          "gained": 14,
+          "lost": 18,
+          "referenceDirectional": {
+            "n": 384,
+            "hits": 196,
+            "reference": 200
+          },
+          "lift95": [
+            -0.03937067525650203,
+            0.01579156223893067
+          ],
+          "brier": 0.24991739761170728,
+          "refBrier": 0.2496685365242449,
+          "deltaBrier95": [
+            -0.0032045317382081336,
+            0.0036034187563044905
+          ]
+        },
+        "accuracy95": [
+          0.4560873489996918,
+          0.5602714434906353
+        ],
+        "balanced": 0.4924134139637163
+      },
+      "delayed": {
+        "n": 384,
+        "hits": 210,
+        "rate": 0.546875,
+        "up": 214,
+        "down": 170,
+        "constant": 214,
+        "callsUp": 252,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 53,
+        "span_days": 362.9583333333333,
+        "paired": {
+          "n": 384,
+          "hits": 210,
+          "reference": 216,
+          "gained": 13,
+          "lost": 19,
+          "referenceDirectional": {
+            "n": 384,
+            "hits": 210,
+            "reference": 216
+          },
+          "lift95": [
+            -0.04665184846075384,
+            0.014500805152979095
+          ]
+        },
+        "accuracy95": [
+          0.489794610151753,
+          0.6035866770086509
+        ],
+        "balanced": 0.5293567894447498,
+        "cleared": 192,
+        "avgNetBP": -1.1439848062755245,
+        "stressBP": -2.1439848062755242
+      },
+      "allDelayed": {
+        "n": 4061,
+        "hits": 2108,
+        "rate": 0.5190839694656488,
+        "up": 2167,
+        "down": 1894,
+        "constant": 2167,
+        "callsUp": 2212,
+        "missing": 0,
+        "excludedTies": 8,
+        "weeks": 53,
+        "span_days": 363.6666666666667,
+        "paired": {
+          "n": 4061,
+          "hits": 2108,
+          "reference": 2169,
+          "gained": 383,
+          "lost": 444,
+          "referenceDirectional": {
+            "n": 4061,
+            "hits": 2108,
+            "reference": 2169
+          },
+          "lift95": [
+            -0.0282435120784357,
+            -0.0011984000270681137
+          ]
+        },
+        "accuracy95": [
+          0.5045795046470766,
+          0.5330050456741116
+        ],
+        "balanced": 0.5161524577406416,
+        "cleared": 1944,
+        "avgNetBP": -1.7838970339775884,
+        "stressBP": -2.7838970339775884
+      },
+      "historicalScreen": false
+    },
+    "2026": {
+      "total": 3250,
+      "issued": 223,
+      "coverage": 0.06861538461538462,
+      "all": {
+        "n": 3243,
+        "hits": 1644,
+        "rate": 0.5069380203515264,
+        "up": 1618,
+        "down": 1625,
+        "constant": 1625,
+        "callsUp": 1829,
+        "missing": 4,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.375,
+        "paired": {
+          "n": 3243,
+          "hits": 1644,
+          "reference": 1664,
+          "gained": 308,
+          "lost": 328,
+          "referenceDirectional": {
+            "n": 3243,
+            "hits": 1644,
+            "reference": 1664
+          },
+          "lift95": [
+            -0.02255851124450299,
+            0.009638265257108805
+          ],
+          "brier": 0.24996414881571374,
+          "refBrier": 0.25004217239692816,
+          "deltaBrier95": [
+            -0.0011422935700908892,
+            0.0009832626063860045
+          ]
+        },
+        "accuracy95": [
+          0.4911042135117379,
+          0.5236636305583683
+        ],
+        "balanced": 0.5070761624037273
+      },
+      "filtered": {
+        "n": 223,
+        "hits": 122,
+        "rate": 0.547085201793722,
+        "up": 124,
+        "down": 99,
+        "constant": 124,
+        "callsUp": 161,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 290.25,
+        "paired": {
+          "n": 223,
+          "hits": 122,
+          "reference": 130,
+          "gained": 7,
+          "lost": 15,
+          "referenceDirectional": {
+            "n": 223,
+            "hits": 122,
+            "reference": 130
+          },
+          "lift95": [
+            -0.0811965811965812,
+            0.0048403532608696
+          ],
+          "brier": 0.249461227204333,
+          "refBrier": 0.24385450711709633,
+          "deltaBrier95": [
+            4.8307245893509645e-05,
+            0.011169869107574218
+          ]
+        },
+        "accuracy95": [
+          0.4838709677419355,
+          0.6163932146829811
+        ],
+        "balanced": 0.5224828934506354
+      },
+      "delayed": {
+        "n": 223,
+        "hits": 112,
+        "rate": 0.5022421524663677,
+        "up": 120,
+        "down": 103,
+        "constant": 120,
+        "callsUp": 161,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 290.25,
+        "paired": {
+          "n": 223,
+          "hits": 112,
+          "reference": 118,
+          "gained": 8,
+          "lost": 14,
+          "referenceDirectional": {
+            "n": 223,
+            "hits": 112,
+            "reference": 118
+          },
+          "lift95": [
+            -0.07234186964474823,
+            0.015003566969859185
+          ]
+        },
+        "accuracy95": [
+          0.4403252611585945,
+          0.5645180583423368
+        ],
+        "balanced": 0.4852346278317152,
+        "cleared": 106,
+        "avgNetBP": -2.1163893992476495,
+        "stressBP": -3.1163893992476495
+      },
+      "allDelayed": {
+        "n": 3242,
+        "hits": 1662,
+        "rate": 0.512646514497224,
+        "up": 1622,
+        "down": 1620,
+        "constant": 1622,
+        "callsUp": 1828,
+        "missing": 5,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.3333333333333,
+        "paired": {
+          "n": 3242,
+          "hits": 1662,
+          "reference": 1662,
+          "gained": 318,
+          "lost": 318,
+          "referenceDirectional": {
+            "n": 3242,
+            "hits": 1662,
+            "reference": 1662
+          },
+          "lift95": [
+            -0.013851425075930549,
+            0.014552226612056648
+          ]
+        },
+        "accuracy95": [
+          0.4972391365417174,
+          0.5277862505344009
+        ],
+        "balanced": 0.512607130352712,
+        "cleared": 1574,
+        "avgNetBP": -1.101115895897047,
+        "stressBP": -2.1011158958970473
+      },
+      "historicalScreen": false
+    }
+  },
+  "30": {
+    "combined": {
+      "total": 19284,
+      "issued": 2440,
+      "coverage": 0.12652976560879486,
+      "all": {
+        "n": 19076,
+        "hits": 9337,
+        "rate": 0.48946319983224995,
+        "up": 9440,
+        "down": 8977,
+        "constant": 9440,
+        "callsUp": 8876,
+        "missing": 208,
+        "excludedTies": 0,
+        "weeks": 95,
+        "span_days": 655.6041666666666,
+        "paired": {
+          "n": 19076,
+          "hits": 9337,
+          "reference": 7095,
+          "gained": 6058,
+          "lost": 3816,
+          "referenceDirectional": {
+            "n": 13987,
+            "hits": 6858,
+            "reference": 6884
+          },
+          "lift95": [
+            0.09983404820520328,
+            0.13569704893642381
+          ],
+          "brier": 0.24983098853454042,
+          "refBrier": 0.2525690292234236,
+          "deltaBrier95": [
+            -0.003641476719605622,
+            -0.0019248498466893208
+          ]
+        },
+        "accuracy95": [
+          0.48311678752338055,
+          0.49603595818551866
+        ],
+        "balanced": 0.5078537866544068
+      },
+      "filtered": {
+        "n": 2415,
+        "hits": 1238,
+        "rate": 0.5126293995859214,
+        "up": 1217,
+        "down": 1121,
+        "constant": 1217,
+        "callsUp": 1898,
+        "missing": 25,
+        "excludedTies": 0,
+        "weeks": 95,
+        "span_days": 654.7916666666666,
+        "paired": {
+          "n": 2415,
+          "hits": 1238,
+          "reference": 895,
+          "gained": 789,
+          "lost": 446,
+          "referenceDirectional": {
+            "n": 1765,
+            "hits": 905,
+            "reference": 871
+          },
+          "lift95": [
+            0.10596544929716972,
+            0.17573509857456918
+          ],
+          "brier": 0.24896039990354513,
+          "refBrier": 0.25148877455759744,
+          "deltaBrier95": [
+            -0.0045305130005319156,
+            -0.00043981237211118446
+          ]
+        },
+        "accuracy95": [
+          0.4922936682280329,
+          0.5337434393894754
+        ],
+        "balanced": 0.5177404257408977
+      },
+      "delayed": {
+        "n": 2439,
+        "hits": 1267,
+        "rate": 0.5194751947519475,
+        "up": 1260,
+        "down": 1179,
+        "constant": 1260,
+        "callsUp": 1918,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 95,
+        "span_days": 654.7916666666666,
+        "paired": {
+          "n": 2439,
+          "hits": 1267,
+          "reference": 907,
+          "gained": 813,
+          "lost": 453,
+          "referenceDirectional": {
+            "n": 1785,
+            "hits": 916,
+            "reference": 907
+          },
+          "lift95": [
+            0.10765474231466457,
+            0.18473898691561785
+          ]
+        },
+        "accuracy95": [
+          0.4977569508793363,
+          0.5408309461290942
+        ],
+        "balanced": 0.5099751605476797,
+        "cleared": 1154,
+        "avgNetBP": -2.154450595211365,
+        "stressBP": -3.154450595211365
+      },
+      "allDelayed": {
+        "n": 19248,
+        "hits": 9780,
+        "rate": 0.5081047381546134,
+        "up": 9830,
+        "down": 9418,
+        "constant": 9830,
+        "callsUp": 8960,
+        "missing": 5,
+        "excludedTies": 31,
+        "weeks": 95,
+        "span_days": 655.5833333333334,
+        "paired": {
+          "n": 19248,
+          "hits": 9780,
+          "reference": 7198,
+          "gained": 6351,
+          "lost": 3769,
+          "referenceDirectional": {
+            "n": 14113,
+            "hits": 7155,
+            "reference": 7198
+          },
+          "lift95": [
+            0.11352561896380609,
+            0.15474603652308283
+          ]
+        },
+        "accuracy95": [
+          0.501259518476849,
+          0.5144992657707665
+        ],
+        "balanced": 0.5088471957013118,
+        "cleared": 8698,
+        "avgNetBP": -1.8750113896819431,
+        "stressBP": -2.8750113896819434
+      },
+      "historicalScreen": false
+    },
+    "2025": {
+      "total": 10915,
+      "issued": 1283,
+      "coverage": 0.11754466330737517,
+      "all": {
+        "n": 10787,
+        "hits": 5230,
+        "rate": 0.48484286641327523,
+        "up": 5401,
+        "down": 4939,
+        "constant": 5401,
+        "callsUp": 4811,
+        "missing": 128,
+        "excludedTies": 0,
+        "weeks": 53,
+        "span_days": 363.9166666666667,
+        "paired": {
+          "n": 10787,
+          "hits": 5230,
+          "reference": 3649,
+          "gained": 3643,
+          "lost": 2062,
+          "referenceDirectional": {
+            "n": 7120,
+            "hits": 3493,
+            "reference": 3478
+          },
+          "lift95": [
+            0.12219604313031247,
+            0.17027576397230712
+          ],
+          "brier": 0.25006549060642547,
+          "refBrier": 0.2523706988714258,
+          "deltaBrier95": [
+            -0.003173118544470781,
+            -0.0014155035720964811
+          ]
+        },
+        "accuracy95": [
+          0.47600966923074856,
+          0.4935173543218581
+        ],
+        "balanced": 0.5082173597317003
+      },
+      "filtered": {
+        "n": 1272,
+        "hits": 672,
+        "rate": 0.5283018867924528,
+        "up": 653,
+        "down": 569,
+        "constant": 653,
+        "callsUp": 958,
+        "missing": 11,
+        "excludedTies": 0,
+        "weeks": 53,
+        "span_days": 363.1666666666667,
+        "paired": {
+          "n": 1272,
+          "hits": 672,
+          "reference": 421,
+          "gained": 437,
+          "lost": 186,
+          "referenceDirectional": {
+            "n": 830,
+            "hits": 451,
+            "reference": 401
+          },
+          "lift95": [
+            0.15315938247931857,
+            0.24311583245344384
+          ],
+          "brier": 0.2484106351445172,
+          "refBrier": 0.25210077402515585,
+          "deltaBrier95": [
+            -0.0066941435550066375,
+            -0.0005046006252666836
+          ]
+        },
+        "accuracy95": [
+          0.49999073387694587,
+          0.5578449338458082
+        ],
+        "balanced": 0.5325212551506229
+      },
+      "delayed": {
+        "n": 1282,
+        "hits": 673,
+        "rate": 0.5249609984399376,
+        "up": 683,
+        "down": 599,
+        "constant": 683,
+        "callsUp": 964,
+        "missing": 0,
+        "excludedTies": 1,
+        "weeks": 53,
+        "span_days": 363.1666666666667,
+        "paired": {
+          "n": 1282,
+          "hits": 673,
+          "reference": 412,
+          "gained": 451,
+          "lost": 190,
+          "referenceDirectional": {
+            "n": 836,
+            "hits": 436,
+            "reference": 412
+          },
+          "lift95": [
+            0.15817007739796896,
+            0.25101507029670383
+          ]
+        },
+        "accuracy95": [
+          0.49960299406851677,
+          0.5533624263934823
+        ],
+        "balanced": 0.5084890141450978,
+        "cleared": 598,
+        "avgNetBP": -1.8252190469154161,
+        "stressBP": -2.825219046915416
+      },
+      "allDelayed": {
+        "n": 10893,
+        "hits": 5537,
+        "rate": 0.5083080877627835,
+        "up": 5705,
+        "down": 5188,
+        "constant": 5705,
+        "callsUp": 4853,
+        "missing": 0,
+        "excludedTies": 22,
+        "weeks": 53,
+        "span_days": 363.9166666666667,
+        "paired": {
+          "n": 10893,
+          "hits": 5537,
+          "reference": 3679,
+          "gained": 3861,
+          "lost": 2003,
+          "referenceDirectional": {
+            "n": 7186,
+            "hits": 3672,
+            "reference": 3679
+          },
+          "lift95": [
+            0.14175712623624565,
+            0.19842549948737634
+          ]
+        },
+        "accuracy95": [
+          0.5002294904762934,
+          0.5166687267655959
+        ],
+        "balanced": 0.5109186101277335,
+        "cleared": 4782,
+        "avgNetBP": -1.7734638657566426,
+        "stressBP": -2.773463865756643
+      },
+      "historicalScreen": false
+    },
+    "2026": {
+      "total": 8369,
+      "issued": 1157,
+      "coverage": 0.13824829728760904,
+      "all": {
+        "n": 8289,
+        "hits": 4107,
+        "rate": 0.49547593195801665,
+        "up": 4039,
+        "down": 4038,
+        "constant": 4039,
+        "callsUp": 4065,
+        "missing": 80,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 290.5625,
+        "paired": {
+          "n": 8289,
+          "hits": 4107,
+          "reference": 3446,
+          "gained": 2415,
+          "lost": 1754,
+          "referenceDirectional": {
+            "n": 6867,
+            "hits": 3365,
+            "reference": 3406
+          },
+          "lift95": [
+            0.05715138144160764,
+            0.10469536782550234
+          ],
+          "brier": 0.24952581615555328,
+          "refBrier": 0.2528271290553696,
+          "deltaBrier95": [
+            -0.004822698230607601,
+            -0.001953629285510313
+          ]
+        },
+        "accuracy95": [
+          0.486339425721985,
+          0.5046975346853586
+        ],
+        "balanced": 0.508482151671034
+      },
+      "filtered": {
+        "n": 1143,
+        "hits": 566,
+        "rate": 0.49518810148731407,
+        "up": 564,
+        "down": 552,
+        "constant": 564,
+        "callsUp": 940,
+        "missing": 14,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 290.4791666666667,
+        "paired": {
+          "n": 1143,
+          "hits": 566,
+          "reference": 474,
+          "gained": 352,
+          "lost": 260,
+          "referenceDirectional": {
+            "n": 935,
+            "hits": 454,
+            "reference": 470
+          },
+          "lift95": [
+            0.029718296252325218,
+            0.13153271692745377
+          ],
+          "brier": 0.24957221160388063,
+          "refBrier": 0.250807704283989,
+          "deltaBrier95": [
+            -0.0038862418948335635,
+            0.0013489860543932635
+          ]
+        },
+        "accuracy95": [
+          0.4681338863721762,
+          0.524338535041654
+        ],
+        "balanced": 0.503700277520814
+      },
+      "delayed": {
+        "n": 1157,
+        "hits": 594,
+        "rate": 0.5133967156439067,
+        "up": 577,
+        "down": 580,
+        "constant": 580,
+        "callsUp": 954,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 290.4791666666667,
+        "paired": {
+          "n": 1157,
+          "hits": 594,
+          "reference": 495,
+          "gained": 362,
+          "lost": 263,
+          "referenceDirectional": {
+            "n": 949,
+            "hits": 480,
+            "reference": 495
+          },
+          "lift95": [
+            0.029414274708194844,
+            0.1403873754332756
+          ]
+        },
+        "accuracy95": [
+          0.47845875800493926,
+          0.5490375924921694
+        ],
+        "balanced": 0.5142383314408654,
+        "cleared": 556,
+        "avgNetBP": -2.5192516711970216,
+        "stressBP": -3.5192516711970216
+      },
+      "allDelayed": {
+        "n": 8355,
+        "hits": 4243,
+        "rate": 0.5078396169958109,
+        "up": 4125,
+        "down": 4230,
+        "constant": 4230,
+        "callsUp": 4107,
+        "missing": 5,
+        "excludedTies": 9,
+        "weeks": 43,
+        "span_days": 290.5416666666667,
+        "paired": {
+          "n": 8355,
+          "hits": 4243,
+          "reference": 3519,
+          "gained": 2490,
+          "lost": 1766,
+          "referenceDirectional": {
+            "n": 6927,
+            "hits": 3483,
+            "reference": 3519
+          },
+          "lift95": [
+            0.061644919090762314,
+            0.1140056982901651
+          ]
+        },
+        "accuracy95": [
+          0.4973569334247371,
+          0.5182090945687933
+        ],
+        "balanced": 0.5077347947560713,
+        "cleared": 3916,
+        "avgNetBP": -2.0074060250043,
+        "stressBP": -3.0074060250043
+      },
+      "historicalScreen": false
+    }
+  },
+  "Lag": {
+    "combined": {
+      "total": 7319,
+      "issued": 1004,
+      "coverage": 0.13717721000136632,
+      "all": {
+        "n": 7303,
+        "hits": 3831,
+        "rate": 0.5245789401615775,
+        "up": 3789,
+        "down": 3514,
+        "constant": 3789,
+        "callsUp": 3893,
+        "missing": 5,
+        "excludedTies": 11,
+        "weeks": 95,
+        "span_days": 655.3368055555555,
+        "paired": {
+          "n": 7303,
+          "hits": 3831,
+          "reference": 3831,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3831,
+            "reference": 3831
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.2495938146202974,
+          "refBrier": 0.24955480292808,
+          "deltaBrier95": [
+            -0.0004196232386832437,
+            0.0004688629576912286
+          ]
+        },
+        "accuracy95": [
+          0.5125403935676145,
+          0.5361625609044307
+        ],
+        "balanced": 0.5233668500600772
+      },
+      "filtered": {
+        "n": 1004,
+        "hits": 522,
+        "rate": 0.5199203187250996,
+        "up": 543,
+        "down": 461,
+        "constant": 543,
+        "callsUp": 581,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 95,
+        "span_days": 654.9618055555555,
+        "paired": {
+          "n": 1004,
+          "hits": 522,
+          "reference": 522,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 1004,
+            "hits": 522,
+            "reference": 522
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24939152739113088,
+          "refBrier": 0.2504451879632136,
+          "deltaBrier95": [
+            -0.0032542976784937926,
+            0.0011607576930670223
+          ]
+        },
+        "accuracy95": [
+          0.48794018266067957,
+          0.5519371133859637
+        ],
+        "balanced": 0.5135844488920316
+      },
+      "delayed": {
+        "n": 1004,
+        "hits": 522,
+        "rate": 0.5199203187250996,
+        "up": 543,
+        "down": 461,
+        "constant": 543,
+        "callsUp": 581,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 95,
+        "span_days": 654.9618055555555,
+        "paired": {
+          "n": 1004,
+          "hits": 522,
+          "reference": 522,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 1004,
+            "hits": 522,
+            "reference": 522
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.48794018266067957,
+          0.5519371133859637
+        ],
+        "balanced": 0.5135844488920316,
+        "cleared": 489,
+        "avgNetBP": -2.3744097286208588,
+        "stressBP": -3.3744097286208588
+      },
+      "allDelayed": {
+        "n": 7303,
+        "hits": 3831,
+        "rate": 0.5245789401615775,
+        "up": 3789,
+        "down": 3514,
+        "constant": 3789,
+        "callsUp": 3893,
+        "missing": 5,
+        "excludedTies": 11,
+        "weeks": 95,
+        "span_days": 655.3368055555555,
+        "paired": {
+          "n": 7303,
+          "hits": 3831,
+          "reference": 3831,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3831,
+            "reference": 3831
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.5125403935676145,
+          0.5361625609044307
+        ],
+        "balanced": 0.5233668500600772,
+        "cleared": 3577,
+        "avgNetBP": -1.3263960629060814,
+        "stressBP": -2.326396062906081
+      },
+      "historicalScreen": false
+    },
+    "2025": {
+      "total": 4069,
+      "issued": 499,
+      "coverage": 0.1226345539444581,
+      "all": {
+        "n": 4061,
+        "hits": 2169,
+        "rate": 0.5341049002708692,
+        "up": 2167,
+        "down": 1894,
+        "constant": 2167,
+        "callsUp": 2091,
+        "missing": 0,
+        "excludedTies": 8,
+        "weeks": 53,
+        "span_days": 363.6701388888889,
+        "paired": {
+          "n": 4061,
+          "hits": 2169,
+          "reference": 2169,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 4061,
+            "hits": 2169,
+            "reference": 2169
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24944451343371135,
+          "refBrier": 0.2491435800278664,
+          "deltaBrier95": [
+            -0.00028779282376506325,
+            0.0008655879819549891
+          ]
+        },
+        "accuracy95": [
+          0.5188404036135031,
+          0.5493222880262045
+        ],
+        "balanced": 0.5332536769990872
+      },
+      "filtered": {
+        "n": 499,
+        "hits": 255,
+        "rate": 0.5110220440881763,
+        "up": 272,
+        "down": 227,
+        "constant": 272,
+        "callsUp": 274,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 53,
+        "span_days": 363.2951388888889,
+        "paired": {
+          "n": 499,
+          "hits": 255,
+          "reference": 255,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 499,
+            "hits": 255,
+            "reference": 255
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.2495394674179501,
+          "refBrier": 0.25080217929716725,
+          "deltaBrier95": [
+            -0.0042021357022410675,
+            0.001525195420702155
+          ]
+        },
+        "accuracy95": [
+          0.46811584078489815,
+          0.5506082194436367
+        ],
+        "balanced": 0.5066484192796061
+      },
+      "delayed": {
+        "n": 499,
+        "hits": 255,
+        "rate": 0.5110220440881763,
+        "up": 272,
+        "down": 227,
+        "constant": 272,
+        "callsUp": 274,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 53,
+        "span_days": 363.2951388888889,
+        "paired": {
+          "n": 499,
+          "hits": 255,
+          "reference": 255,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 499,
+            "hits": 255,
+            "reference": 255
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.46811584078489815,
+          0.5506082194436367
+        ],
+        "balanced": 0.5066484192796061,
+        "cleared": 236,
+        "avgNetBP": -2.6179038809040276,
+        "stressBP": -3.6179038809040276
+      },
+      "allDelayed": {
+        "n": 4061,
+        "hits": 2169,
+        "rate": 0.5341049002708692,
+        "up": 2167,
+        "down": 1894,
+        "constant": 2167,
+        "callsUp": 2091,
+        "missing": 0,
+        "excludedTies": 8,
+        "weeks": 53,
+        "span_days": 363.6701388888889,
+        "paired": {
+          "n": 4061,
+          "hits": 2169,
+          "reference": 2169,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 4061,
+            "hits": 2169,
+            "reference": 2169
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.5188404036135031,
+          0.5493222880262045
+        ],
+        "balanced": 0.5332536769990872,
+        "cleared": 1992,
+        "avgNetBP": -1.2790460350528416,
+        "stressBP": -2.2790460350528416
+      },
+      "historicalScreen": false
+    },
+    "2026": {
+      "total": 3250,
+      "issued": 505,
+      "coverage": 0.15538461538461537,
+      "all": {
+        "n": 3242,
+        "hits": 1662,
+        "rate": 0.512646514497224,
+        "up": 1622,
+        "down": 1620,
+        "constant": 1622,
+        "callsUp": 1802,
+        "missing": 5,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.33680555555554,
+        "paired": {
+          "n": 3242,
+          "hits": 1662,
+          "reference": 1662,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 3242,
+            "hits": 1662,
+            "reference": 1662
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24978083254710998,
+          "refBrier": 0.25006990971332593,
+          "deltaBrier95": [
+            -0.0010009276632672553,
+            0.0004201592140316813
+          ]
+        },
+        "accuracy95": [
+          0.4961308751243831,
+          0.5286131302196103
+        ],
+        "balanced": 0.5126120777579881
+      },
+      "filtered": {
+        "n": 505,
+        "hits": 267,
+        "rate": 0.5287128712871287,
+        "up": 271,
+        "down": 234,
+        "constant": 271,
+        "callsUp": 307,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 289.6701388888889,
+        "paired": {
+          "n": 505,
+          "hits": 267,
+          "reference": 267,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 505,
+            "hits": 267,
+            "reference": 267
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24924534506760052,
+          "refBrier": 0.2500924381104553,
+          "deltaBrier95": [
+            -0.004248235516816587,
+            0.0025343637990935188
+          ]
+        },
+        "accuracy95": [
+          0.48006587371376563,
+          0.5782226613700067
+        ],
+        "balanced": 0.5209180937963226
+      },
+      "delayed": {
+        "n": 505,
+        "hits": 267,
+        "rate": 0.5287128712871287,
+        "up": 271,
+        "down": 234,
+        "constant": 271,
+        "callsUp": 307,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 43,
+        "span_days": 289.6701388888889,
+        "paired": {
+          "n": 505,
+          "hits": 267,
+          "reference": 267,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 505,
+            "hits": 267,
+            "reference": 267
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.48006587371376563,
+          0.5782226613700067
+        ],
+        "balanced": 0.5209180937963226,
+        "cleared": 253,
+        "avgNetBP": -2.1338085761667966,
+        "stressBP": -3.1338085761667966
+      },
+      "allDelayed": {
+        "n": 3242,
+        "hits": 1662,
+        "rate": 0.512646514497224,
+        "up": 1622,
+        "down": 1620,
+        "constant": 1622,
+        "callsUp": 1802,
+        "missing": 5,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.33680555555554,
+        "paired": {
+          "n": 3242,
+          "hits": 1662,
+          "reference": 1662,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 3242,
+            "hits": 1662,
+            "reference": 1662
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.4961308751243831,
+          0.5286131302196103
+        ],
+        "balanced": 0.5126120777579881,
+        "cleared": 1585,
+        "avgNetBP": -1.3857077418425428,
+        "stressBP": -2.385707741842543
+      },
+      "historicalScreen": false
+    }
+  },
+  "Risk": {
+    "combined": {
+      "total": 7319,
+      "issued": 368,
+      "coverage": 0.050280092908867334,
+      "all": {
+        "n": 7303,
+        "hits": 3831,
+        "rate": 0.5245789401615775,
+        "up": 3789,
+        "down": 3514,
+        "constant": 3789,
+        "callsUp": 3893,
+        "missing": 5,
+        "excludedTies": 11,
+        "weeks": 95,
+        "span_days": 655.3368055555555,
+        "paired": {
+          "n": 7303,
+          "hits": 3831,
+          "reference": 3831,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3831,
+            "reference": 3831
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24987254896459715,
+          "refBrier": 0.24955480292808,
+          "deltaBrier95": [
+            -0.0003410975914322734,
+            0.0009324484084886203
+          ]
+        },
+        "accuracy95": [
+          0.5125403935676145,
+          0.5361625609044307
+        ],
+        "balanced": 0.5233668500600772
+      },
+      "filtered": {
+        "n": 366,
+        "hits": 211,
+        "rate": 0.5765027322404371,
+        "up": 178,
+        "down": 188,
+        "constant": 188,
+        "callsUp": 151,
+        "missing": 0,
+        "excludedTies": 2,
+        "weeks": 87,
+        "span_days": 650.5868055555555,
+        "paired": {
+          "n": 366,
+          "hits": 211,
+          "reference": 211,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 366,
+            "hits": 211,
+            "reference": 211
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.2460026056096424,
+          "refBrier": 0.24592416306824144,
+          "deltaBrier95": [
+            -0.0019118260603531556,
+            0.002087729799181233
+          ]
+        },
+        "accuracy95": [
+          0.5252808988764045,
+          0.6257356410586369
+        ],
+        "balanced": 0.5741692565144633
+      },
+      "delayed": {
+        "n": 366,
+        "hits": 211,
+        "rate": 0.5765027322404371,
+        "up": 178,
+        "down": 188,
+        "constant": 188,
+        "callsUp": 151,
+        "missing": 0,
+        "excludedTies": 2,
+        "weeks": 87,
+        "span_days": 650.5868055555555,
+        "paired": {
+          "n": 366,
+          "hits": 211,
+          "reference": 211,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 366,
+            "hits": 211,
+            "reference": 211
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.5252808988764045,
+          0.6257356410586369
+        ],
+        "balanced": 0.5741692565144633,
+        "cleared": 200,
+        "avgNetBP": 0.021815309909145684,
+        "stressBP": -0.9781846900908543
+      },
+      "allDelayed": {
+        "n": 7303,
+        "hits": 3831,
+        "rate": 0.5245789401615775,
+        "up": 3789,
+        "down": 3514,
+        "constant": 3789,
+        "callsUp": 3893,
+        "missing": 5,
+        "excludedTies": 11,
+        "weeks": 95,
+        "span_days": 655.3368055555555,
+        "paired": {
+          "n": 7303,
+          "hits": 3831,
+          "reference": 3831,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 7303,
+            "hits": 3831,
+            "reference": 3831
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.5125403935676145,
+          0.5361625609044307
+        ],
+        "balanced": 0.5233668500600772,
+        "cleared": 3577,
+        "avgNetBP": -1.3263960629060814,
+        "stressBP": -2.326396062906081
+      },
+      "historicalScreen": false
+    },
+    "2025": {
+      "total": 4069,
+      "issued": 282,
+      "coverage": 0.06930449741951339,
+      "all": {
+        "n": 4061,
+        "hits": 2169,
+        "rate": 0.5341049002708692,
+        "up": 2167,
+        "down": 1894,
+        "constant": 2167,
+        "callsUp": 2091,
+        "missing": 0,
+        "excludedTies": 8,
+        "weeks": 53,
+        "span_days": 363.6701388888889,
+        "paired": {
+          "n": 4061,
+          "hits": 2169,
+          "reference": 2169,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 4061,
+            "hits": 2169,
+            "reference": 2169
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.24969848265132,
+          "refBrier": 0.2491435800278664,
+          "deltaBrier95": [
+            -0.00023895455501698142,
+            0.0013274111377214487
+          ]
+        },
+        "accuracy95": [
+          0.5188404036135031,
+          0.5493222880262045
+        ],
+        "balanced": 0.5332536769990872
+      },
+      "filtered": {
+        "n": 280,
+        "hits": 165,
+        "rate": 0.5892857142857143,
+        "up": 134,
+        "down": 146,
+        "constant": 146,
+        "callsUp": 117,
+        "missing": 0,
+        "excludedTies": 2,
+        "weeks": 50,
+        "span_days": 361.0451388888889,
+        "paired": {
+          "n": 280,
+          "hits": 165,
+          "reference": 165,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 280,
+            "hits": 165,
+            "reference": 165
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.2452242076384298,
+          "refBrier": 0.24522197480627164,
+          "deltaBrier95": [
+            -0.00230001140109494,
+            0.0023528397292722617
+          ]
+        },
+        "accuracy95": [
+          0.530604514533086,
+          0.6468582887700535
+        ],
+        "balanced": 0.5859231241054998
+      },
+      "delayed": {
+        "n": 280,
+        "hits": 165,
+        "rate": 0.5892857142857143,
+        "up": 134,
+        "down": 146,
+        "constant": 146,
+        "callsUp": 117,
+        "missing": 0,
+        "excludedTies": 2,
+        "weeks": 50,
+        "span_days": 361.0451388888889,
+        "paired": {
+          "n": 280,
+          "hits": 165,
+          "reference": 165,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 280,
+            "hits": 165,
+            "reference": 165
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.530604514533086,
+          0.6468582887700535
+        ],
+        "balanced": 0.5859231241054998,
+        "cleared": 154,
+        "avgNetBP": -0.6024546711844,
+        "stressBP": -1.6024546711843999
+      },
+      "allDelayed": {
+        "n": 4061,
+        "hits": 2169,
+        "rate": 0.5341049002708692,
+        "up": 2167,
+        "down": 1894,
+        "constant": 2167,
+        "callsUp": 2091,
+        "missing": 0,
+        "excludedTies": 8,
+        "weeks": 53,
+        "span_days": 363.6701388888889,
+        "paired": {
+          "n": 4061,
+          "hits": 2169,
+          "reference": 2169,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 4061,
+            "hits": 2169,
+            "reference": 2169
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.5188404036135031,
+          0.5493222880262045
+        ],
+        "balanced": 0.5332536769990872,
+        "cleared": 1992,
+        "avgNetBP": -1.2790460350528416,
+        "stressBP": -2.2790460350528416
+      },
+      "historicalScreen": false
+    },
+    "2026": {
+      "total": 3250,
+      "issued": 86,
+      "coverage": 0.02646153846153846,
+      "all": {
+        "n": 3242,
+        "hits": 1662,
+        "rate": 0.512646514497224,
+        "up": 1622,
+        "down": 1620,
+        "constant": 1622,
+        "callsUp": 1802,
+        "missing": 5,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.33680555555554,
+        "paired": {
+          "n": 3242,
+          "hits": 1662,
+          "reference": 1662,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 3242,
+            "hits": 1662,
+            "reference": 1662
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.25009058822993296,
+          "refBrier": 0.25006990971332593,
+          "deltaBrier95": [
+            -0.0010129850423033471,
+            0.001029142905899516
+          ]
+        },
+        "accuracy95": [
+          0.4961308751243831,
+          0.5286131302196103
+        ],
+        "balanced": 0.5126120777579881
+      },
+      "filtered": {
+        "n": 86,
+        "hits": 46,
+        "rate": 0.5348837209302325,
+        "up": 44,
+        "down": 42,
+        "constant": 44,
+        "callsUp": 34,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 37,
+        "span_days": 282.33680555555554,
+        "paired": {
+          "n": 86,
+          "hits": 46,
+          "reference": 46,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 86,
+            "hits": 46,
+            "reference": 46
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ],
+          "brier": 0.2485369245856834,
+          "refBrier": 0.2482103574095385,
+          "deltaBrier95": [
+            -0.004117704437818274,
+            0.004926952703727578
+          ]
+        },
+        "accuracy95": [
+          0.43876117862875486,
+          0.6276657595249876
+        ],
+        "balanced": 0.5373376623376623
+      },
+      "delayed": {
+        "n": 86,
+        "hits": 46,
+        "rate": 0.5348837209302325,
+        "up": 44,
+        "down": 42,
+        "constant": 44,
+        "callsUp": 34,
+        "missing": 0,
+        "excludedTies": 0,
+        "weeks": 37,
+        "span_days": 282.33680555555554,
+        "paired": {
+          "n": 86,
+          "hits": 46,
+          "reference": 46,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 86,
+            "hits": 46,
+            "reference": 46
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.43876117862875486,
+          0.6276657595249876
+        ],
+        "balanced": 0.5373376623376623,
+        "cleared": 46,
+        "avgNetBP": 2.054322225097433,
+        "stressBP": 1.0543222250974331
+      },
+      "allDelayed": {
+        "n": 3242,
+        "hits": 1662,
+        "rate": 0.512646514497224,
+        "up": 1622,
+        "down": 1620,
+        "constant": 1622,
+        "callsUp": 1802,
+        "missing": 5,
+        "excludedTies": 3,
+        "weeks": 43,
+        "span_days": 290.33680555555554,
+        "paired": {
+          "n": 3242,
+          "hits": 1662,
+          "reference": 1662,
+          "gained": 0,
+          "lost": 0,
+          "referenceDirectional": {
+            "n": 3242,
+            "hits": 1662,
+            "reference": 1662
+          },
+          "lift95": [
+            0.0,
+            0.0
+          ]
+        },
+        "accuracy95": [
+          0.4961308751243831,
+          0.5286131302196103
+        ],
+        "balanced": 0.5126120777579881,
+        "cleared": 1585,
+        "avgNetBP": -1.3857077418425428,
+        "stressBP": -2.385707741842543
+      },
+      "historicalScreen": false
+    }
+  }
+}

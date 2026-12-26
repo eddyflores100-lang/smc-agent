@@ -1,10 +1,16 @@
 # Oro al contado a una hora
 
-Corte del 21 de diciembre de 2026. La meta es **superar el 76 %** de aciertos de dirección. Sigue pendiente de validación en vivo.
+Corte del 26 de diciembre de 2026. La meta es **superar el 76 %** de aciertos de dirección. Sigue pendiente de validación en vivo.
 
 - [Abrir la guía de Alicia](https://smc.utalabs.tech/mesa/spot?modo=dummy)
 - [Comparar métodos](https://smc.utalabs.tech/mesa/spot?modo=pro#comparativa)
 - [Consultar los datos publicados](https://smc.utalabs.tech/mesa/spot/datos)
+
+## Pruebas del 26 de diciembre
+
+[Abrir el seguimiento](https://smc.utalabs.tech/mesa/spot/tuning) · [Consultar el estudio reproducible y los controles](tuning/README.md)
+
+Dos candidatos funcionan en simulación. El revisor horario conserva o descarta la propuesta técnica y mide desde el minuto 5 al 65. El de media hora estima la probabilidad de un movimiento lateral por separado. Los resultados históricos se muestran aparte del registro nuevo. El modelo principal sigue sin cambios.
 
 ## Revisión independiente del 21 de diciembre
 

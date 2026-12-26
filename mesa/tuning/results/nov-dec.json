@@ -1,0 +1,170 @@
+{
+  "30": {
+    "eligible": 1251,
+    "issued": 184,
+    "n": 184,
+    "hits": 102,
+    "constant": 95,
+    "missing": 0,
+    "ties": 0,
+    "paired": {
+      "n": 184,
+      "hits": 102,
+      "reference": 63,
+      "gained": 59,
+      "lost": 20,
+      "referenceDirectional": {
+        "n": 135,
+        "hits": 72,
+        "reference": 63
+      },
+      "lift95": null,
+      "brier": 0.2471670061983357,
+      "refBrier": 0.24784548178891158,
+      "deltaBrier95": null
+    },
+    "costBP": -1.6826325514413896,
+    "all": {
+      "n": 1248,
+      "hits": 640,
+      "reference": 510,
+      "gained": 324,
+      "lost": 194,
+      "referenceDirectional": {
+        "n": 1024,
+        "hits": 515,
+        "reference": 506
+      },
+      "lift95": null,
+      "brier": 0.24839783676827537,
+      "refBrier": 0.24986646336555254,
+      "deltaBrier95": null
+    }
+  },
+  "60": {
+    "eligible": 558,
+    "issued": 21,
+    "n": 21,
+    "hits": 14,
+    "constant": 12,
+    "missing": 0,
+    "ties": 0,
+    "paired": {
+      "n": 21,
+      "hits": 14,
+      "reference": 13,
+      "gained": 3,
+      "lost": 2,
+      "referenceDirectional": {
+        "n": 21,
+        "hits": 14,
+        "reference": 13
+      },
+      "lift95": null,
+      "brier": 0.24864371279359568,
+      "refBrier": 0.24422498565570394,
+      "deltaBrier95": null
+    },
+    "costBP": 0.045618068050811325,
+    "all": {
+      "n": 556,
+      "hits": 280,
+      "reference": 284,
+      "gained": 60,
+      "lost": 64,
+      "referenceDirectional": {
+        "n": 556,
+        "hits": 280,
+        "reference": 284
+      },
+      "lift95": null,
+      "brier": 0.249958395645912,
+      "refBrier": 0.24977955966057705,
+      "deltaBrier95": null
+    }
+  },
+  "Lag": {
+    "eligible": 558,
+    "issued": 90,
+    "n": 90,
+    "hits": 42,
+    "constant": 48,
+    "missing": 0,
+    "ties": 0,
+    "paired": {
+      "n": 90,
+      "hits": 42,
+      "reference": 42,
+      "gained": 0,
+      "lost": 0,
+      "referenceDirectional": {
+        "n": 90,
+        "hits": 42,
+        "reference": 42
+      },
+      "lift95": null,
+      "brier": 0.2524697695898832,
+      "refBrier": 0.25849333891178,
+      "deltaBrier95": null
+    },
+    "costBP": -3.210069669755912,
+    "all": {
+      "n": 556,
+      "hits": 271,
+      "reference": 271,
+      "gained": 0,
+      "lost": 0,
+      "referenceDirectional": {
+        "n": 556,
+        "hits": 271,
+        "reference": 271
+      },
+      "lift95": null,
+      "brier": 0.2507273015274686,
+      "refBrier": 0.25254598686596075,
+      "deltaBrier95": null
+    }
+  },
+  "Risk": {
+    "eligible": 558,
+    "issued": 11,
+    "n": 11,
+    "hits": 7,
+    "constant": 6,
+    "missing": 0,
+    "ties": 0,
+    "paired": {
+      "n": 11,
+      "hits": 7,
+      "reference": 7,
+      "gained": 0,
+      "lost": 0,
+      "referenceDirectional": {
+        "n": 11,
+        "hits": 7,
+        "reference": 7
+      },
+      "lift95": null,
+      "brier": 0.24406953468621448,
+      "refBrier": 0.24019213470195966,
+      "deltaBrier95": null
+    },
+    "costBP": 8.196508475693179,
+    "all": {
+      "n": 556,
+      "hits": 271,
+      "reference": 271,
+      "gained": 0,
+      "lost": 0,
+      "referenceDirectional": {
+        "n": 556,
+        "hits": 271,
+        "reference": 271
+      },
+      "lift95": null,
+      "brier": 0.25041306359903387,
+      "refBrier": 0.25254598686596075,
+      "deltaBrier95": null
+    }
+  }
+}
