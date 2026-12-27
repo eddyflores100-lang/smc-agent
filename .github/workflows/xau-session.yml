@@ -6,6 +6,8 @@ on:
     paths:
       - 'mesa/tuning/followup/*.mjs'
       - 'mesa/tuning/followup/audit.py'
+      - 'mesa/tuning/followup/cost_replay.py'
+      - 'mesa/tuning/followup/cost-params.json'
       - '.github/workflows/xau-session.yml'
 permissions:
   contents: read
@@ -33,9 +35,10 @@ jobs:
           node rows.mjs quotes > extension.csv
           node followup/compare.mjs extension.csv followup-extra.csv extension
           python -u followup/audit.py followup-extra.csv
+          python -u followup/cost_replay.py extension.csv followup-extra.csv
       - uses: actions/upload-artifact@v4
         with:
           name: session-xau
-          path: mesa/tuning/followup-extra.json
+          path: mesa/tuning/followup-extra*.json
           if-no-files-found: error
           retention-days: 7

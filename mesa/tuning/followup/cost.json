@@ -1,0 +1,668 @@
+{
+  "training": 42773,
+  "sensitivity": {
+    "30000": {
+      "maxEdge": -0.3547230925662097,
+      "total": {
+        "eligible": 19284,
+        "reference": {
+          "issued": 1789,
+          "coverage": 0.09277120929267786,
+          "n": 1788,
+          "hits": 979,
+          "up": 914,
+          "constant": 914,
+          "ties": 1,
+          "missing": 0,
+          "sameOldHits": 979,
+          "ci": [
+            0.5243631773618355,
+            0.5720845928834538
+          ],
+          "directN": 1774,
+          "directHits": 959,
+          "spreadWins": 887,
+          "netN": 1789,
+          "meanBP": -0.9586288996092863,
+          "stressBP": -1.9586288996092862,
+          "netCI": [
+            -2.6517152398350556,
+            0.45167578855945245
+          ]
+        },
+        "predictedAboveSpread": {
+          "issued": 0,
+          "coverage": 0.0,
+          "n": 0,
+          "hits": 0,
+          "up": 0,
+          "constant": 0,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 0,
+          "ci": null,
+          "directN": 0,
+          "directHits": 0,
+          "spreadWins": 0,
+          "netN": 0,
+          "meanBP": null,
+          "stressBP": null,
+          "netCI": null
+        },
+        "oneBPBuffer": {
+          "issued": 0,
+          "coverage": 0.0,
+          "n": 0,
+          "hits": 0,
+          "up": 0,
+          "constant": 0,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 0,
+          "ci": null,
+          "directN": 0,
+          "directHits": 0,
+          "spreadWins": 0,
+          "netN": 0,
+          "meanBP": null,
+          "stressBP": null,
+          "netCI": null
+        }
+      },
+      "annual": {
+        "2025": {
+          "eligible": 10915,
+          "reference": {
+            "issued": 951,
+            "coverage": 0.08712780577187357,
+            "n": 950,
+            "hits": 519,
+            "up": 505,
+            "constant": 505,
+            "ties": 1,
+            "missing": 0,
+            "sameOldHits": 519,
+            "ci": [
+              0.5130661398210791,
+              0.578413249690924
+            ],
+            "directN": 943,
+            "directHits": 515,
+            "spreadWins": 459,
+            "netN": 951,
+            "meanBP": -0.26409203371575984,
+            "stressBP": -1.2640920337157597,
+            "netCI": [
+              -1.552849628182931,
+              1.06987793577804
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 0,
+            "coverage": 0.0,
+            "n": 0,
+            "hits": 0,
+            "up": 0,
+            "constant": 0,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 0,
+            "ci": null,
+            "directN": 0,
+            "directHits": 0,
+            "spreadWins": 0,
+            "netN": 0,
+            "meanBP": null,
+            "stressBP": null,
+            "netCI": null
+          },
+          "oneBPBuffer": {
+            "issued": 0,
+            "coverage": 0.0,
+            "n": 0,
+            "hits": 0,
+            "up": 0,
+            "constant": 0,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 0,
+            "ci": null,
+            "directN": 0,
+            "directHits": 0,
+            "spreadWins": 0,
+            "netN": 0,
+            "meanBP": null,
+            "stressBP": null,
+            "netCI": null
+          }
+        },
+        "2026": {
+          "eligible": 8369,
+          "reference": {
+            "issued": 838,
+            "coverage": 0.10013143744772374,
+            "n": 838,
+            "hits": 460,
+            "up": 409,
+            "constant": 429,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 460,
+            "ci": [
+              0.5159855655019532,
+              0.5826674300254453
+            ],
+            "directN": 831,
+            "directHits": 444,
+            "spreadWins": 428,
+            "netN": 838,
+            "meanBP": -1.7468204980159014,
+            "stressBP": -2.7468204980159014,
+            "netCI": [
+              -4.787264185224368,
+              0.724451205505207
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 0,
+            "coverage": 0.0,
+            "n": 0,
+            "hits": 0,
+            "up": 0,
+            "constant": 0,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 0,
+            "ci": null,
+            "directN": 0,
+            "directHits": 0,
+            "spreadWins": 0,
+            "netN": 0,
+            "meanBP": null,
+            "stressBP": null,
+            "netCI": null
+          },
+          "oneBPBuffer": {
+            "issued": 0,
+            "coverage": 0.0,
+            "n": 0,
+            "hits": 0,
+            "up": 0,
+            "constant": 0,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 0,
+            "ci": null,
+            "directN": 0,
+            "directHits": 0,
+            "spreadWins": 0,
+            "netN": 0,
+            "meanBP": null,
+            "stressBP": null,
+            "netCI": null
+          }
+        }
+      }
+    },
+    "3000": {
+      "maxEdge": 1.3873669858656483,
+      "total": {
+        "eligible": 19284,
+        "reference": {
+          "issued": 1789,
+          "coverage": 0.09277120929267786,
+          "n": 1788,
+          "hits": 979,
+          "up": 914,
+          "constant": 914,
+          "ties": 1,
+          "missing": 0,
+          "sameOldHits": 979,
+          "ci": [
+            0.5243631773618355,
+            0.5720845928834538
+          ],
+          "directN": 1774,
+          "directHits": 959,
+          "spreadWins": 887,
+          "netN": 1789,
+          "meanBP": -0.9586288996092863,
+          "stressBP": -1.9586288996092862,
+          "netCI": [
+            -2.6517152398350556,
+            0.45167578855945245
+          ]
+        },
+        "predictedAboveSpread": {
+          "issued": 123,
+          "coverage": 0.006378344741754823,
+          "n": 123,
+          "hits": 77,
+          "up": 43,
+          "constant": 80,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 77,
+          "ci": [
+            0.539995575221239,
+            0.7076923076923077
+          ],
+          "directN": 122,
+          "directHits": 67,
+          "spreadWins": 68,
+          "netN": 123,
+          "meanBP": 1.5106973077829116,
+          "stressBP": 0.5106973077829116,
+          "netCI": [
+            -1.9228206552239027,
+            5.185209767049842
+          ]
+        },
+        "oneBPBuffer": {
+          "issued": 5,
+          "coverage": 0.0002592823065753993,
+          "n": 5,
+          "hits": 5,
+          "up": 1,
+          "constant": 4,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 5,
+          "ci": null,
+          "directN": 5,
+          "directHits": 5,
+          "spreadWins": 5,
+          "netN": 5,
+          "meanBP": 21.173007940874733,
+          "stressBP": 20.173007940874733,
+          "netCI": null
+        }
+      },
+      "annual": {
+        "2025": {
+          "eligible": 10915,
+          "reference": {
+            "issued": 951,
+            "coverage": 0.08712780577187357,
+            "n": 950,
+            "hits": 519,
+            "up": 505,
+            "constant": 505,
+            "ties": 1,
+            "missing": 0,
+            "sameOldHits": 519,
+            "ci": [
+              0.5130661398210791,
+              0.578413249690924
+            ],
+            "directN": 943,
+            "directHits": 515,
+            "spreadWins": 459,
+            "netN": 951,
+            "meanBP": -0.26409203371575984,
+            "stressBP": -1.2640920337157597,
+            "netCI": [
+              -1.552849628182931,
+              1.06987793577804
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 48,
+            "coverage": 0.004397617956939991,
+            "n": 48,
+            "hits": 28,
+            "up": 18,
+            "constant": 30,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 28,
+            "ci": [
+              0.4634146341463415,
+              0.6896551724137931
+            ],
+            "directN": 47,
+            "directHits": 22,
+            "spreadWins": 23,
+            "netN": 48,
+            "meanBP": -1.4060972052804683,
+            "stressBP": -2.406097205280468,
+            "netCI": [
+              -4.283353803525254,
+              1.4681252473231703
+            ]
+          },
+          "oneBPBuffer": {
+            "issued": 0,
+            "coverage": 0.0,
+            "n": 0,
+            "hits": 0,
+            "up": 0,
+            "constant": 0,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 0,
+            "ci": null,
+            "directN": 0,
+            "directHits": 0,
+            "spreadWins": 0,
+            "netN": 0,
+            "meanBP": null,
+            "stressBP": null,
+            "netCI": null
+          }
+        },
+        "2026": {
+          "eligible": 8369,
+          "reference": {
+            "issued": 838,
+            "coverage": 0.10013143744772374,
+            "n": 838,
+            "hits": 460,
+            "up": 409,
+            "constant": 429,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 460,
+            "ci": [
+              0.5159855655019532,
+              0.5826674300254453
+            ],
+            "directN": 831,
+            "directHits": 444,
+            "spreadWins": 428,
+            "netN": 838,
+            "meanBP": -1.7468204980159014,
+            "stressBP": -2.7468204980159014,
+            "netCI": [
+              -4.787264185224368,
+              0.724451205505207
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 75,
+            "coverage": 0.008961644162982434,
+            "n": 75,
+            "hits": 49,
+            "up": 25,
+            "constant": 50,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 49,
+            "ci": [
+              0.5348837209302325,
+              0.7662445887445888
+            ],
+            "directN": 75,
+            "directHits": 45,
+            "spreadWins": 45,
+            "netN": 75,
+            "meanBP": 3.3774457961434736,
+            "stressBP": 2.3774457961434736,
+            "netCI": [
+              -2.432442336826437,
+              9.49865255281353
+            ]
+          },
+          "oneBPBuffer": {
+            "issued": 5,
+            "coverage": 0.000597442944198829,
+            "n": 5,
+            "hits": 5,
+            "up": 1,
+            "constant": 4,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 5,
+            "ci": null,
+            "directN": 5,
+            "directHits": 5,
+            "spreadWins": 5,
+            "netN": 5,
+            "meanBP": 21.173007940874733,
+            "stressBP": 20.173007940874733,
+            "netCI": null
+          }
+        }
+      }
+    },
+    "300": {
+      "maxEdge": 3.555367950699113,
+      "total": {
+        "eligible": 19284,
+        "reference": {
+          "issued": 1789,
+          "coverage": 0.09277120929267786,
+          "n": 1788,
+          "hits": 979,
+          "up": 914,
+          "constant": 914,
+          "ties": 1,
+          "missing": 0,
+          "sameOldHits": 979,
+          "ci": [
+            0.5243631773618355,
+            0.5720845928834538
+          ],
+          "directN": 1774,
+          "directHits": 959,
+          "spreadWins": 887,
+          "netN": 1789,
+          "meanBP": -0.9586288996092863,
+          "stressBP": -1.9586288996092862,
+          "netCI": [
+            -2.6517152398350556,
+            0.45167578855945245
+          ]
+        },
+        "predictedAboveSpread": {
+          "issued": 324,
+          "coverage": 0.016801493466085875,
+          "n": 324,
+          "hits": 191,
+          "up": 145,
+          "constant": 179,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 191,
+          "ci": [
+            0.5377021447060274,
+            0.6397894510137735
+          ],
+          "directN": 322,
+          "directHits": 178,
+          "spreadWins": 170,
+          "netN": 324,
+          "meanBP": 0.410422974457704,
+          "stressBP": -0.5895770255422961,
+          "netCI": [
+            -1.7531613972218498,
+            2.5668902286320696
+          ]
+        },
+        "oneBPBuffer": {
+          "issued": 50,
+          "coverage": 0.002592823065753993,
+          "n": 50,
+          "hits": 26,
+          "up": 20,
+          "constant": 30,
+          "ties": 0,
+          "missing": 0,
+          "sameOldHits": 26,
+          "ci": [
+            0.375,
+            0.696987315010571
+          ],
+          "directN": 49,
+          "directHits": 27,
+          "spreadWins": 25,
+          "netN": 50,
+          "meanBP": -1.4311773099408671,
+          "stressBP": -2.431177309940867,
+          "netCI": [
+            -8.22109899515014,
+            6.467996318853417
+          ]
+        }
+      },
+      "annual": {
+        "2025": {
+          "eligible": 10915,
+          "reference": {
+            "issued": 951,
+            "coverage": 0.08712780577187357,
+            "n": 950,
+            "hits": 519,
+            "up": 505,
+            "constant": 505,
+            "ties": 1,
+            "missing": 0,
+            "sameOldHits": 519,
+            "ci": [
+              0.5130661398210791,
+              0.578413249690924
+            ],
+            "directN": 943,
+            "directHits": 515,
+            "spreadWins": 459,
+            "netN": 951,
+            "meanBP": -0.26409203371575984,
+            "stressBP": -1.2640920337157597,
+            "netCI": [
+              -1.552849628182931,
+              1.06987793577804
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 126,
+            "coverage": 0.011543747136967476,
+            "n": 126,
+            "hits": 72,
+            "up": 64,
+            "constant": 64,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 72,
+            "ci": [
+              0.48359972677595625,
+              0.6527889784946237
+            ],
+            "directN": 125,
+            "directHits": 64,
+            "spreadWins": 61,
+            "netN": 126,
+            "meanBP": -0.39829703447924336,
+            "stressBP": -1.3982970344792434,
+            "netCI": [
+              -2.4945271203972665,
+              1.8389459327599016
+            ]
+          },
+          "oneBPBuffer": {
+            "issued": 17,
+            "coverage": 0.0015574896930829133,
+            "n": 17,
+            "hits": 8,
+            "up": 9,
+            "constant": 9,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 8,
+            "ci": [
+              0.2,
+              0.75
+            ],
+            "directN": 16,
+            "directHits": 10,
+            "spreadWins": 7,
+            "netN": 17,
+            "meanBP": -5.668658107746383,
+            "stressBP": -6.668658107746383,
+            "netCI": [
+              -12.549446073395625,
+              -0.1955064181396315
+            ]
+          }
+        },
+        "2026": {
+          "eligible": 8369,
+          "reference": {
+            "issued": 838,
+            "coverage": 0.10013143744772374,
+            "n": 838,
+            "hits": 460,
+            "up": 409,
+            "constant": 429,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 460,
+            "ci": [
+              0.5159855655019532,
+              0.5826674300254453
+            ],
+            "directN": 831,
+            "directHits": 444,
+            "spreadWins": 428,
+            "netN": 838,
+            "meanBP": -1.7468204980159014,
+            "stressBP": -2.7468204980159014,
+            "netCI": [
+              -4.787264185224368,
+              0.724451205505207
+            ]
+          },
+          "predictedAboveSpread": {
+            "issued": 198,
+            "coverage": 0.02365874059027363,
+            "n": 198,
+            "hits": 119,
+            "up": 81,
+            "constant": 117,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 119,
+            "ci": [
+              0.5408759324265029,
+              0.6639456546148664
+            ],
+            "directN": 197,
+            "directHits": 114,
+            "spreadWins": 109,
+            "netN": 198,
+            "meanBP": 0.9250629801448523,
+            "stressBP": -0.07493701985514767,
+            "netCI": [
+              -2.193942094536356,
+              4.239565852851607
+            ]
+          },
+          "oneBPBuffer": {
+            "issued": 33,
+            "coverage": 0.003943123431712272,
+            "n": 33,
+            "hits": 18,
+            "up": 11,
+            "constant": 22,
+            "ties": 0,
+            "missing": 0,
+            "sameOldHits": 18,
+            "ci": [
+              0.36666666666666664,
+              0.8
+            ],
+            "directN": 33,
+            "directHits": 17,
+            "spreadWins": 18,
+            "netN": 33,
+            "meanBP": 0.7517673434740956,
+            "stressBP": -0.24823265652590443,
+            "netCI": [
+              -8.565005207346045,
+              13.962243001520273
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "total": {
+    "issued": 1789,
+    "missing": 0,
+    "n": 1788,
+    "hits": 979,
+    "positive": 887,
+    "meanBP": -0.9586288996092863
+  },
+  "bySide": {
+    "2025": {
+      "long": {
+        "issued": 630,
+        "missing": 0,
+        "n": 630,
+        "hits": 352,
+        "positive": 312,
+        "meanBP": -0.2783698239180577
+      },
+      "short": {
+        "issued": 321,
+        "missing": 0,
+        "n": 320,
+        "hits": 167,
+        "positive": 147,
+        "meanBP": -0.23607020247760443
+      }
+    },
+    "2026": {
+      "long": {
+        "issued": 565,
+        "missing": 0,
+        "n": 565,
+        "hits": 298,
+        "positive": 274,
+        "meanBP": -2.996801254047472
+      },
+      "short": {
+        "issued": 273,
+        "missing": 0,
+        "n": 273,
+        "hits": 162,
+        "positive": 154,
+        "meanBP": 0.8401360117197647
+      }
+    }
+  },
+  "byMonth": {
+    "2025-01": {
+      "issued": 65,
+      "missing": 0,
+      "n": 65,
+      "hits": 34,
+      "positive": 29,
+      "meanBP": -0.2983474634084163
+    },
+    "2025-02": {
+      "issued": 68,
+      "missing": 0,
+      "n": 68,
+      "hits": 40,
+      "positive": 32,
+      "meanBP": -0.7980266838094018
+    },
+    "2025-03": {
+      "issued": 57,
+      "missing": 0,
+      "n": 57,
+      "hits": 33,
+      "positive": 26,
+      "meanBP": -0.8124822465784365
+    },
+    "2025-04": {
+      "issued": 99,
+      "missing": 0,
+      "n": 99,
+      "hits": 53,
+      "positive": 48,
+      "meanBP": 3.281782811648696
+    },
+    "2025-05": {
+      "issued": 108,
+      "missing": 0,
+      "n": 107,
+      "hits": 60,
+      "positive": 52,
+      "meanBP": -1.934544647130575
+    },
+    "2025-06": {
+      "issued": 73,
+      "missing": 0,
+      "n": 73,
+      "hits": 37,
+      "positive": 35,
+      "meanBP": -1.304393813325961
+    },
+    "2025-07": {
+      "issued": 72,
+      "missing": 0,
+      "n": 72,
+      "hits": 41,
+      "positive": 36,
+      "meanBP": -0.12775012699895535
+    },
+    "2025-08": {
+      "issued": 63,
+      "missing": 0,
+      "n": 63,
+      "hits": 29,
+      "positive": 26,
+      "meanBP": -2.1646926751178475
+    },
+    "2025-09": {
+      "issued": 76,
+      "missing": 0,
+      "n": 76,
+      "hits": 37,
+      "positive": 31,
+      "meanBP": -0.29907645709437747
+    },
+    "2025-10": {
+      "issued": 102,
+      "missing": 0,
+      "n": 102,
+      "hits": 60,
+      "positive": 57,
+      "meanBP": 1.6446196202612031
+    },
+    "2025-11": {
+      "issued": 77,
+      "missing": 0,
+      "n": 77,
+      "hits": 44,
+      "positive": 42,
+      "meanBP": -1.511150370933656
+    },
+    "2025-12": {
+      "issued": 91,
+      "missing": 0,
+      "n": 91,
+      "hits": 51,
+      "positive": 45,
+      "meanBP": -0.3847882282163004
+    },
+    "2026-01": {
+      "issued": 91,
+      "missing": 0,
+      "n": 91,
+      "hits": 45,
+      "positive": 43,
+      "meanBP": -11.77096730070901
+    },
+    "2026-02": {
+      "issued": 85,
+      "missing": 0,
+      "n": 85,
+      "hits": 53,
+      "positive": 47,
+      "meanBP": 2.9191428496331797
+    },
+    "2026-03": {
+      "issued": 98,
+      "missing": 0,
+      "n": 98,
+      "hits": 51,
+      "positive": 49,
+      "meanBP": -2.325407675406206
+    },
+    "2026-04": {
+      "issued": 86,
+      "missing": 0,
+      "n": 86,
+      "hits": 55,
+      "positive": 50,
+      "meanBP": 2.4833441180039473
+    },
+    "2026-05": {
+      "issued": 115,
+      "missing": 0,
+      "n": 115,
+      "hits": 53,
+      "positive": 50,
+      "meanBP": -2.241353752403144
+    },
+    "2026-06": {
+      "issued": 99,
+      "missing": 0,
+      "n": 99,
+      "hits": 52,
+      "positive": 50,
+      "meanBP": -1.5067624889435185
+    },
+    "2026-07": {
+      "issued": 90,
+      "missing": 0,
+      "n": 90,
+      "hits": 51,
+      "positive": 45,
+      "meanBP": -2.2824033814928937
+    },
+    "2026-08": {
+      "issued": 73,
+      "missing": 0,
+      "n": 73,
+      "hits": 43,
+      "positive": 41,
+      "meanBP": -1.199057437096852
+    },
+    "2026-09": {
+      "issued": 60,
+      "missing": 0,
+      "n": 60,
+      "hits": 29,
+      "positive": 27,
+      "meanBP": -0.6999543629112037
+    },
+    "2026-10": {
+      "issued": 41,
+      "missing": 0,
+      "n": 41,
+      "hits": 28,
+      "positive": 26,
+      "meanBP": 2.814331458505257
+    }
+  }
+}
