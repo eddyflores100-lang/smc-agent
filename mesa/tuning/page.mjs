@@ -21,6 +21,26 @@ function live(r){
     <div class="note">${r.paired?'En '+r.paired+' ventanas comunes, el candidato acertó '+r.sharedHits+' y '+(h?'el principal':'Paper30')+' acertó '+r.reference+'.':'Faltan ventanas comparables con '+(h?'el principal.':'Paper30.')}</div>
     <small>${r.last?'Última revisión el '+dates(r.last):'Aún sin revisiones en sesión abierta'}</small></article>`
 }
+function learning(c){
+  if(!c)return '<p>Aprendizaje temporalmente sin datos.</p>'
+  const cash=x=>x==null?'—':(x<0?'−':x>0?'+':'')+'US$ '+nf.format(Math.abs(x)/10)
+  const actions={take:'Conservar',warmup:'Reunir datos',skip:'Omitir'}
+  const bandNames=['00–06 h','06–12 h','12–18 h','18–24 h']
+  const view=(name,r)=>`<div><h3>${name}</h3><div class="big">${r.n?cash(r.totalBP):'Sin cierres'}</div>
+    <dl><dt>Ganadoras / cerradas</dt><dd>${r.wins} / ${r.n}</dd>
+    <dt>Media por compra</dt><dd>${cash(r.meanBP)}</dd>
+    <dt>Caída máxima</dt><dd>${r.n?cash(-r.drawdownBP):'—'}</dd>
+    <dt>Peor racha de pérdidas</dt><dd>${r.n?r.worstStreak:'—'}</dd>
+    <dt>Pendientes / sin precio</dt><dd>${r.pending} / ${r.missing}</dd></dl></div>`
+  return `<div class="pair">${view('Filtro de referencia · V3',c.baseline)}${view('Filtro adaptativo · V5',c.adaptive)}</div>
+    <p class="note">En ${c.missed.n} descartes evaluados se evitaron ${c.avoided} pérdidas y se dejaron pasar ${c.missed.wins} ganancias. Diferencia total frente a V3 <strong>${c.baseline.n?cash(c.deltaBP):'pendiente'}</strong>. Decisiones sin pareja ${c.unpaired}.</p>
+    <h3 style="margin:20px 0 6px">Qué aprendió en los últimos 90 días</h3>
+    <p>Horas de Nueva York. Boty mantiene la decisión de V3 hasta reunir ocho cierres en cada franja. Después omite señales si la media ajustada cae por debajo de −US$ 0,20. Para calcularla limita cada resultado a ±US$ 2. El saldo usa los importes completos.</p>
+    ${c.bands.map(b=>`<div class="split note"><strong>${bandNames[b.band]}</strong><span>${b.n} cierres · ${cash(b.score)}</span><span class="pill">${actions[b.action]}</span></div>`).join('')}
+    <p>Boty vuelve a calcular el filtro antes de cada señal. Comprueba también cómo habrían terminado las compras omitidas.</p>
+    <p><strong>Revisión de los sábados · 09:00 de Quito</strong><br>${c.weekly?'Último registro el '+dates(c.weekly.checked)+'. Se revisaron '+c.weekly.baseline.n+' cierres y '+c.weekly.missed.n+' descartes con resultado.':'Todavía no se registra una revisión semanal.'}</p>
+    ${c.recent.length?`<details><summary>Últimas decisiones de V5 · hora de Quito</summary>${c.recent.map(r=>`<p class="note">${dates(r.slot)} · ${actions[r.action]} · ${r.n} antecedentes<br>${r.action==='skip'?'Resultado hipotético':'Resultado simulado'} ${r.status==='closed'?cash(r.netBP):r.status==='pending'?'pendiente':'sin precio'}</p>`).join('')}</details>`:''}`
+}
 function protections(c){
   if(!c)return '<p>La comparación de controles no está disponible.</p>'
   const money=x=>x==null?'—':(x<0?'−':x>0?'+':'')+'US$ '+nf.format(Math.abs(x)/10)
@@ -113,6 +133,12 @@ export function html(report){
   </style></head><body><main><nav><a href="/mesa/spot?modo=pro">← Volver al oro</a><small>AliceLabs · Boty / XAU/USD</small></nav>
   <div class="kicker">SIMULACIÓN · ORO AL CONTADO</div><h1>Pruebas de Boty</h1>
   <p>El modelo principal sigue activo. Estas pruebas registran pronósticos por separado y no envían órdenes.</p>
+  <section id="aprendizaje"><h2>Aprendizaje por horario</h2>
+  <p class="caption">Swissquote · Simulación de 120 días · US$ 1.000 fijos por compra. Se descuentan el diferencial y un coste adicional supuesto de US$ 0,10. Ambas versiones evalúan las mismas señales de partida.</p>
+  <div class="study">${learning(report.learning)}
+    <p class="note"><strong>Pruebas históricas separadas.</strong> De 2025 al 19 de octubre de 2026 el saldo pasó de +US$ 27,25 a +US$ 40,31. La peor racha aumentó de siete a nueve pérdidas. Del 1 de noviembre al 18 de diciembre la pérdida pasó de US$ 4,28 a US$ 3,46 usando el historial previo. Sin historial, ambas versiones perdieron US$ 4,28.</p>
+    <a href="https://github.com/eddyflores100-lang/smc-agent/tree/main/mesa/tuning/adapt">Ver método, límites y pruebas de V5</a>
+  </div></section>
   <a href="#controles">Ver controles y decisiones de compra ↓</a><h2>Seguimiento en vivo</h2>
   <p class="caption">Swissquote · Últimos 120 días · Consultado el ${dates(report.at)}, hora de Quito.</p>
   <div class="pair">${report.rows.map(live).join('')}</div>

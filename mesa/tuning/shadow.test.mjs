@@ -209,3 +209,64 @@ test('Guard cannot rewrite, backdate or count blocked trades. Ledger reconciles 
   assert.equal(v.ledger[0].netBP,(3000/3000.3-1)*1e4-1)
   assert(Math.abs(v.guarded.totalBP+v.blocked.totalBP-v.baseline.totalBP)<1e-8)
 })
+
+import {predict,learn,config} from './adapt/model.mjs'
+import {recordAdaptive,saturday} from './adapt/monitor.mjs'
+test('V5 learns losses and forgone wins, without future, missing or expired outcomes',()=>{
+  const h=Array.from({length:8},(_,i)=>({slot:t-(i+1)*86400,bp:-3}))
+  assert.equal(predict(h.slice(1),t).action,'warmup')
+  const a=predict(h,t)
+  assert.deepEqual([a.action,a.score,a.n],['skip',-4,8])
+  assert.deepEqual(predict([...h,{slot:t+3600,bp:40},{slot:t-1800,bp:-1},{slot:t-3600,bp:'missing'},
+    {slot:t-91*86400,bp:200}],t),a)
+  const b=predict([...h,{slot:t-9*86400,bp:200,action:'skip'}],t)
+  assert.equal(b.action,'take')
+  assert.equal(b.score,(-32+config.cap)/9)
+  assert.equal(b.totalBP,167)
+  assert.equal(learn(h,t).filter(z=>z.n).length,1)
+  assert.throws(()=>predict([...h,h[0]],t))
+})
+test('Immutable decisions, same-slot pairing and outcome-based re-entry from observed quotes',async()=>{
+  const {s,db}=fixture()
+  const seed=s.prepare("INSERT INTO xau_buy_v3 VALUES(?,?,'keep')")
+  const q=s.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?,?)')
+  for(let i=8;i>=0;i--){
+    const slot=t-i*86400
+    seed.run(slot,slot+4)
+    q.run(slot+300,slot+300,slot+301,2999.85,3000)
+    const exit=i?2999.3:3010
+    q.run(slot+2100,slot+2100,slot+2101,exit,exit+.15)
+    await recordAdaptive(db,slot,slot+4,()=>slot+5,settle)
+  }
+  await recordAdaptive(db,t,t+4,()=>t+12,settle)
+  const a=(await reportShadow(db,t+3600)).learning
+  assert.equal(a.recent[0].decided,t+5)
+  assert.equal(a.recent[0].action,'skip')
+  assert.equal(a.adaptive.n,8)
+  assert.equal(a.missed.wins,1)
+  assert.equal(a.baseline.n,9)
+  assert(a.deltaBP<0)
+  const next=t+86400
+  seed.run(next,next+4)
+  await recordAdaptive(db,next,next+4,()=>next+91,settle)
+  await recordAdaptive(db,next,next+6,()=>next+8,settle)
+  assert.equal((await reportShadow(db,next+100)).learning.unpaired,1)
+  await recordAdaptive(db,next,next+4,()=>next+10,settle)
+  assert.equal((await reportShadow(db,next+200)).learning.recent[0].action,'take')
+})
+test('Saturday audit is idempotent, in Quito time, never a trade or an invented win',async()=>{
+  const {s,db}=fixture()
+  const sat=Date.UTC(2027,0,2,14)/1000
+  assert.equal(saturday(sat-1),null)
+  assert.equal(saturday(sat+3600),sat)
+  assert.equal(saturday(sat+54000),null)
+  for(const at of [sat,sat,sat+1800]){
+    assert.equal(await capture(db,{...event,scheduledTime:at*1000},()=>at+8),0)
+  }
+  assert.equal(s.prepare('SELECT count(*) n FROM xau_review_v5').get().n,1)
+  assert.equal(s.prepare('SELECT count(*) n FROM xau_shadow_v1').get().n,0)
+  assert.equal(s.prepare('SELECT count(*) n FROM xau_buy_v3').get().n,0)
+  const r=await reportShadow(db,sat+3600)
+  assert.equal(r.learning.weekly.checked,sat+8)
+  assert.equal(r.learning.weekly.adaptive.n,0)
+})

@@ -39,6 +39,9 @@ with sync_playwright() as p:
         assert doc.locator('#controles').is_visible()
         assert 'Decisiones recientes' in doc.locator('#controles').inner_text()
         assert 'Con controles' in doc.locator('#controles').inner_text()
+        assert doc.locator('#aprendizaje').is_visible()
+        assert doc.locator('#aprendizaje .pill').count()==4
+        assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
         print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
     api=doc.request.get(url+'.json')
     assert api.ok
@@ -72,5 +75,11 @@ with sync_playwright() as p:
     assert len(control['ledger'])==control['baseline']['issued']+control['screened']['issued']
     assert control['baseline']['issued']+control['unpaired']==buys['after']['issued']
     print('Guard',control['current'],control['guarded']['n'])
+    v=result['learning']
+    assert v['model']=='xau-adapt-5'
+    assert v['baseline']['issued']==v['adaptive']['issued']+v['missed']['issued']
+    assert v['baseline']['issued']+v['unpaired']==buys['after']['issued']
+    assert all(b['action']=='warmup' for b in v['bands'] if b['n']<8)
+    print('Learning',v['baseline']['n'],v['adaptive']['n'],v['warmup'],v['weekly'] is not None)
     assert not errors,errors
     b.close()

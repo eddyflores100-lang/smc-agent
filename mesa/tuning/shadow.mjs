@@ -1,4 +1,5 @@
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
+import {recordAdaptive,weekend,saturday,learningReport} from './adapt/monitor.mjs'
 import {recordGuard,reportGuard} from './guard/monitor.mjs'
 import {decision} from './profit/buy.mjs'
 import {recordBuy,buyReport} from './profit/monitor.mjs'
@@ -30,6 +31,10 @@ export function choose(m,t,tape,when){
 export async function capture(db,event,clock=now){
   const t=collectorSlot(event?.scheduledTime),start=clock()
   if(t===null||t%1800||event.cron!=='*/5 * * * *'||start<t||start>t+90)return 0
+  if(saturday(t)!==null){
+    await weekend(db,t,start,settle)
+    return 0
+  }
   const due=specs.filter(m=>eligible(t,m.minutes))
   if(!due.length)return 0
   const quotes=(await db.prepare('SELECT slot,stamp,received,bid,ask FROM spot_h1_ticks WHERE slot BETWEEN ? AND ? ORDER BY slot').bind(t-14400,t).all()).results
@@ -73,6 +78,8 @@ export async function capture(db,event,clock=now){
   if(key==='keep'){
     try{await recordGuard(db,t,issued,spread,clock,settle)}
     catch{console.error('Guard simulation storage unavailable')}
+    try{await recordAdaptive(db,t,issued,clock,settle)}
+    catch{console.error('Adaptive simulation unavailable')}
   }
   return statements.length
 }
@@ -146,5 +153,8 @@ export async function reportShadow(db,at=now()){
   let controls=null
   try{controls=await reportGuard(db,from,at,settle)}
   catch{console.error('Guard simulation unavailable')}
-  return {at,from,comparison,buys,controls,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let learning=null
+  try{learning=await learningReport(db,from,at,settle)}
+  catch{console.error('Adaptive report unavailable')}
+  return {at,from,comparison,buys,controls,learning,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

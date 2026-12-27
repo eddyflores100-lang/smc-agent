@@ -1,0 +1,159 @@
+{
+  "0": {
+    "total": {
+      "baseline": {
+        "issued": 1,
+        "n": 1,
+        "wins": 1,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": 0.36345539843107844,
+        "totalBP": 0.36345539843107844,
+        "factor": null,
+        "worstBP": 0.36345539843107844,
+        "bestBP": 0.36345539843107844,
+        "withoutBestBP": null,
+        "drawdownBP": 0,
+        "worstStreak": 0
+      },
+      "adaptive": {
+        "issued": 1,
+        "n": 1,
+        "wins": 1,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": 0.36345539843107844,
+        "totalBP": 0.36345539843107844,
+        "factor": null,
+        "worstBP": 0.36345539843107844,
+        "bestBP": 0.36345539843107844,
+        "withoutBestBP": null,
+        "drawdownBP": 0,
+        "worstStreak": 0
+      },
+      "skipped": {
+        "issued": 0,
+        "n": 0,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": null,
+        "totalBP": 0,
+        "factor": null,
+        "worstBP": null,
+        "bestBP": null,
+        "withoutBestBP": null,
+        "drawdownBP": 0,
+        "worstStreak": 0
+      },
+      "warmup": 1
+    }
+  },
+  "1": {
+    "total": {
+      "baseline": {
+        "issued": 1,
+        "n": 1,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": -0.6365446015689216,
+        "totalBP": -0.6365446015689216,
+        "factor": 0,
+        "worstBP": -0.6365446015689216,
+        "bestBP": -0.6365446015689216,
+        "withoutBestBP": null,
+        "drawdownBP": 0.6365446015689216,
+        "worstStreak": 1
+      },
+      "adaptive": {
+        "issued": 1,
+        "n": 1,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": -0.6365446015689216,
+        "totalBP": -0.6365446015689216,
+        "factor": 0,
+        "worstBP": -0.6365446015689216,
+        "bestBP": -0.6365446015689216,
+        "withoutBestBP": null,
+        "drawdownBP": 0.6365446015689216,
+        "worstStreak": 1
+      },
+      "skipped": {
+        "issued": 0,
+        "n": 0,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": null,
+        "totalBP": 0,
+        "factor": null,
+        "worstBP": null,
+        "bestBP": null,
+        "withoutBestBP": null,
+        "drawdownBP": 0,
+        "worstStreak": 0
+      },
+      "warmup": 1
+    }
+  },
+  "2": {
+    "total": {
+      "baseline": {
+        "issued": 1,
+        "n": 1,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": -1.6365446015689216,
+        "totalBP": -1.6365446015689216,
+        "factor": 0,
+        "worstBP": -1.6365446015689216,
+        "bestBP": -1.6365446015689216,
+        "withoutBestBP": null,
+        "drawdownBP": 1.6365446015689216,
+        "worstStreak": 1
+      },
+      "adaptive": {
+        "issued": 1,
+        "n": 1,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": -1.6365446015689216,
+        "totalBP": -1.6365446015689216,
+        "factor": 0,
+        "worstBP": -1.6365446015689216,
+        "bestBP": -1.6365446015689216,
+        "withoutBestBP": null,
+        "drawdownBP": 1.6365446015689216,
+        "worstStreak": 1
+      },
+      "skipped": {
+        "issued": 0,
+        "n": 0,
+        "wins": 0,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": null,
+        "totalBP": 0,
+        "factor": null,
+        "worstBP": null,
+        "bestBP": null,
+        "withoutBestBP": null,
+        "drawdownBP": 0,
+        "worstStreak": 0
+      },
+      "warmup": 1
+    }
+  },
+  "config": {
+    "days": 90,
+    "min": 8,
+    "cap": 20,
+    "cut": -2,
+    "cost": 1
+  }
+}

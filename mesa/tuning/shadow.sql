@@ -42,3 +42,21 @@ CREATE TABLE IF NOT EXISTS xau_guard_v4(
  streak INTEGER NOT NULL CHECK(streak>=0),
  drawdown REAL NOT NULL CHECK(drawdown>=0)
 );
+
+-- V5 learns only from matured buys accepted by the frozen V3 reference.
+CREATE TABLE IF NOT EXISTS xau_adapt_v5(
+ slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+ issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+ decided INTEGER NOT NULL CHECK(decided BETWEEN issued AND slot+90),
+ band INTEGER NOT NULL CHECK(band BETWEEN 0 AND 3),
+ n INTEGER NOT NULL CHECK(n>=0),
+ score REAL CHECK(score BETWEEN -20 AND 20),
+ action TEXT NOT NULL CHECK(action IN ('warmup','take','skip')),
+ CHECK((n=0 AND score IS NULL) OR (n>0 AND score IS NOT NULL)),
+ CHECK((n<8 AND action='warmup') OR (n>=8 AND action IN ('take','skip')))
+);
+CREATE TABLE IF NOT EXISTS xau_review_v5(
+ saturday INTEGER PRIMARY KEY,
+ checked INTEGER NOT NULL CHECK(checked>=saturday AND checked<saturday+54000),
+ payload TEXT NOT NULL
+);
