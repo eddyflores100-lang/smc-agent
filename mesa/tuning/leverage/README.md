@@ -1,4 +1,31 @@
-# Boty V6 · Simulador de margen para compras de oro
+# Boty V7 · Cuenta simulada de US$ 100
+
+[Panel](https://smc.utalabs.tech/mesa/spot/tuning#apalancamiento) · [Prueba histórica](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52147702045) · [API](https://smc.utalabs.tech/mesa/spot/tuning.json)
+
+El modo de simulación usa 2× de forma predeterminada. La primera posición equivale a US$ 200 y cada entrada posterior usa el doble del saldo tras el cierre anterior. El tamaño inicial es un parámetro de prueba. Se eligió por ser el menor múltiplo entero superior a 1× de la comparación. La estrategia conserva las compras de V5 y sus salidas a los 30 minutos, salvo cierre por margen. No hay permisos de negociación ni llamadas al bróker en este módulo.
+
+| Muestra independiente | Compras | Aciertos netos a 2× | Saldo a 1× | Saldo a 2× | Caída a 2× | Saldo a 2× con gastos dobles |
+|---|---:|---:|---:|---:|---:|---:|
+| 2025 al 19 oct. 2026 | 217 | 114 | $103,94 | $107,90 | 6,40 % | $103,12 |
+| 1 nov. al 18 dic. 2026 | 15 | 6 | $99,65 | $99,29 | 1,98 % | $98,98 |
+
+El informe JSON expone la cuenta en `leverage.paper`. La sección anterior `leverage.scenarios` conserva sus importes de US$ 1.000 por compatibilidad. El panel expresa las comparaciones en US$ 100. Las cifras monetarias escalan linealmente bajo estas hipótesis de cantidades divisibles, gastos proporcionales y ausencia de lotes mínimos. La tarea verifica los múltiplos 1, 2, 5, 10 y 20 directamente con US$ 100 en los tres escenarios y ambos períodos. No se ha comprobado que una cuenta real admita estos tamaños.
+
+Las señales pendientes muestran el múltiplo previsto antes de conocer precios posteriores. El panel reconstruye la ventana de 120 días al consultarlo. No guarda órdenes ni presupone que los precios pendientes sean ejecutables. Si falta una cotización al vencer, se suspende el saldo. El historial de un minuto y el seguimiento de cinco minutos pueden detectar extremos diferentes.
+
+## Experimento con salidas anticipadas
+
+La variante obtuvo −US$ 0,74 y −US$ 1,75. A 1× con esas mismas salidas se obtuvieron +US$ 0,11 y −US$ 0,64. Se mantiene como comparación. Los datos de ambos períodos ya se conocían al elegir la configuración. Hace falta validación prospectiva.
+
+El experimento empieza en 2× y usa los últimos 24 resultados de hasta 90 días cuyo plazo de liquidación terminó antes de la señal. Tras perder al menos 0,75 % o dos veces consecutivas baja a 1×. Con ocho antecedentes compara el crecimiento logarítmico de las exposiciones con penalización cuadrática de retornos negativos. El techo sube a 3× si V5 acepta con puntuación positiva y a 5× con al menos 16 resultados y puntuación de 3 o más. La comparación estima el efecto del tamaño sobre las salidas observadas. No estima la trayectoria completa de cada política alternativa.
+
+La distancia de salida por pérdida empieza en 40 puntos básicos. Luego usa el doble de la raíz media cuadrática del movimiento a 30 minutos entre 20 y 60 puntos básicos, con techo de 100 dividido por el múltiplo. El objetivo es el doble de la distancia. Se usa el primer precio observado que cruza cada umbral. Un salto puede causar una pérdida mayor. El control a 1× conserva esos umbrales.
+
+Para reproducir la prueba, usar [el flujo V7](../../../.github/workflows/xau-native.yml) o sustituir `leverage/run.mjs` por `leverage/native-run.mjs` en las instrucciones siguientes. Para ejecutar todas las pruebas de margen usar `node --test leverage/*.test.mjs`.
+
+---
+
+## Boty V6 · Simulador de margen para compras de oro
 
 27 de diciembre de 2026 · [Panel de pruebas](https://smc.utalabs.tech/mesa/spot/tuning#apalancamiento) · [Ejecución verificada](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52143557054)
 

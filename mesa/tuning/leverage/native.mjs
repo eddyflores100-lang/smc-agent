@@ -1,5 +1,5 @@
 // V7. Pure paper account. Decisions at t, nominal at t+5, final mark no later than t+35.
-import {terms} from './engine.mjs'
+import {terms,simulate} from './engine.mjs'
 export const defaults=Object.freeze({...terms,initial:100,mode:'paper',defaultX:2,maxX:5})
 const levels=[1,2,3,5]
 const mean=xs=>xs.reduce((a,x)=>a+x,0)/xs.length
@@ -68,4 +68,18 @@ export function replay(paths,params=defaults,unit=false){
   const trades=history.length
   return {history,result:{policy:unit?'control':'native',trades,wins,balance,profit:balance-initial,
     dd,ddPct,worst,maxMargin,minFree:trades?minFree:null,fees,finance,forced:exits.margin,denied,paused:0,sizes,exits}}
+}
+
+// The variable candidate above failed both replays. Retain the original V5 exits by default.
+export function paperAccount(paths,waiting=[],blocked=false){
+  const {initial,defaultX:x}=defaults
+  const settings={version:'xau-paper-7',mode:'paper',initial,x,exitMinutes:30}
+  if(blocked)return {...settings,status:'missing',account:null,plans:[],candidate:null}
+  const account=simulate(paths,String(x),defaults)
+  const trial=replay(paths)
+  const status=account.balance<=0?'halted':waiting.length?'pending':account.trades?'settled':'ready'
+  const plans=status==='halted'?[]:waiting.filter(s=>s.action==='take'||s.action==='warmup').map(s=>({
+    slot:s.slot,x,entry:s.slot+300,exit:s.slot+2100,experiment:plan(s,trial.history)
+  }))
+  return {...settings,status,account,plans,candidate:trial.result}
 }

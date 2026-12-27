@@ -44,6 +44,8 @@ with sync_playwright() as p:
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
         lv=doc.locator('#apalancamiento')
         assert lv.is_visible()
+        assert 'US$ 100 virtuales · 2× por defecto' in lv.locator('#v7').inner_text()
+        assert lv.locator('#v7 .lv-default').is_visible()
         assert lv.locator('.lv-scenario:visible').count()==1
         assert lv.locator('.lv-scenario:visible .lv-item').count()==9
         if width in (320,1280):
@@ -53,6 +55,11 @@ with sync_playwright() as p:
                     lv.locator('label:has(input[name=cost])').nth(cost).click()
                     chosen=lv.locator(f'.lv-p{period} .lv-c{cost}')
                     assert chosen.is_visible()
+                    assert 'Saldo a 2×' in chosen.locator('.lv-default').inner_text()
+                    exp=chosen.locator('.lv-experiment')
+                    exp.locator('summary').click()
+                    assert 'Salidas por pérdida' in exp.inner_text()
+                    exp.locator('summary').click()
                     last=chosen.locator('details').nth(6)
                     last.locator('summary').click()
                     assert last.locator('.lv-facts').is_visible()
@@ -104,5 +111,14 @@ with sync_playwright() as p:
     assert lv['selected']==lv['pending']+lv['complete']+lv['missing']
     assert len(lv['scenarios'])==(9 if lv['complete'] and not lv['missing'] else 0)
     print('Leverage',lv['selected'],lv['complete'],lv['missing'])
+    paper=lv['paper']
+    assert (paper['version'],paper['mode'],paper['initial'],paper['x'])==('xau-paper-7','paper',100,2)
+    if lv['missing']:
+        assert paper['account'] is None and not paper['plans']
+    else:
+        assert paper['account']['policy']=='2'
+        assert paper['account']['trades']+paper['account']['denied']==lv['complete']
+        assert all(q['x']==2 for q in paper['plans'])
+    print('V7',paper['status'],paper['x'],paper['initial'])
     assert not errors,errors
     b.close()

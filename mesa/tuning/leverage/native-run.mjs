@@ -48,3 +48,17 @@ function group(tape,params=defaults){
 const output={standard:group(paths),expensive:group(paths,{...defaults,costBP:2,annualRate:.16}),gap:group(gap)}
 for(const [k,rows] of Object.entries(output))for(const r of rows)console.log('NATIVE',name,k,JSON.stringify(r))
 writeFileSync('out.json',JSON.stringify(output,null,2)+'\n')
+import {historical} from './evidence.mjs'
+import {experiments} from './native-evidence.mjs'
+import {paperAccount} from './native.mjs'
+for(const [k,rows] of Object.entries(output)){
+  for(const r of rows.slice(2)){
+    const b=historical[name][k].find(v=>v.policy===r.policy)
+    for(const f of ['profit','balance','worst','dd','fees','finance','minFree','maxMargin'])
+      assert(Math.abs(b[f]/10-r[f])<1e-6)
+    for(const f of ['ddPct','trades','wins','forced','denied'])assert(Math.abs(b[f]-r[f])<1e-6)
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.slice(0,2),(_,v)=>typeof v==='number'?+v.toFixed(8):v)),experiments[name][k])
+}
+assert.deepEqual(paperAccount(paths).account,output.standard.find(v=>v.policy==='2'))
+console.log('Verified V7 account, historical controls and experimental exits',name)

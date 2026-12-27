@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node --test mesa/tuning/test.mjs mesa/tuning/shadow.test.mjs mesa/tuning/leverage/engine.test.mjs
+      - run: node --test mesa/tuning/test.mjs mesa/tuning/shadow.test.mjs mesa/tuning/followup/session.test.mjs mesa/tuning/leverage/*.test.mjs
       - run: |
           python3 -m venv "$RUNNER_TEMP/inspect"
           "$RUNNER_TEMP/inspect/bin/pip" install -q playwright==1.55.0

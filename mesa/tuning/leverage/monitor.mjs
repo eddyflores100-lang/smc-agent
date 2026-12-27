@@ -1,3 +1,4 @@
+import {paperAccount} from './native.mjs'
 // Read only. Rebuild trailing virtual accounts from immutable V5 choices on each request.
 import {terms,compare} from './engine.mjs'
 import {quoteOK} from '../features.mjs'
@@ -15,10 +16,10 @@ export async function leverageReport(db,start,at){
     selected.get(r.origin).push(r)
   }
   let pending=0,missing=0
-  const paths=[]
+  const paths=[],waiting=[]
   for(const [slot,quotes] of selected){
     const {decided,action,n,score}=quotes[0]
-    if(at<slot+2190){pending++;continue}
+    if(at<slot+2190){pending++;waiting.push({slot,action,n,score});continue}
     if(quotes.length!==7||quotes.some((q,i)=>!quoteOK(q,slot+300+300*i,at))||
        quotes[0].stamp<=decided||Math.abs(quotes[6].stamp-quotes[0].stamp-1800)>90){
       missing++;continue
@@ -27,5 +28,5 @@ export async function leverageReport(db,start,at){
   }
   // A hole may conceal a margin close. Never continue with a guessed balance.
   return {version:'xau-leverage-6',terms,selected:selected.size,pending,missing,complete:paths.length,
-    scenarios:missing||!paths.length?[]:compare(paths)}
+    paper:paperAccount(paths,waiting,missing>0),scenarios:missing||!paths.length?[]:compare(paths)}
 }
