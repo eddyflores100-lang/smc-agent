@@ -21,6 +21,23 @@ function live(r){
     <div class="note">${r.paired?'En '+r.paired+' ventanas comunes, el candidato acertó '+r.sharedHits+' y '+(h?'el principal':'Paper30')+' acertó '+r.reference+'.':'Faltan ventanas comparables con '+(h?'el principal.':'Paper30.')}</div>
     <small>${r.last?'Última revisión el '+dates(r.last):'Aún sin revisiones en sesión abierta'}</small></article>`
 }
+function buyPanel(c){
+  if(!c)return '<p>El registro de compras no está disponible.</p>'
+  const usd=v=>v==null?'—':(v<0?'−':v>0?'+':'')+'US$ '+nf.format(Math.abs(v)/10)
+  function card(title,r){
+    return `<div><h3>${title}</h3>
+      <div class="big">${r.n?usd(r.meanBP):'Sin cierres'}</div>
+      <p>Media por compra cerrada</p>
+      <dl><dt>Compras con ganancia</dt><dd>${r.wins} / ${r.n}</dd>
+      <dt>Saldo acumulado</dt><dd>${r.n?usd(r.totalBP):'—'}</dd>
+      <dt>Media con coste extra de US$ 0,10</dt><dd>${usd(r.stressBP)}</dd>
+      <dt>Caída máxima acumulada</dt><dd>${r.n?usd(-r.drawdownBP):'—'}</dd>
+      <dt>Peor racha de pérdidas</dt><dd>${r.n?r.worstStreak:'—'}</dd>
+      <dt>Pendientes / sin precio</dt><dd>${r.pending} / ${r.missing}</dd></dl></div>`
+  }
+  return `<div class="pair">${card('Compras por sesión',c.before)}${card('Con filtro adicional',c.after)}</div>
+    <p class="note">El filtro conservó ${c.after.issued} de ${c.before.issued} compras. Descartó ${c.reasons.drop} por caída reciente, ${c.reasons.wide} por diferencial alto y ${c.reasons.both} por ambos motivos. Sin comparación disponible en ${c.unpaired}.</p>`
+}
 function compare(c){
   if(!c)return '<p>Comparación temporalmente sin datos.</p>'
   function summary(r,title){
@@ -73,6 +90,11 @@ export function html(report){
   <p class="caption">Swissquote · Últimos 120 días · Consultado el ${dates(report.at)}, hora de Quito.</p>
   <div class="pair">${report.rows.map(live).join('')}</div>
   <p class="caption" style="margin-top:14px">La marca dorada indica la meta del 76 %. Para superarla se exigen al menos 100 cierres, ocho semanas con datos, 56 días, una cobertura del 5 %, ningún cierre perdido y más aciertos que la mejor dirección constante.</p>
+  <section id="compras"><h2>Rentabilidad por compra</h2>
+  <p class="caption">Simulación de US$ 1.000 por compra, sin reinvertir. Entrada al minuto 5 y salida al 35. Se paga el diferencial. No se incluyen comisiones ni deslizamiento en la media principal.</p>
+  <div class="study">${buyPanel(report.buys)}
+  <p><strong>El filtro sigue en prueba.</strong> En la reconstrucción de 2025 al 19 de octubre de 2026, el saldo pasó de −US$ 186,86 a +US$ 54,95 con 277 de 1.195 compras. Del 1 de noviembre al 18 de diciembre de 2026 pasó de +US$ 13,02 a −US$ 2,68 con 16 de 55 compras. Estas cifras se excluyen del seguimiento en vivo.</p>
+  <a href="https://github.com/eddyflores100-lang/smc-agent/tree/main/mesa/tuning/profit">Ver pruebas de rentabilidad y riesgo</a></div></section>
   <section id="sesiones"><h2>30 minutos con entrada diferida</h2>
   <p class="caption">Simulación del minuto 5 al 35. El filtro por sesión compara los horarios de Londres y Nueva York con el movimiento del oro. Solo elige señales si coincide con la dirección de los árboles.</p>
   <div class="study">${compare(report.comparison)}

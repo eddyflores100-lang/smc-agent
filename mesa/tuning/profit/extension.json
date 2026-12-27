@@ -1,0 +1,103 @@
+{
+  "total": {
+    "eligible": 1251,
+    "before": {
+      "issued": 55,
+      "n": 55,
+      "wins": 28,
+      "missing": 0,
+      "pending": 0,
+      "meanBP": 2.36703574711465,
+      "totalBP": 130.18696609130575,
+      "factor": 1.4390195920262772,
+      "stressBP": 1.3670357471146501,
+      "worstBP": -36.28013727207113,
+      "bestBP": 66.21905638558579,
+      "withoutBestBP": 1.1845909204762957,
+      "drawdownBP": 68.7458325081902,
+      "worstStreak": 6
+    },
+    "after": {
+      "issued": 16,
+      "n": 16,
+      "wins": 6,
+      "missing": 0,
+      "pending": 0,
+      "meanBP": -1.6739528164856636,
+      "totalBP": -26.783245063770618,
+      "factor": 0.7971342194393456,
+      "stressBP": -2.673952816485664,
+      "worstBP": -30.927239229383563,
+      "bestBP": 32.333852526289505,
+      "withoutBestBP": -3.9411398393373416,
+      "drawdownBP": 67.854810821254,
+      "worstStreak": 4
+    },
+    "skipped": {
+      "issued": 39,
+      "n": 39,
+      "wins": 22,
+      "missing": 0,
+      "pending": 0,
+      "meanBP": 4.024877209104522,
+      "totalBP": 156.97021115507636,
+      "factor": 1.95413479850197,
+      "stressBP": 3.024877209104522,
+      "worstBP": -36.28013727207113,
+      "bestBP": 66.21905638558579,
+      "withoutBestBP": 2.3881882834076467,
+      "drawdownBP": 73.60468980512235,
+      "worstStreak": 7
+    },
+    "groups": {
+      "drop": {
+        "issued": 16,
+        "n": 16,
+        "wins": 7,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": -1.6005633248793865,
+        "totalBP": -25.609013198070183,
+        "factor": 0.7216038996363078,
+        "stressBP": -2.6005633248793867,
+        "worstBP": -36.28013727207113,
+        "bestBP": 19.57168028319245,
+        "withoutBestBP": -3.0120462320841757,
+        "drawdownBP": 50.318695474328436,
+        "worstStreak": 3
+      },
+      "wide": {
+        "issued": 8,
+        "n": 8,
+        "wins": 5,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": 6.796393200553807,
+        "totalBP": 54.37114560443045,
+        "factor": 3.6715408564959384,
+        "stressBP": 5.796393200553807,
+        "worstBP": -14.90927077775206,
+        "bestBP": 28.70976173387163,
+        "withoutBestBP": 3.6659119815084034,
+        "drawdownBP": 15.94266701942404,
+        "worstStreak": 2
+      },
+      "both": {
+        "issued": 15,
+        "n": 15,
+        "wins": 10,
+        "missing": 0,
+        "pending": 0,
+        "meanBP": 8.547205249914407,
+        "totalBP": 128.2080787487161,
+        "factor": 3.457218825729161,
+        "stressBP": 7.547205249914407,
+        "worstBP": -25.61781273957564,
+        "bestBP": 66.21905638558579,
+        "withoutBestBP": 4.427787311652166,
+        "drawdownBP": 32.835182259376424,
+        "worstStreak": 3
+      }
+    }
+  }
+}

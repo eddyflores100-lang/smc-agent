@@ -33,6 +33,8 @@ with sync_playwright() as p:
         assert doc.locator('a[href="/mesa/spot/tuning.json"]').is_visible()
         assert doc.locator('#sesiones').is_visible()
         assert 'Filtro por sesión' in doc.locator('#sesiones').inner_text()
+        assert doc.locator('#compras').is_visible()
+        assert 'Con filtro adicional' in doc.locator('#compras').inner_text()
         print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
     api=doc.request.get(url+'.json')
     assert api.ok
@@ -52,5 +54,13 @@ with sync_playwright() as p:
         assert r['netN']==r['n']+r['tie']
         assert r['hits']==c['common']['hits']+c[extra]['hits']
         print('Session',group,r['hits'],r['n'],r['issued'])
+    buys=result['buys']
+    assert buys['model']=='xau-buy-3'
+    assert buys['before']['issued']==buys['after']['issued']+buys['skipped']['issued']
+    for k in ['before','after','skipped']:
+        r=buys[k]
+        assert r['issued']==r['n']+r['pending']+r['missing']
+        assert r['wins']<=r['n'] and r['drawdownBP']>=0
+        print('Purchases',k,r['n'],r['meanBP'])
     assert not errors,errors
     b.close()

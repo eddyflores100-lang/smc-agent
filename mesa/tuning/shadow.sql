@@ -24,3 +24,10 @@ CREATE TABLE IF NOT EXISTS xau_session_v2 (
   raw REAL NOT NULL,
   selected INTEGER NOT NULL CHECK(selected IN (0,1))
 );
+
+-- Independent, immutable assessment of the session model's buy signals.
+CREATE TABLE IF NOT EXISTS xau_buy_v3 (
+  slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+  issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+  verdict TEXT NOT NULL CHECK(verdict IN ('keep','drop','wide','both'))
+);

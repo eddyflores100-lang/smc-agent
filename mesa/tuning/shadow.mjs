@@ -1,4 +1,6 @@
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
+import {decision} from './profit/buy.mjs'
+import {recordBuy,buyReport} from './profit/monitor.mjs'
 import {session} from './followup/session.mjs'
 import {delayedReport} from './followup/monitor.mjs'
 import {features,eligible,quoteOK} from './features.mjs'
@@ -34,8 +36,14 @@ export async function capture(db,event,clock=now){
   if(inputsAt<start||inputsAt>t+90)return 0
   const calls=due.map(m=>choose(m,t,quotes,inputsAt))
   const tree=calls.find(v=>v?.minutes===30)
-  let vote
-  try{if(tree)vote=session(t,features(t,quotes,inputsAt),tree)}
+  let vote,key
+  try{
+    if(tree){
+      const x=features(t,quotes,inputsAt)
+      vote=session(t,x,tree)
+      key=decision(vote,x)
+    }
+  }
   catch{console.error('Session vote unavailable')}
   const issued=clock()
   if(issued<inputsAt||issued>t+90)return 0
@@ -55,6 +63,10 @@ export async function capture(db,event,clock=now){
           WHERE model='xau-shadow-1' AND slot=? AND issued=? AND state!='gap')
         ON CONFLICT(slot) DO NOTHING`).bind(t,issued,vote.raw,+vote.selected,t,issued).run()
     }catch{console.error('Session vote storage unavailable')}
+  }
+  if(key){
+    try{await recordBuy(db,t,issued,key)}
+    catch{console.error('Buy filter storage unavailable')}
   }
   return statements.length
 }
@@ -122,5 +134,8 @@ export async function reportShadow(db,at=now()){
   let comparison=null
   try{comparison=await delayedReport(db,from,at,settle)}
   catch{console.error('Session comparison unavailable')}
-  return {at,from,comparison,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let buys=null
+  try{buys=await buyReport(db,from,at,settle)}
+  catch{console.error('Buy comparison unavailable')}
+  return {at,from,comparison,buys,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

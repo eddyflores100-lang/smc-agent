@@ -116,3 +116,48 @@ test('Compare both gates only on +5 to +35 with spread, gaps, ties and missing c
   assert.equal(c.original.n,0)
   assert(Math.abs(c.added.meanBP-(1-2999.2/3000)*10000)<1e-10)
 })
+
+import {decision,summary} from './profit/buy.mjs'
+import {recordBuy} from './profit/monitor.mjs'
+test('Buy filter is a subset of session longs and uses only signal-time features',()=>{
+  const vote={selected:true,side:1}
+  const x=Array(95).fill(0)
+  x[36]=-.49;x[60]=1.005
+  assert.equal(decision(vote,x),'keep')
+  assert.equal(decision({...vote,selected:false},x),null)
+  assert.equal(decision({...vote,side:-1},x),null)
+  assert.equal(decision(vote,[]),null)
+  x[36]=-.5
+  assert.equal(decision(vote,x),'drop')
+  x[60]=1.006
+  assert.equal(decision(vote,x),'both')
+  x[36]=.2
+  assert.equal(decision(vote,x),'wide')
+  x[36]=NaN
+  assert.equal(decision(vote,x),null)
+})
+test('Closed P&L excludes missing trades, tracks peak to trough, loss streak and cost stress',()=>{
+  const s=summary([-1,12,-3,-4,5,'pending','missing'])
+  assert.deepEqual([s.n,s.wins,s.totalBP,s.drawdownBP,s.worstStreak,s.factor,s.stressBP,s.pending,s.missing],
+    [5,2,9,7,2,17/8,.8,1,1])
+  assert.equal(summary([]).meanBP,null)
+  assert.equal(summary([0]).wins,0)
+})
+test('Immutable verdict uses exact +5 ask and +35 bid, not midpoint or synthetic closes',async()=>{
+  const {s,db,fill}=fixture()
+  fill(1,6)
+  const seed=s.prepare("INSERT INTO xau_shadow_v1 VALUES ('xau-shadow-1',?,?,30,0,'filtered',1,0.5,0.1)")
+  const vote=s.prepare("INSERT INTO xau_session_v2 VALUES(?,?,0.05,1)")
+  for(const slot of [t,t+1800,t+3600]){seed.run(slot,slot+4);vote.run(slot,slot+4)}
+  await recordBuy(db,t,t+6,'drop')
+  await recordBuy(db,t,t+4,'keep')
+  await recordBuy(db,t,t+4,'drop')
+  await recordBuy(db,t+1800,t+1804,'wide')
+  assert.equal((await reportShadow(db,t+2100)).buys.after.pending,1)
+  assert.equal((await reportShadow(db,t+2200)).buys.after.missing,1)
+  fill(7,7)
+  const c=(await reportShadow(db,t+5000)).buys
+  assert.deepEqual([c.unpaired,c.after.n,c.skipped.missing,c.reasons.wide,c.before.issued],[1,1,1,1,2])
+  const q=s.prepare('SELECT * FROM spot_h1_ticks WHERE slot=?')
+  assert.equal(c.after.meanBP,(q.get(t+2100).bid/q.get(t+300).ask-1)*1e4)
+})
