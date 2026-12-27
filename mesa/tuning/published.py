@@ -31,6 +31,8 @@ with sync_playwright() as p:
         assert '211 / 366' in doc.locator('tbody').inner_text()
         assert '102 / 184' in doc.locator('tbody').inner_text()
         assert doc.locator('a[href="/mesa/spot/tuning.json"]').is_visible()
+        assert doc.locator('#sesiones').is_visible()
+        assert 'Filtro por sesión' in doc.locator('#sesiones').inner_text()
         print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
     api=doc.request.get(url+'.json')
     assert api.ok
@@ -41,5 +43,14 @@ with sync_playwright() as p:
         assert 0<=r['hits']<=r['n']<=r['selected']<=r['eligible']
         assert r['selected']==r['n']+r['pending']+r['missing']+r['tie']
         print('Prospective',r['model'],r['n'],r['checked'],r['selected'])
+    c=result['comparison']
+    assert c['model']=='xau-session-2'
+    assert c['checked']==c['eligible']+c['unpaired']+c['gaps']
+    for group,extra in [('original','removed'),('candidate','added')]:
+        r=c[group]
+        assert r['issued']==r['netN']+r['pending']+r['missing']
+        assert r['netN']==r['n']+r['tie']
+        assert r['hits']==c['common']['hits']+c[extra]['hits']
+        print('Session',group,r['hits'],r['n'],r['issued'])
     assert not errors,errors
     b.close()

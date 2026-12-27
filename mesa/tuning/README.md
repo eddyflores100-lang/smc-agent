@@ -2,9 +2,11 @@
 
 [Panel de seguimiento](https://smc.utalabs.tech/mesa/spot/tuning) · [Contadores en JSON](https://smc.utalabs.tech/mesa/spot/tuning.json) · [Registro principal](https://smc.utalabs.tech/mesa/spot?modo=pro)
 
-Corte del 26 de diciembre de 2026. El modelo principal conserva sus parámetros y sus señales. Dos variantes se evalúan sobre precios observados a partir de la activación. Ninguna puede cursar órdenes. La meta superior al 76 % sigue pendiente.
+Corte del 26 de diciembre de 2026. El modelo principal conserva sus parámetros y sus señales. Tres variantes se evalúan sobre precios observados a partir de la activación. Ninguna puede cursar órdenes. La meta superior al 76 % sigue pendiente.
 
 ## Qué cambió
+
+- **[Segunda ronda de pruebas](followup/README.md)**. Un filtro adicional de 30 minutos se compara con los árboles usando la misma entrada diferida. El seguimiento prospectivo registra ambas decisiones antes de medir los resultados.
 
 - **Una hora.** Un revisor estima en qué circunstancias acierta el modelo técnico. Utiliza la hora, la volatilidad, el diferencial relativo, el impulso y la dirección propuesta. Solo conserva o rechaza la dirección. La medición va del minuto 5 al 65. La comparación en vivo aplica esos mismos extremos al modelo principal en sus ventanas comunes. El contador original del principal sigue midiendo de 0 a 60 minutos.
 - **Media hora.** Árboles de decisión estiman la dirección de un movimiento. Una regresión estima por separado la probabilidad de un cierre lateral. El modelo anterior usaba el promedio del retorno para asignar dirección y una frecuencia para asignar probabilidad. Una media cercana a cero producía muchos pronósticos laterales. En ambos métodos el intervalo lateral va de −0,5 a +0,5 puntos básicos, inclusive. El nuevo filtro utiliza la distancia entre las probabilidades de subida y bajada.

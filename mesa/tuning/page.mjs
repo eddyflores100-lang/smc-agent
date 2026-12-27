@@ -21,6 +21,22 @@ function live(r){
     <div class="note">${r.paired?'En '+r.paired+' ventanas comunes, el candidato acertó '+r.sharedHits+' y '+(h?'el principal':'Paper30')+' acertó '+r.reference+'.':'Faltan ventanas comparables con '+(h?'el principal.':'Paper30.')}</div>
     <small>${r.last?'Última revisión el '+dates(r.last):'Aún sin revisiones en sesión abierta'}</small></article>`
 }
+function compare(c){
+  if(!c)return '<p>Comparación temporalmente sin datos.</p>'
+  function summary(r,title){
+    return `<div><h3>${title}</h3><div class="big">${r.n?percent(r.hits,r.n):'Sin cierres'}</div>
+    <dl><dt>Aciertos / evaluaciones</dt><dd>${r.hits} / ${r.n}</dd>
+    <dt>Mejor dirección constante</dt><dd>${r.n?Math.max(r.up,r.down)+' / '+r.n:'—'}</dd>
+    <dt>Señales / elegibles</dt><dd>${r.issued} / ${c.eligible}</dd>
+    <dt>Superaron el diferencial</dt><dd>${r.spreadWins} / ${r.netN}</dd>
+    <dt>Media tras el diferencial</dt><dd>${r.netN?nf.format(r.meanBP)+' pb':'—'}</dd>
+    <dt>Empates</dt><dd>${r.tie}</dd>
+    <dt>Pendientes / sin cierre</dt><dd>${r.pending} / ${r.missing}</dd></dl></div>`
+  }
+  return `<div class="pair">${summary(c.original,'Filtro de árboles')}${summary(c.candidate,'Filtro por sesión')}</div>
+  <p class="note">Aciertos en señales comunes ${c.common.hits} / ${c.common.n}. Solo con el filtro por sesión ${c.added.hits} / ${c.added.n}. Solo con árboles ${c.removed.hits} / ${c.removed.n}.</p>
+  <p>Sin precios suficientes al inicio ${c.gaps}. Sin ambas decisiones registradas a tiempo ${c.unpaired}.</p>`
+}
 const study=[
   ['2025 a oct. 2026','1 h',211,366,188,368,7319],
   ['2025 a oct. 2026','30 min',1238,2415,1217,2440,19284],
@@ -57,6 +73,12 @@ export function html(report){
   <p class="caption">Swissquote · Últimos 120 días · Consultado el ${dates(report.at)}, hora de Quito.</p>
   <div class="pair">${report.rows.map(live).join('')}</div>
   <p class="caption" style="margin-top:14px">La marca dorada indica la meta del 76 %. Para superarla se exigen al menos 100 cierres, ocho semanas con datos, 56 días, una cobertura del 5 %, ningún cierre perdido y más aciertos que la mejor dirección constante.</p>
+  <section id="sesiones"><h2>30 minutos con entrada diferida</h2>
+  <p class="caption">Simulación del minuto 5 al 35. El filtro por sesión compara los horarios de Londres y Nueva York con el movimiento del oro. Solo elige señales si coincide con la dirección de los árboles.</p>
+  <div class="study">${compare(report.comparison)}
+  <p>La media incluye el diferencial de compra y venta y los empates. Un punto básico (pb) equivale al 0,01 %. El acierto excluye empates. Faltan comisiones y deslizamiento.</p>
+  <p><strong>Resultados históricos.</strong> De 2025 a octubre de 2026, el acierto pasó del 51,95 % al 54,75 %. De noviembre al 18 de diciembre bajó del 56,52 % al 51,58 %. En ambos períodos los dos filtros perdieron en promedio tras el diferencial. El modelo principal sigue igual.</p>
+  <a href="https://github.com/eddyflores100-lang/smc-agent/tree/main/mesa/tuning/followup">Consultar pruebas y límites</a></div></section>
   <h2>Pruebas con precios anteriores</h2><div class="study">
   <table><thead><tr><th>Período y horizonte</th><th>Aciertos</th><th>Tasa</th><th>Dirección constante</th><th>Cobertura</th></tr></thead><tbody>${study.map(row).join('')}</tbody></table>
   <p>Entrenamiento de 2020 a 2023 y filtros fijados en 2024. Dukascopy aporta los datos hasta el 19 de octubre de 2026 y la segunda muestra de noviembre y diciembre. El último bloque reproduce precios de Swissquote de diciembre de 2026. Ninguna reconstrucción suma aciertos en vivo.</p>

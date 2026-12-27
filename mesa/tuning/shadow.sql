@@ -16,3 +16,11 @@ CREATE TABLE IF NOT EXISTS xau_shadow_v1 (
   CHECK(state!='selected' OR side IN (-1,1)),
   PRIMARY KEY(model,slot)
 ) WITHOUT ROWID;
+
+-- Secondary decisions join the exact first tree decision by issue time.
+CREATE TABLE IF NOT EXISTS xau_session_v2 (
+  slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+  issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+  raw REAL NOT NULL,
+  selected INTEGER NOT NULL CHECK(selected IN (0,1))
+);

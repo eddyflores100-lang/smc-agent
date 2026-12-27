@@ -1,4 +1,6 @@
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
+import {session} from './followup/session.mjs'
+import {delayedReport} from './followup/monitor.mjs'
 import {features,eligible,quoteOK} from './features.mjs'
 import {review,estimate} from './inference.mjs'
 import risk from './risk.mjs'
@@ -31,6 +33,10 @@ export async function capture(db,event,clock=now){
   const inputsAt=clock()
   if(inputsAt<start||inputsAt>t+90)return 0
   const calls=due.map(m=>choose(m,t,quotes,inputsAt))
+  const tree=calls.find(v=>v?.minutes===30)
+  let vote
+  try{if(tree)vote=session(t,features(t,quotes,inputsAt),tree)}
+  catch{console.error('Session vote unavailable')}
   const issued=clock()
   if(issued<inputsAt||issued>t+90)return 0
   const statements=due.map((m,i)=>{
@@ -42,6 +48,14 @@ export async function capture(db,event,clock=now){
             a?.side??null,a?.p??null,a?.edge??null)
   })
   await db.batch(statements)
+  if(vote){
+    try{
+      await db.prepare(`INSERT INTO xau_session_v2(slot,issued,raw,selected)
+        SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM xau_shadow_v1
+          WHERE model='xau-shadow-1' AND slot=? AND issued=? AND state!='gap')
+        ON CONFLICT(slot) DO NOTHING`).bind(t,issued,vote.raw,+vote.selected,t,issued).run()
+    }catch{console.error('Session vote storage unavailable')}
+  }
   return statements.length
 }
 const read=`SELECT f.model,f.slot,f.issued,f.minutes,f.lag,f.state,f.side,f.p,
@@ -64,7 +78,7 @@ export function settle(r,at){
   if(!quoteOK(q,t,r.lag?at:r.issued)||!quoteOK(b,end,at)||
      (r.lag&&q.stamp<=r.issued)||b.stamp<=r.issued||Math.abs(b.stamp-q.stamp-r.minutes*60)>90)
     return at<end+90?'pending':'missing'
-  if(r.minutes===30){
+  if(r.minutes===30&&!r.lag){
     if(!vettedTick(q,t,r.issued)||!vettedTick(b,end,at))return 'missing'
     const move=((b.bid+b.ask)/(q.bid+q.ask)-1)*1e4
     if(Math.abs(move)>1000)return 'missing'
@@ -105,5 +119,8 @@ export function stats(m,rows,at){
 export async function reportShadow(db,at=now()){
   const from=at-120*86400
   const results=await db.batch(specs.map(m=>db.prepare(read).bind(m.version,from,at)))
-  return {at,from,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let comparison=null
+  try{comparison=await delayedReport(db,from,at,settle)}
+  catch{console.error('Session comparison unavailable')}
+  return {at,from,comparison,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }
