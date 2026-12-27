@@ -30,7 +30,8 @@ with sync_playwright() as p:
         assert doc.locator('article').count()==2 and doc.locator('tbody tr').count()==6
         assert '211 / 366' in doc.locator('tbody').inner_text()
         assert '102 / 184' in doc.locator('tbody').inner_text()
-        assert doc.locator('a[href="/mesa/spot/tuning.json"]').is_visible()
+        for area in ('#controles','footer'):
+            assert doc.locator(area+' a[href="/mesa/spot/tuning.json"]').is_visible()
         assert doc.locator('#sesiones').is_visible()
         assert 'Filtro por sesión' in doc.locator('#sesiones').inner_text()
         assert doc.locator('#compras').is_visible()
