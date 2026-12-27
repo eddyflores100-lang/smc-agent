@@ -1,0 +1,41 @@
+name: XAU session filter · frozen replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/xau-session-20261226]
+    paths:
+      - 'mesa/tuning/followup/*.mjs'
+      - 'mesa/tuning/followup/audit.py'
+      - '.github/workflows/xau-session.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5
+      - name: Score November 1 to December 18 without fitting
+        working-directory: mesa/tuning
+        run: |
+          node --test followup/session.test.mjs
+          node --test test.mjs
+          python -u archive.py weeks quotes
+          node rows.mjs quotes > extension.csv
+          node followup/compare.mjs extension.csv followup-extra.csv extension
+          python -u followup/audit.py followup-extra.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: session-xau
+          path: mesa/tuning/followup-extra.json
+          if-no-files-found: error
+          retention-days: 7
