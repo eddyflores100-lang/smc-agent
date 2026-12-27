@@ -1,9 +1,10 @@
 // xau-buy-3. Only filter a prior, timestamped long session vote.
+// Allow 0.5% relative spread variation for feeds with fixed nominal spreads.
 // x[36] is the latest log return in units of 4h RMS, x[60] is spread / 49-quote average.
 export function decision(vote,x){
   if(!vote?.selected||vote.side!==1||x?.length!==95||
      !Number.isFinite(x[36])||!Number.isFinite(x[60])||x[60]<=0)return null
-  const drop=x[36]<=-.5,wide=x[60]>1
+  const drop=x[36]<=-.5,wide=x[60]>1.005
   return drop&&wide?'both':drop?'drop':wide?'wide':'keep'
 }
 // Chronological fixed notional, no reinvestment. Inputs are realized bid/ask returns in bp.
