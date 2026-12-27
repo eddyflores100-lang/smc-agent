@@ -3,7 +3,7 @@ import {createReadStream,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {session} from '../followup/session.mjs'
 import {decision,summary} from '../profit/buy.mjs'
-import {rules,risk} from './risk.mjs'
+import {rules,risk,guard} from './risk.mjs'
 const [file,range,dest]=process.argv.slice(2)
 const utc=(y,m=1,d=1)=>Date.UTC(y,m-1,d)/1000
 const [start,end]={long:[utc(2025),Infinity],extension:[utc(2026,11),utc(2026,12,19)],swiss:[0,Infinity]}[range]
@@ -14,14 +14,14 @@ for await(const line of createInterface({input:createReadStream(file)})){
   const vote=session(slot,x)
   assert(vote)
   const key=decision(vote,x)
-  if(key)buys.push({slot,key,bp})
+  if(key)buys.push({slot,key,bp,spreadBP:Math.exp(x[61])})
 }
 assert(buys.length)
 const retained=buys.filter(r=>r.key==='keep')
 function test(cost){
   const hist=[]
   const decisions=retained.map(r=>{
-    const {action}=risk(hist,r.slot,cost)
+    const action=guard(risk(hist,r.slot,cost),r.spreadBP)
     if(action==='take')hist.push(r)
     return {...r,action}
   })
@@ -29,7 +29,7 @@ function test(cost){
     const group=a=>{const {stressBP,...s}=summary(a.map(r=>Number.isFinite(r.bp)?r.bp-cost:r.bp));return s}
     const stats={baseline:group(list),guarded:group(list.filter(r=>r.action==='take')),
       blocked:group(list.filter(r=>r.action!=='take'))}
-    for(const key of ['pending','missing','drawdown','streak'])stats[key]=list.filter(r=>r.action===key).length
+    for(const key of ['pending','missing','drawdown','streak','spread'])stats[key]=list.filter(r=>r.action===key).length
     return stats
   }
   const result={costBP:cost,total:score(decisions)}
