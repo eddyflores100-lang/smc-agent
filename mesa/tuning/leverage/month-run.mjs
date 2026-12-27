@@ -38,7 +38,7 @@ const output={}
 for(const k of ['standard','expensive']){
   const params=k==='standard'?defaults:{...defaults,costBP:2,annualRate:.16}
   const group=output[k]={}
-  for(const rule of ['base','lock','brake','short','tight']){
+  for(const rule of ['base','lock','brake','short','tight','daily','cool','trail','relative']){
     const result=calendar(paths,extra?'2026-11':'2025-01',extra?'2026-12':'2026-10',rule,params)
     if(rule==='base'){
       const old=historical[name][k].find(r=>r.policy==='2')
