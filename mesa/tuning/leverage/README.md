@@ -1,3 +1,35 @@
+# Boty V8 · Evaluación de compras repetidas
+
+[Panel](https://smc.utalabs.tech/mesa/spot/tuning#v8) · [Reproducción de las compras](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52159906658) · [Prueba anual](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52159790944)
+
+Se mantiene V7 como referencia. Cada cuenta simulada parte de US$ 100 con 2×. Los saldos y los datos empleados para aprender se reinician entre pruebas. En la prueba larga se usan datos desde enero de 2025 al 19 de octubre de 2026. La reciente abarca del 1 de noviembre al 18 de diciembre de 2026. Octubre y diciembre de 2026 no cuentan para los 22 meses completos.
+
+| Regla | Meses positivos | Largo, neto | Mayor caída | Largo, costes dobles | Reciente, neto |
+|---|---:|---:|---:|---:|---:|
+| V7 | 10 | +7,90 | 6,40 % | +3,12 | −0,71 |
+| Una diaria | 11 | +11,83 | 2,84 % | +7,88 | −1,32 |
+| Tras pérdida | 12 | +10,31 | 6,26 % | +6,16 | −0,93 |
+| Aprendizaje | 11 | +10,99 | 3,37 % | +5,52 | −1,32 |
+| Tras ganancia | 9 | +9,26 | 4,45 % | +4,72 | −1,71 |
+
+Las variantes aceptan la primera señal V5 del día UTC. Para las demás, las reglas condicionales comprueban el último resultado de referencia ya disponible del mismo día. Se considera liquidado después del minuto 35 más 90 segundos, incluso si se decidió omitir la entrada. Nunca se aumenta el múltiplo tras una pérdida. El aprendizaje requiere cinco oportunidades adicionales conocidas en 90 días y la media neta positiva tras limitar cada contribución a ±20 puntos básicos. El saldo conserva la variación completa. La prueba de costes dobles repite las decisiones de estas reglas con las comisiones y financiación superiores, conservando la lista de oportunidades de V5.
+
+La variante tras pérdida acertó en 102 de 191 compras de la primera prueba y 5 de 13 de la segunda. En la primera el neto desciende a US$ 6,92 al eliminar su mejor operación sin volver a elegir señales. Las cifras son exploratorias porque se han evaluado varias reglas sobre los mismos períodos. Ninguna variante elevó el neto de ambas muestras. Las cantidades divisibles y los costes hipotéticos no se han validado con un bróker.
+
+## Validación con datos posteriores
+
+Las cuentas de referencia, aprendizaje y tras pérdida se reconstruyen al consultar `leverage.feedback` con las decisiones V5 del registro de Swissquote. Se comparan a partir del 28 de diciembre de 2026 UTC dentro de los últimos 120 días. El primer día de la ventana puede estar incompleto. La memoria y el saldo se reinician en ese extremo, por lo que los resultados de ventanas sucesivas no son acumulables. Ante datos incompletos o un evento de margen la comparación queda suspendida. La valoración usa precios cada cinco minutos frente a un minuto en el historial.
+
+El panel indica que hay datos para revisión únicamente tras al menos 30 compras por cuenta, tres meses UTC completos con actividad y cinco señales omitidas por la variante. Requiere más meses positivos, neto positivo superior, una caída máxima no mayor y un neto positivo con costes dobles al menos igual al de referencia. Se trata de un criterio de seguimiento elegido para esta prueba. No demuestra significación estadística ni activa órdenes.
+
+## Horarios y reproducibilidad
+
+La [prueba de horarios](../../../.github/workflows/xau-timing.yml) se separó de V7. Se evalúa cada año de 2023 a 2026 tras entrenar en los tres años calendario anteriores, con precios verificados desde 2020. Se comparan intervalos de media hora de Nueva York, Londres y UTC con al menos 140 observaciones anuales. La nota combina por igual la media y el peor promedio anual de retornos netos limitados a ±25 puntos básicos. La opción mejor puntuada tuvo nota negativa en los cuatro ajustes. Exigir nota positiva no produjo compras. Forzar ese horario perdió US$ 31,21 en 520 compras de 2023 y 2024. La simulación larga omitió una oportunidad sin trayectoria de precios completa. No se incorporó ese modelo al seguimiento.
+
+La [prueba de reentradas](../../../.github/workflows/xau-feedback.yml) verifica las decisiones y etiquetas de V5 antes de valorar las cinco reglas. La validación local se ejecuta desde mesa/tuning con `node --test test.mjs shadow.test.mjs followup/session.test.mjs leverage/*.test.mjs`. Solo se publican agregados.
+
+---
+
 # Boty · Resultados por mes
 
 [Panel mensual](https://smc.utalabs.tech/mesa/spot/tuning#mensual) · [Primera prueba](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52157225190) · [Comparación ampliada](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52157411879)

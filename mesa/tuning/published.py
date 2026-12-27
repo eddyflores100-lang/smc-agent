@@ -44,6 +44,14 @@ with sync_playwright() as p:
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
         lv=doc.locator('#apalancamiento')
         assert lv.is_visible()
+        v8=lv.locator('#v8')
+        assert v8.is_visible() and '12 de 22' in v8.inner_text()
+        assert v8.locator('.v8-rule').count()==5
+        if width in (320,1280):
+            for item in v8.locator('details').all():
+                item.locator('summary').click()
+                assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+                item.locator('summary').click()
         mo=lv.locator("#mensual")
         assert mo.is_visible() and "10 / 22" in mo.inner_text()
         if width in (320,1280):
@@ -129,6 +137,12 @@ with sync_playwright() as p:
     assert lv['selected']==lv['pending']+lv['complete']+lv['missing']
     assert len(lv['scenarios'])==(9 if lv['complete'] and not lv['missing'] else 0)
     print('Leverage',lv['selected'],lv['complete'],lv['missing'])
+    feedback=lv['feedback']
+    assert feedback['mode']=='paper' and feedback['version']=='xau-feedback-8'
+    assert feedback['state'] in ('scheduled','waiting','tracking','missing','halted')
+    if feedback['accounts']:
+        assert set(feedback['accounts'])=={'base','learn','loss'}
+    print('V8',feedback['state'])
     paper=lv['paper']
     assert (paper['version'],paper['mode'],paper['initial'],paper['x'])==('xau-paper-7','paper',100,2)
     if lv['missing']:

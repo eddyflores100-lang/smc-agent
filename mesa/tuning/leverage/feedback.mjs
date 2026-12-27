@@ -37,3 +37,39 @@ export function feedback(paths,waiting=[],params=defaults,mode='learn'){
   const account=simulate(kept,'2',params)
   return {account,kept,plans,reasons}
 }
+
+import {monthlyLive,month} from './month.mjs'
+export const launch=Date.UTC(2026,11,28)/1000
+export function evaluation(base,trial){
+  if(trial.changed<5||![base,trial].every(v=>v.trades>=30&&v.active>=3))return 'collecting'
+  return trial.profit>0&&trial.profit>base.profit&&trial.green>base.green&&
+    trial.dd<=base.dd&&trial.stress>0&&trial.stress>=base.stress?'review':'hold'
+}
+export function shadowTrials(paths,waiting,start,at,blocked=false){
+  const from=Math.max(launch,start)
+  const info={version:'xau-feedback-8',from,at,mode:'paper'}
+  if(blocked)return {...info,state:'missing',accounts:null}
+  if(at<launch)return {...info,state:'scheduled',accounts:null}
+  const complete=paths.filter(s=>s.slot>=from),pending=waiting.filter(s=>s.slot>=from)
+  const accounts={}
+  const costly={...defaults,costBP:2,annualRate:.16}
+  const first=month(from-1)===month(from)?month(from):''
+  for(const rule of ['base','learn','loss']){
+    const chosen=rule==='base'?{kept:complete,plans:pending.map(s=>({slot:s.slot,take:true,why:'base'})),
+      account:simulate(complete,'2',defaults)}:feedback(complete,pending,defaults,rule)
+    const a=chosen.account
+    if(a.forced||a.denied)return {...info,state:'halted',accounts:null}
+    const stress=rule==='base'?simulate(complete,'2',costly):feedback(complete,[],costly,rule).account
+    if(stress.forced||stress.denied)return {...info,state:'halted',accounts:null}
+    const rows=monthlyLive(chosen.kept)
+    const full=rows.filter(r=>r.month!==first&&r.month<month(at-2190))
+    accounts[rule]={trades:a.trades,profit:a.profit,dd:a.ddPct,wins:a.wins,mean:a.trades?a.profit/a.trades:null,
+      stress:stress.profit,monthly:rows,green:full.filter(r=>r.pct>0).length,active:full.length,
+      changed:complete.length-a.trades,plans:chosen.plans}
+  }
+  for(const k of ['learn','loss']){
+    const v=accounts[k]
+    v.test=evaluation(accounts.base,v)
+  }
+  return {...info,state:complete.length?'tracking':'waiting',accounts}
+}

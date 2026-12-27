@@ -1,3 +1,4 @@
+import {benchmarks,timing} from './feedback-evidence.mjs'
 import {monthly} from './month-evidence.mjs'
 import {experiments} from './native-evidence.mjs'
 import {defaults} from './native.mjs'
@@ -29,6 +30,16 @@ function choices(id,opts,legend){
   return `<fieldset><legend>${legend}</legend>${opts.map((x,i)=>`<label><input type="radio" name="${id}" value="${i}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</fieldset>`
 }
 export const leverageCSS=`
+#v8{margin-bottom:16px}
+.v8-call{background:#0b191c;border-left:3px solid #eec97e;padding:12px 14px;margin:14px 0;border-radius:6px}
+.v8-call strong{color:#f5cd7a;font-size:19px}
+.v8-grid{display:grid;grid-template-columns:1.4fr .9fr 1fr 1fr;align-items:center;gap:5px;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.v8-grid>:first-child{text-align:left;overflow-wrap:anywhere}.v8-label{font-size:13px;color:#b1c3c3}
+.v8-rule{border-top:1px solid #294045}.v8-rule summary{padding:12px 0;list-style:none}
+.v8-rule summary::-webkit-details-marker{display:none}.v8-rule strong:before{content:'+ ';color:#f5cd7a}.v8-rule[open] strong:before{content:'− '}
+.v8-info summary{color:#f5cd7a;font-size:14px}
+@media(max-width:480px){.v8-grid{font-size:12px;grid-template-columns:1.6fr .85fr 1fr 1fr;gap:3px}.v8-label{font-size:11px}}
+
 .mo{margin:12px 0 18px}.mo-line,.mo-rule{display:grid;gap:5px;grid-template-columns:1.15fr .9fr 1.15fr 1fr;font-size:14px;align-items:center;text-align:right;border-bottom:1px solid #294045;padding:7px 0;font-variant-numeric:tabular-nums}
 .mo-rule{grid-template-columns:1.65fr .85fr 1fr 1fr}
 .mo-head{font-size:12px;color:#b1c3c3}.mo-line span:first-child,.mo-rule span:first-child{text-align:left}
@@ -133,8 +144,45 @@ function monthlyPanel(p){
     ${p?.daily?`<p>Prueba de una compra al día · ${p.daily.account.trades} cierres · ${p.daily.account.trades?usd(p.daily.account.profit):'sin resultado aún'} · ${p.daily.plans.length} pendientes</p>`:''}
     </section>` 
 }
+const names8={base:'Boty V7',loss:'Tras pérdida',learn:'Aprendizaje',daily:'Una al día',win:'Tras ganancia'}
+function row8(k){
+  const a=benchmarks.long[k],b=benchmarks.extension[k]
+  const money=x=>(x>0?'+':'')+usd(x)
+  const facts=r=>`<div class="lv-facts">
+    ${tag(r.wins+' / '+r.n,'Compras con ganancia')}${tag(usd(r.net/r.n),'Media por compra')}
+    ${tag(nf.format(r.dd)+' %','Caída máxima')}${tag(usd(r.stress),'Costes dobles')}
+    ${tag(usd(r.withoutBest),'Sin la mejor compra')}${tag(compact(r.worst),'Peor mes completo')}
+    </div>`
+  return `<details class="v8-rule"><summary class="v8-grid"><strong>${names8[k]}</strong>
+    <span>${a.positive+b.positive}/22</span><span class="${a.net>0?'pos':'neg'}">${money(a.net)}</span>
+    <span class="${b.net>0?'pos':'neg'}">${money(b.net)}</span></summary>
+    <p>Primera prueba · Enero de 2025 al 19 de octubre de 2026</p>${facts(a)}
+    <p>Segunda prueba · 1 de noviembre al 18 de diciembre de 2026</p>${facts(b)}</details>`
+}
+function panel8(f){
+  const status={scheduled:'El seguimiento comienza el 28 de diciembre de 2026 a las 00:00 UTC.',missing:'Faltan precios. Comparación suspendida.',halted:'Se suspendió la comparación por margen.',waiting:'Sin compras cerradas desde el inicio de la prueba.',tracking:'Cierres observados en la ventana de seguimiento.'}
+  return `<section id="v8" class="study lv">
+    <h3>Boty V8 · Compras repetidas</h3>
+    <p>US$ 100 virtuales por prueba · 2× · Oro frente al dólar</p>
+    <div class="v8-call"><strong>12 de 22 meses positivos</strong>
+    <p>La regla tras pérdida sumó dos meses positivos más que V7. En la prueba reciente perdió más. V7 sigue como referencia.</p></div>
+    <div class="v8-grid v8-label"><span>Regla</span><span>Meses +</span><span>Prueba 1</span><span>Prueba 2</span></div>
+    ${Object.keys(names8).map(row8).join('')}
+    <p>Abre cada fila para ver el riesgo y los costes. Los importes son resultados acumulados en dos pruebas independientes. La primera cubre 2025 hasta el 19 de octubre de 2026. La segunda va del 1 de noviembre al 18 de diciembre de 2026. Se excluyen los meses parciales del recuento.</p>
+    <details class="v8-info"><summary>Cómo se evalúan las señales</summary>
+    <p>Se conserva la primera señal del día UTC. Tras pérdida y Tras ganancia evalúan el último resultado disponible de V7 ese día, incluso si la variante descartó la compra. Se mantiene 2× sobre el saldo actualizado.</p>
+    <p>Aprendizaje exige al menos cinco señales adicionales resueltas en 90 días y un promedio neto positivo, limitando cada observación a ±20 puntos básicos para calcularlo. Las compras omitidas enseñan al filtro sin sumar al saldo.</p>
+    <p>También se entrenó un modelo de horarios con los tres años anteriores a cada evaluación. Comprar a la hora elegida habría perdido ${usd(Math.abs(timing.early.clock.profit))} en 2023 y 2024. Se descartó.</p>
+    </details>
+    <div class="note"><strong>Validación con nuevas señales · Swissquote</strong>
+      <p>${status[f?.state]??'Seguimiento no disponible.'}</p>
+      ${f?.accounts?Object.entries(f.accounts).map(([k,a])=>`<p>${names8[k]} · ${a.trades} cierres · ${a.trades?usd(a.profit):'sin resultado'} · ${a.plans.filter(p=>p.take).length} pendientes${a.test?' · '+({collecting:'recopilando datos',hold:'en observación',review:'revisar resultados'})[a.test]:''}</p>`).join(''):''}
+      <p>La revisión requiere tres meses completos con actividad, 30 cierres por cuenta y cinco decisiones distintas. Se compara el neto, los meses positivos, la caída y el resultado con costes dobles. Sin cambios automáticos de estrategia ni órdenes reales.</p>
+    </div></section>`
+}
 export function leveragePanel(report){
-  return `<section id="apalancamiento"><h2>Boty V7 · Apalancamiento simulado</h2>
+  return `<section id="apalancamiento"><h2>Simulación de oro · US$ 100</h2>
+    ${panel8(report?.feedback)}
     ${monthlyPanel(report?.paper)}
     <div class="study lv">
     <div id="v7"><h3>US$ 100 virtuales · 2× por defecto</h3>

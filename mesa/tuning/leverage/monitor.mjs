@@ -1,3 +1,4 @@
+import {shadowTrials} from './feedback.mjs'
 import {monthlyLive,dailyTrial} from './month.mjs'
 import {paperAccount} from './native.mjs'
 // Read only. Rebuild trailing virtual accounts from immutable V5 choices on each request.
@@ -29,6 +30,6 @@ export async function leverageReport(db,start,at){
   }
   // A hole may conceal a margin close. Never continue with a guessed balance.
   const paper=paperAccount(paths,waiting,missing>0)
-  return {version:'xau-leverage-6',terms,selected:selected.size,pending,missing,complete:paths.length,
+  return {version:'xau-leverage-6',feedback:shadowTrials(paths,waiting,start,at,missing>0),terms,selected:selected.size,pending,missing,complete:paths.length,
     paper:{...paper,daily:dailyTrial(paths,waiting,missing>0),monthly:monthlyLive(paths,missing>0||paper.account?.forced>0)},scenarios:missing||!paths.length?[]:compare(paths)}
 }
