@@ -1,0 +1,51 @@
+// Calendar of realized paper results in UTC. The capital carries across month boundaries.
+import {simulate} from './engine.mjs'
+import {defaults} from './native.mjs'
+export const month=t=>new Date(t*1000).toISOString().slice(0,7)
+export function calendar(paths,first,last,rule='base',params=defaults){
+  if(!['base','lock','brake','short','tight'].includes(rule))throw Error('Unknown rule')
+  const rows=[],selected=[]
+  let next=Date.parse(first+'-01T00:00:00Z')
+  if(!Number.isFinite(next)||first>last||!/^\d{4}-(0[1-9]|1[012])$/.test(last))throw Error('Invalid range')
+  while(month(next/1000)<=last){
+    rows.push({month:month(next/1000),net:0,trades:0,wins:0})
+    const date=new Date(next)
+    next=date.setUTCMonth(date.getUTCMonth()+1)
+  }
+  const ledger=new Map(rows.map(r=>[r.month,r]))
+  let balance=params.initial,prior=-Infinity
+  const closed=[]
+  for(const s of paths){
+    if(!Number.isSafeInteger(s.slot)||s.slot<prior+1800)throw Error('Invalid order')
+    prior=s.slot
+    if(s.action==='skip'||balance<=0)continue
+    if(rule==='tight'&&(s.ask/s.bids[0]-1)*10000>1)continue
+    if(rule==='lock'||rule==='brake'){
+      const key=month(s.slot)
+      const known=closed.filter(h=>h.month===key&&h.end+90<s.slot)
+      const ret=known.length?known.at(-1).after/known[0].before-1:0
+      if(rule==='lock'?ret>=.01:ret<=-.01)continue
+    }
+    const short=rule==='short'
+    // Project the first 15 minutes to a normalized 30-min grid, with half the financing rate.
+    const p=short?{...s,bids:s.bids.map((_,i)=>s.bids[Math.floor(i/2)])}:s
+    const end=s.slot+(short?1200:2100)
+    const r=simulate([p],'2',{...params,initial:balance,annualRate:params.annualRate*(short?.5:1)})
+    if(r.forced||r.denied)throw Error('Unexpected margin event in calendar')
+    const row=ledger.get(month(end))
+    if(!row)throw Error('Close outside calendar')
+    row.net+=r.profit;row.trades++;row.wins+=r.wins
+    closed.push({month:row.month,end,before:balance,after:r.balance})
+    balance=r.balance
+    selected.push(p)
+  }
+  let open=params.initial
+  for(const r of rows){
+    r.pct=100*r.net/open
+    open+=r.net
+    r.balance=open
+  }
+  const all=simulate(selected,'2',{...params,annualRate:params.annualRate*(rule==='short'?.5:1)})
+  if(Math.abs(balance-all.balance)>1e-7)throw Error('Calendar mismatch')
+  return {rule,rows,balance,dd:all.ddPct,trades:all.trades,wins:all.wins}
+}
