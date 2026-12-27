@@ -1,0 +1,41 @@
+name: XAU online error learning · forward replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/xau-adapt-20261227]
+    paths:
+      - 'mesa/tuning/adapt/model.mjs'
+      - 'mesa/tuning/adapt/seed.json'
+      - 'mesa/tuning/adapt/replay.mjs'
+      - '.github/workflows/xau-adapt.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5
+      - name: Replay October 20 to December 18 in chronological order
+        working-directory: mesa/tuning
+        run: |
+          node --test followup/session.test.mjs
+          node --test test.mjs
+          python -u archive.py weeks quotes
+          node rows.mjs quotes > extension.csv
+          node adapt/replay.mjs extension.csv extension adapt-result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adapt-xau
+          path: mesa/tuning/adapt-result.*
+          if-no-files-found: error
+          retention-days: 7
