@@ -23,6 +23,28 @@ Se compara el punto medio entre los minutos 5 y 35. Los empates se excluyen del 
 - Swissquote tiene 10 señales del filtro nuevo y 7 subidas. Acertó tanto como elegir siempre subida. Aún faltan datos futuros para medir si se mantiene.
 - En una hora, después de reservar 800 observaciones iniciales, sustituir el umbral fijo por el percentil 90 de las 800 puntuaciones anteriores aumentó el número de cierres de 287 a 637, pero redujo el acierto del 58,89 % al 52,90 % y la media de +0,18 a −2,01 pb. Se conserva el umbral fijo.
 
+## Dónde se concentraron las pérdidas
+
+En el [desglose mensual y por dirección](breakdown.json), el filtro por sesión terminó con media positiva después del diferencial en 5 de los 22 meses, con octubre de 2026 parcial. Hasta el 19 de octubre de 2026 las señales de compra acertaron 298 de 565 y perdieron en promedio 3,00 pb. Las de venta acertaron 162 de 273 y promediaron +0,84 pb. En 2025 las ventas también perdieron en promedio. Quitar las compras basándose en estos resultados sería ajustar el filtro a datos ya vistos.
+
+## Prueba de costes antes de elegir una señal
+
+Entrené dos regresiones con 42.773 ventanas resueltas antes de 2024 para estimar el movimiento y el diferencial conjunto de entrada y salida. Usan la semidiferencia y la media negativa de los retornos de compra y venta, respectivamente. Son aproximaciones porque cada dirección utiliza su propio precio inicial. Solo se limitan los valores extremos durante el ajuste. Los resultados incluyen todos los movimientos observados. El filtro exige que el movimiento estimado a favor de la señal supere el coste estimado, con un margen adicional de 0 o 1 pb.
+
+[Resultados exploratorios](cost.json) sobre las 19.284 ventanas iniciales. Se probaron tres niveles de regularización. El segundo y el tercero se añadieron después de observar que el primero rechazaba todas las señales. La columna constante indica los aciertos de elegir siempre la dirección mayoritaria de esas ventanas, conocida al terminar la prueba.
+
+| Regularización | Margen | Aciertos | Constante | Cobertura | Media tras diferencial |
+|---:|---:|---:|---:|---:|---:|
+| 30.000 | 0 y 1 pb | Sin señales | — | 0 % | — |
+| 3.000 | 0 pb | 77/123 · 62,60 % | 80/123 | 0,64 % | +1,51 pb |
+| 3.000 | 1 pb | 5/5 | 4/5 | 0,026 % | +21,17 pb |
+| 300 | 0 pb | 191/324 · 58,95 % | 179/324 | 1,68 % | +0,41 pb |
+| 300 | 1 pb | 26/50 · 52,00 % | 30/50 | 0,26 % | −1,43 pb |
+
+Ninguna variante alcanza la cobertura mínima del 5 %. Con margen cero, las dos que eligieron señales perdieron en promedio durante 2025 y mostraron medias positivas en 2026 hasta el corte. Sus intervalos del 95 % para la media por bloques semanales incluyen cero, de −1,92 a +5,19 pb y de −1,75 a +2,57 pb. Cinco aciertos sobre cinco son insuficientes para evaluar la meta. Los modelos de costes quedan fuera del servicio activo.
+
+En la [repetición con parámetros fijos](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52032183405) del 1 de noviembre al 18 de diciembre, la variante de 3.000 sin margen obtuvo 16/26 y +0,27 pb. La de 300 sin margen obtuvo 19/37 y −2,04 pb. Ambas empataron con la dirección constante de sus respectivas ventanas. Ninguna combinación la superó en el [segundo archivo](cost-extension.json). El siguiente contraste debe medir si el filtro supera esa referencia en datos nuevos y si el resultado resiste un coste adicional.
+
 ## Método y límites
 
 El ajuste Ridge usa 42.698 etiquetas resueltas de 2020 a 2023, regularización de 30.000 y un objetivo acotado que reduce la influencia de casos extremos. Usa medias horas de UTC, Londres y Nueva York con cambios de horario, día de semana, variaciones, volatilidad, diferencial e interacciones. El percentil 90 de la magnitud de la puntuación se fija con 11.188 observaciones de 2024. La puntuación es una estimación continua, no una probabilidad de acierto. El filtro requiere acuerdo con la dirección de los árboles antes del umbral original.
@@ -40,8 +62,12 @@ python3 followup/train.py "$WORK/model.csv" "$WORK"
 node followup/compare.mjs "$WORK/model.csv" "$WORK/long.csv" long "$WORK/parity.csv"
 python3 followup/audit.py "$WORK/long.csv"
 python3 followup/difference.py "$WORK/long.csv"
+python3 followup/breakdown.py "$WORK/long.csv"
+python3 followup/cost.py "$WORK/model.csv" "$WORK/long.csv" "$WORK/params.json" > "$WORK/cost.json"
+python3 followup/cost_replay.py "$WORK/model.csv" "$WORK/long.csv" "$WORK/cost.json"
 node followup/compare.mjs "$WORK/weeks.csv" "$WORK/extra.csv" extension
 python3 followup/audit.py "$WORK/extra.csv"
+python3 followup/cost_replay.py "$WORK/weeks.csv" "$WORK/extra.csv"
 node --test test.mjs shadow.test.mjs followup/session.test.mjs
 ```
 
