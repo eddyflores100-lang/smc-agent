@@ -31,3 +31,14 @@ CREATE TABLE IF NOT EXISTS xau_buy_v3 (
   issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
   verdict TEXT NOT NULL CHECK(verdict IN ('keep','drop','wide','both'))
 );
+
+-- Independent virtual portfolio. No backfill, no broker writes.
+CREATE TABLE IF NOT EXISTS xau_guard_v4(
+ slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+ issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+ decided INTEGER NOT NULL CHECK(decided BETWEEN issued AND slot+90),
+ spread REAL NOT NULL CHECK(spread>0),
+ action TEXT NOT NULL CHECK(action IN ('take','spread','streak','drawdown','pending','missing')),
+ streak INTEGER NOT NULL CHECK(streak>=0),
+ drawdown REAL NOT NULL CHECK(drawdown>=0)
+);

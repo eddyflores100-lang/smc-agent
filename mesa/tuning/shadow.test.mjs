@@ -161,3 +161,51 @@ test('Immutable verdict uses exact +5 ask and +35 bid, not midpoint or synthetic
   const q=s.prepare('SELECT * FROM spot_h1_ticks WHERE slot=?')
   assert.equal(c.after.meanBP,(q.get(t+2100).bid/q.get(t+300).ask-1)*1e4)
 })
+
+import {recordGuard} from './guard/monitor.mjs'
+import {risk,rules,guard} from './guard/risk.mjs'
+test('Guard sees only settled, unexpired trades and charges one bp per closing',()=>{
+  const slots=[t-14400,t-10800,t-7200]
+  const h=slots.map(slot=>({slot,bp:.5}))
+  const a=risk(h,t)
+  assert.equal(a.action,'streak')
+  assert.equal(a.drawdown,1.5)
+  assert.equal(a.until,slots[2]+2100+86400)
+  assert.equal(risk(h,a.until-1).action,'streak')
+  assert.equal(risk(h,a.until).action,'take')
+  assert.equal(guard(risk([],t),2),'take')
+  assert.equal(guard(risk([],t),2.01),'spread')
+  assert.equal(guard(risk([],t),NaN),'missing')
+  assert.equal(risk([{slot:t-1800,bp:-1000}],t).action,'pending')
+  assert.equal(risk([{slot:t-3600,bp:null}],t).action,'missing')
+  assert.throws(()=>risk(h.slice().reverse(),t))
+})
+test('Rolling peak can block buys even above starting balance and expires after seven days',()=>{
+  const h=[{slot:t-7200,bp:150},{slot:t-3600,bp:-99}]
+  assert.equal(risk(h,t).action,'drawdown')
+  assert.equal(risk(h,t).drawdown,100)
+  assert.equal(risk(h,t-3600+2100+rules.window).action,'take')
+})
+test('Guard cannot rewrite, backdate or count blocked trades. Ledger reconciles to ask and bid.',async()=>{
+  const {s,db,fill}=fixture()
+  fill(0,55)
+  const seed=s.prepare("INSERT INTO xau_buy_v3 VALUES(?,?,'keep')")
+  const record=async(slot,spread=1,delay=5)=>recordGuard(db,slot,slot+4,spread,()=>slot+delay,settle)
+  for(const i of [0,1,2,4,6,8])seed.run(t+i*1800,t+i*1800+4)
+  s.exec('UPDATE spot_h1_ticks SET bid=3000,ask=3000.3')
+  await record(t)
+  await record(t,3)
+  await record(t+1800)
+  await record(t+3600)
+  await record(t+7200)
+  await record(t+10800)
+  await record(t+14400,1,91)
+  const v=(await reportShadow(db,t+18000)).controls
+  assert.deepEqual(v.ledger.map(r=>r.action),['streak','take','take','pending','take'])
+  assert.equal(v.unpaired,1)
+  assert.equal(v.guarded.n,3)
+  assert.equal(v.blocked.n,2)
+  assert.equal(v.current.action,'streak')
+  assert.equal(v.ledger[0].netBP,(3000/3000.3-1)*1e4-1)
+  assert(Math.abs(v.guarded.totalBP+v.blocked.totalBP-v.baseline.totalBP)<1e-8)
+})

@@ -2,9 +2,11 @@
 
 [Panel de seguimiento](https://smc.utalabs.tech/mesa/spot/tuning) · [Contadores en JSON](https://smc.utalabs.tech/mesa/spot/tuning.json) · [Registro principal](https://smc.utalabs.tech/mesa/spot?modo=pro)
 
-Corte del 26 de diciembre de 2026. El modelo principal conserva sus parámetros y sus señales. Tres variantes se evalúan sobre precios observados a partir de la activación. Ninguna puede cursar órdenes. La meta superior al 76 % sigue pendiente.
+Corte del 27 de diciembre de 2026. El modelo principal conserva sus parámetros y sus señales. Las variantes se evalúan sobre precios observados a partir de la activación. Ninguna puede cursar órdenes. La meta superior al 76 % sigue pendiente.
 
 ## Qué cambió
+
+- [Controles de pérdidas](guard/README.md). Una cartera simulada aparte prueba pausas, un límite de diferencial y el resultado individual de compras aceptadas y descartadas.
 
 - [Rentabilidad por compra](profit/README.md). El panel compara las compras del modelo por sesión con un filtro de caída reciente y diferencial. Solo se registran simulaciones.
 

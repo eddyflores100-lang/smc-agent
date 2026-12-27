@@ -1,4 +1,5 @@
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
+import {recordGuard,reportGuard} from './guard/monitor.mjs'
 import {decision} from './profit/buy.mjs'
 import {recordBuy,buyReport} from './profit/monitor.mjs'
 import {session} from './followup/session.mjs'
@@ -36,12 +37,13 @@ export async function capture(db,event,clock=now){
   if(inputsAt<start||inputsAt>t+90)return 0
   const calls=due.map(m=>choose(m,t,quotes,inputsAt))
   const tree=calls.find(v=>v?.minutes===30)
-  let vote,key
+  let vote,key,spread
   try{
     if(tree){
       const x=features(t,quotes,inputsAt)
       vote=session(t,x,tree)
       key=decision(vote,x)
+      if(key==='keep')spread=Math.exp(x[61])
     }
   }
   catch{console.error('Session vote unavailable')}
@@ -67,6 +69,10 @@ export async function capture(db,event,clock=now){
   if(key){
     try{await recordBuy(db,t,issued,key)}
     catch{console.error('Buy filter storage unavailable')}
+  }
+  if(key==='keep'){
+    try{await recordGuard(db,t,issued,spread,clock,settle)}
+    catch{console.error('Guard simulation storage unavailable')}
   }
   return statements.length
 }
@@ -137,5 +143,8 @@ export async function reportShadow(db,at=now()){
   let buys=null
   try{buys=await buyReport(db,from,at,settle)}
   catch{console.error('Buy comparison unavailable')}
-  return {at,from,comparison,buys,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let controls=null
+  try{controls=await reportGuard(db,from,at,settle)}
+  catch{console.error('Guard simulation unavailable')}
+  return {at,from,comparison,buys,controls,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

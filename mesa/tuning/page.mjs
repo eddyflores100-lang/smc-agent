@@ -21,6 +21,33 @@ function live(r){
     <div class="note">${r.paired?'En '+r.paired+' ventanas comunes, el candidato acertó '+r.sharedHits+' y '+(h?'el principal':'Paper30')+' acertó '+r.reference+'.':'Faltan ventanas comparables con '+(h?'el principal.':'Paper30.')}</div>
     <small>${r.last?'Última revisión el '+dates(r.last):'Aún sin revisiones en sesión abierta'}</small></article>`
 }
+function protections(c){
+  if(!c)return '<p>La comparación de controles no está disponible.</p>'
+  const money=x=>x==null?'—':(x<0?'−':x>0?'+':'')+'US$ '+nf.format(Math.abs(x)/10)
+  const names={take:'Compra simulada',drop:'Caída reciente',wide:'Diferencial relativo alto',both:'Caída y diferencial alto',
+    spread:'Diferencial superior a 2 pb',drawdown:'Caída acumulada',streak:'Pausa por racha',pending:'Cierre pendiente',missing:'Falta precio de cierre'}
+  const state=c.current
+  const status=state.action==='take'?(c.guarded.issued?'Sin pausa':'Sin compras simuladas'):names[state.action]
+  const label=r=>r.status==='closed'?money(r.netBP):r.status==='pending'?'Pendiente':'Sin precio'
+  const card=(name,v)=>`<div><h3>${name}</h3><dl>
+    <dt>Compras cerradas</dt><dd>${v.n}</dd>
+    <dt>Media por compra</dt><dd>${money(v.meanBP)}</dd>
+    <dt>Saldo</dt><dd>${v.n?money(v.totalBP):'—'}</dd>
+    <dt>Caída máxima</dt><dd>${v.n?money(-v.drawdownBP):'—'}</dd>
+    <dt>Peor racha</dt><dd>${v.n?v.worstStreak:'—'}</dd>
+    <dt>Pendientes / sin precio</dt><dd>${v.pending} / ${v.missing}</dd>
+  </dl></div>`
+  return `<div class="split"><h3>Estado de la simulación</h3><span class="pill">${status}</span></div>
+    <p style="margin-top:12px">Últimos siete días · ${state.streak} pérdidas seguidas · Caída desde el máximo ${money(-state.drawdown)}.${state.action==='streak'?' Pausa hasta el '+dates(state.until)+' de Quito.':''}</p>
+    <div class="pair note">${card('Filtro anterior',c.baseline)}${card('Con controles',c.guarded)}</div>
+    <p>Los controles bloquearon ${c.blocked.issued} de ${c.baseline.issued} compras evaluadas. Saldo hipotético de las bloqueadas ${c.blocked.n?money(c.blocked.totalBP):'pendiente de datos'}. Sin decisión registrada en ${c.unpaired}.</p>
+    <p class="note">Las compras simuladas requieren un diferencial de hasta 2 puntos básicos y el cierre de la compra anterior. Tras tres pérdidas seguidas en siete días, Boty pausa 24 horas desde el último cierre con pérdida. Si la caída desde el máximo alcanza US$ 10, espera hasta que baje de ese nivel en la ventana móvil de siete días. Una compra individual puede perder más de US$ 10.</p>
+    <h3 style="margin:20px 0 8px">Decisiones recientes</h3>
+    <p>Hora de señal en Quito. Las compras descartadas muestran lo que habría ocurrido y no suman al saldo.</p>
+    ${c.ledger.length?c.ledger.slice(0,12).map(r=>`<div class="note"><div class="split"><strong>${dates(r.slot)} · ${names[r.action]}</strong><b>${label(r)}</b></div>
+    <small>${r.action==='take'?'Simulación':'Descartada'}${r.entry!=null?' · Entrada '+nf.format(r.entry)+' · Salida '+nf.format(r.exit):''}</small></div>`).join(''):'<small>Aún no hay señales. Las pruebas históricas se excluyen de este registro.</small>'}
+    <p style="margin-top:16px"><a href="/mesa/spot/tuning.json">Ver registro completo en JSON</a></p>`
+}
 function buyPanel(c){
   if(!c)return '<p>El registro de compras no está disponible.</p>'
   const usd=v=>v==null?'—':(v<0?'−':v>0?'+':'')+'US$ '+nf.format(Math.abs(v)/10)
@@ -86,10 +113,16 @@ export function html(report){
   </style></head><body><main><nav><a href="/mesa/spot?modo=pro">← Volver al oro</a><small>AliceLabs · Boty / XAU/USD</small></nav>
   <div class="kicker">SIMULACIÓN · ORO AL CONTADO</div><h1>Pruebas de Boty</h1>
   <p>El modelo principal sigue activo. Estas pruebas registran pronósticos por separado y no envían órdenes.</p>
-  <h2>Seguimiento en vivo</h2>
+  <a href="#controles">Ver controles y decisiones de compra ↓</a><h2>Seguimiento en vivo</h2>
   <p class="caption">Swissquote · Últimos 120 días · Consultado el ${dates(report.at)}, hora de Quito.</p>
   <div class="pair">${report.rows.map(live).join('')}</div>
   <p class="caption" style="margin-top:14px">La marca dorada indica la meta del 76 %. Para superarla se exigen al menos 100 cierres, ocho semanas con datos, 56 días, una cobertura del 5 %, ningún cierre perdido y más aciertos que la mejor dirección constante.</p>
+  <section id="controles"><h2>Control de pérdidas por compra</h2>
+  <p class="caption">Prueba paralela · US$ 1.000 fijos por compra · Entrada al minuto 5 y salida al 35. Ambas columnas descuentan el diferencial y US$ 0,10 adicionales por compra como supuesto de costes.</p>
+  <div class="study">${protections(report.controls)}
+    <p class="note"><strong>Prueba histórica.</strong> Al añadir los controles, el saldo de 2025 al 19 de octubre de 2026 bajó de +US$ 27,25 a +US$ 9,27. Del 1 de noviembre al 18 de diciembre pasó de −US$ 4,28 a −US$ 7,41. El modelo principal sigue igual.</p>
+    <a href="https://github.com/eddyflores100-lang/smc-agent/tree/main/mesa/tuning/guard">Ver pruebas de los controles</a>
+  </div></section>
   <section id="compras"><h2>Rentabilidad por compra</h2>
   <p class="caption">Simulación de US$ 1.000 por compra, sin reinvertir. Entrada al minuto 5 y salida al 35. Se paga el diferencial. No se incluyen comisiones ni deslizamiento en la media principal.</p>
   <div class="study">${buyPanel(report.buys)}

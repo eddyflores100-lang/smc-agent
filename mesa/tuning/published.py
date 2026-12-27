@@ -35,6 +35,9 @@ with sync_playwright() as p:
         assert 'Filtro por sesión' in doc.locator('#sesiones').inner_text()
         assert doc.locator('#compras').is_visible()
         assert 'Con filtro adicional' in doc.locator('#compras').inner_text()
+        assert doc.locator('#controles').is_visible()
+        assert 'Decisiones recientes' in doc.locator('#controles').inner_text()
+        assert 'Con controles' in doc.locator('#controles').inner_text()
         print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
     api=doc.request.get(url+'.json')
     assert api.ok
@@ -62,5 +65,11 @@ with sync_playwright() as p:
         assert r['issued']==r['n']+r['pending']+r['missing']
         assert r['wins']<=r['n'] and r['drawdownBP']>=0
         print('Purchases',k,r['n'],r['meanBP'])
+    control=result['controls']
+    assert control['model']=='xau-guard-4'
+    assert control['baseline']['issued']==control['guarded']['issued']+control['blocked']['issued']
+    assert len(control['ledger'])==control['baseline']['issued']+control['screened']['issued']
+    assert control['baseline']['issued']+control['unpaired']==buys['after']['issued']
+    print('Guard',control['current'],control['guarded']['n'])
     assert not errors,errors
     b.close()
