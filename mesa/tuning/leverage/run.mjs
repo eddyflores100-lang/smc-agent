@@ -31,7 +31,14 @@ const paths=entries.map(e=>{
 const check=simulate(paths,'fixed',{...terms,annualRate:0})
 assert.equal(check.trades,ref.n)
 assert(Math.abs(check.profit-ref.totalBP/10)<1e-6)
-const output={name,check,standard:compare(paths),expensive:compare(paths,{...terms,costBP:2,annualRate:.16})}
+// Counterfactual stress only. A single adverse jump on the worst observed bid.
+let worst=Infinity,at=-1,minute=-1
+paths.forEach(({ask,bids},i)=>bids.forEach((b,k)=>{
+  if(k>0&&b/ask<worst){worst=b/ask;at=i;minute=k}
+}))
+const gap=structuredClone(paths)
+gap[at].bids[minute]*=.995
+const output={name,check,standard:compare(paths),expensive:compare(paths,{...terms,costBP:2,annualRate:.16}),gap:compare(gap)}
 for(const [k,group] of Object.entries(output)){
   if(Array.isArray(group))for(const r of group)console.log('V6',name,k,JSON.stringify(r))
 }
