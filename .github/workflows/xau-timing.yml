@@ -1,0 +1,36 @@
+name: XAU annual walk-forward at 2x
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/xau-timing-20261227]
+    paths:
+      - 'mesa/tuning/timing/**'
+      - '.github/workflows/xau-timing.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5
+      - name: Verify frozen archives and test the next year
+        working-directory: mesa/tuning
+        run: |
+          python -u timing/history.py
+          node timing/run.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: annual-evidence
+          path: mesa/tuning/out.json
+          if-no-files-found: error
+          retention-days: 7
