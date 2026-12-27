@@ -1,3 +1,4 @@
+import {leverageReport} from './leverage/monitor.mjs'
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
 import {recordAdaptive,weekend,saturday,learningReport} from './adapt/monitor.mjs'
 import {recordGuard,reportGuard} from './guard/monitor.mjs'
@@ -156,5 +157,8 @@ export async function reportShadow(db,at=now()){
   let learning=null
   try{learning=await learningReport(db,from,at,settle)}
   catch{console.error('Adaptive report unavailable')}
-  return {at,from,comparison,buys,controls,learning,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let leverage=null
+  try{leverage=await leverageReport(db,from,at)}
+  catch{console.error('Margin simulation unavailable')}
+  return {at,from,comparison,buys,controls,learning,leverage,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

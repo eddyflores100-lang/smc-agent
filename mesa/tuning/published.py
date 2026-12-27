@@ -42,6 +42,24 @@ with sync_playwright() as p:
         assert doc.locator('#aprendizaje').is_visible()
         assert doc.locator('#aprendizaje .pill').count()==4
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
+        lv=doc.locator('#apalancamiento')
+        assert lv.is_visible()
+        assert lv.locator('.lv-scenario:visible').count()==1
+        assert lv.locator('.lv-scenario:visible .lv-item').count()==9
+        if width in (320,1280):
+            for period in (1,0):
+                lv.locator('label:has(input[name=period])').nth(period).click()
+                for cost in (1,2,0):
+                    lv.locator('label:has(input[name=cost])').nth(cost).click()
+                    chosen=lv.locator(f'.lv-p{period} .lv-c{cost}')
+                    assert chosen.is_visible()
+                    last=chosen.locator('details').nth(6)
+                    last.locator('summary').click()
+                    assert last.locator('.lv-facts').is_visible()
+                    assert 'Cierres forzosos' in last.inner_text()
+                    assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),(width,period,cost)
+                    last.locator('summary').click()
+            print('Margin scenarios',width)
         print('Verified',width,doc.title(),doc.locator('article .big').all_text_contents())
     api=doc.request.get(url+'.json')
     assert api.ok
@@ -81,5 +99,10 @@ with sync_playwright() as p:
     assert v['baseline']['issued']+v['unpaired']==buys['after']['issued']
     assert all(b['action']=='warmup' for b in v['bands'] if b['n']<8)
     print('Learning',v['baseline']['n'],v['adaptive']['n'],v['warmup'],v['weekly'] is not None)
+    lv=result['leverage']
+    assert lv['version']=='xau-leverage-6'
+    assert lv['selected']==lv['pending']+lv['complete']+lv['missing']
+    assert len(lv['scenarios'])==(9 if lv['complete'] and not lv['missing'] else 0)
+    print('Leverage',lv['selected'],lv['complete'],lv['missing'])
     assert not errors,errors
     b.close()

@@ -6,6 +6,8 @@ Corte del 27 de diciembre de 2026. El modelo principal conserva sus parámetros 
 
 ## Qué cambió
 
+- [Simulador de margen V6](leverage/README.md). Compara saldos, caídas con posiciones abiertas y cierres forzosos sin modificar la selección de V5.
+
 - [Aprendizaje de compras por horario](adapt/README.md). La simulación V5 compara señales del filtro V3, incorpora cierres posteriores y resume los resultados los sábados.
 
 - [Controles de pérdidas](guard/README.md). Una cartera simulada aparte prueba pausas, un límite de diferencial y el resultado individual de compras aceptadas y descartadas.

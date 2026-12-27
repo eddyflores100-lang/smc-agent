@@ -1,3 +1,4 @@
+import {leveragePanel,leverageCSS} from './leverage/panel.mjs'
 import {reportShadow} from './shadow.mjs'
 const nf=new Intl.NumberFormat('es-EC',{maximumFractionDigits:2,minimumFractionDigits:2})
 const short=new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -130,9 +131,11 @@ export function html(report){
   @media(max-width:710px){.pair{grid-template-columns:1fr}article,.study{padding:17px}table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
   tr{display:grid;grid-template-columns:1fr 1fr;gap:7px;border-bottom:1px solid #294045;padding:10px 0}th,td{padding:0;border:0;text-align:left}th{grid-column:1/-1}td:before{display:block;font-size:12px;color:#b1c3c3}
   td:nth-child(2):before{content:"Aciertos"}td:nth-child(3):before{content:"Tasa"}td:nth-child(4):before{content:"Dirección constante"}td:nth-child(5):before{content:"Cobertura"}}
+  ${leverageCSS}
   </style></head><body><main><nav><a href="/mesa/spot?modo=pro">← Volver al oro</a><small>AliceLabs · Boty / XAU/USD</small></nav>
   <div class="kicker">SIMULACIÓN · ORO AL CONTADO</div><h1>Pruebas de Boty</h1>
   <p>El modelo principal sigue activo. Estas pruebas registran pronósticos por separado y no envían órdenes.</p>
+  ${leveragePanel(report.leverage)}
   <section id="aprendizaje"><h2>Aprendizaje por horario</h2>
   <p class="caption">Swissquote · Simulación de 120 días · US$ 1.000 fijos por compra. Se descuentan el diferencial y un coste adicional supuesto de US$ 0,10. Ambas versiones evalúan las mismas señales de partida.</p>
   <div class="study">${learning(report.learning)}
