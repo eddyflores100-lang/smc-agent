@@ -1,3 +1,22 @@
+# Boty · Resultados por mes
+
+[Panel mensual](https://smc.utalabs.tech/mesa/spot/tuning#mensual) · [Primera prueba](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52157225190) · [Comparación ampliada](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52157411879)
+
+A 2×, 10 de 22 meses completos fueron positivos y 12 negativos. La mediana de los cambios mensuales fue −0,08 %. El mejor mes fue abril de 2025 con +5,67 % y el peor noviembre de 2025 con −3,73 %. Octubre de 2026 termina el día 19 y diciembre el día 18. Estos meses parciales siguen visibles y se excluyen de esas estadísticas.
+
+Para cada mes UTC se suman resultados liquidados y se dividen por el saldo al inicio del mes. Cada tramo comienza con US$ 100. No se reinicia la cuenta cada mes. Se conserva el diferencial, la financiación, el coste por operación y el ajuste de tamaño de V7. La cuenta histórica de noviembre y diciembre comienza de cero con sus propios US$ 100. El calendario de Swissquote en `leverage.paper.monthly` solo incluye meses con compras cerradas en la ventana de seguimiento, sin extrapolar los meses parciales. Se omite el desglose si faltan precios o hay un cierre por margen.
+
+## Pruebas de regularidad
+
+- Primera ronda. Se comparan por separado una pausa tras alcanzar +1 % mensual, otra al llegar a −1 %, una salida a los 15 minutos y un filtro de entrada de un punto básico de diferencial. Los límites se evalúan sobre resultados confirmados antes de la siguiente señal. No garantizan un precio ni una pérdida máxima.
+- Segunda ronda exploratoria tras revisar la primera. Se compara una entrada por día UTC, una pausa por el resto del día después de perder, una pausa cuando se devuelve la mitad de una ganancia mensual que llegó al 1 % y un filtro del diferencial de entrada según la mediana de las 20 entradas anteriores. Se mantienen las señales de V5 y la exposición de 2×.
+- Cada ensayo usa las mismas fechas y se repite con costes dobles. Los umbrales del mes y del día solo ven resultados con al menos 90 segundos de margen tras el cierre. El diferencial se observa en la entrada a los cinco minutos. La salida a 15 minutos usa la primera mitad de las cotizaciones y la mitad de la financiación.
+- Reproducir con [la tarea mensual](../../../.github/workflows/xau-month.yml) o usar las instrucciones siguientes sustituyendo el programa final por `leverage/month-run.mjs`. Los resultados mensuales de referencia concuerdan con los saldos de V7. Ambas muestras ya se habían inspeccionado, por lo que no constituyen una validación independiente de la selección de reglas.
+
+**Seguimiento en paralelo.** La primera compra apta de cada día UTC elevó el resultado de +US$ 7,90 a +US$ 11,83 en la primera muestra y redujo la caída máxima del 6,40 % al 2,84 %. En la segunda el resultado empeoró de −US$ 0,71 a −US$ 1,32. Hubo 11 meses positivos de 22, frente a 10. Por ello se conserva la referencia y se evalúa la variante en `leverage.paper.daily`. La primera señal elegible de cada día dentro de la ventana de 120 días ocupa ese día aunque todavía no tenga cierre. Los días en los extremos de la ventana pueden estar incompletos.
+
+---
+
 # Boty V7 · Cuenta simulada de US$ 100
 
 [Panel](https://smc.utalabs.tech/mesa/spot/tuning#apalancamiento) · [Prueba histórica](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52147702045) · [API](https://smc.utalabs.tech/mesa/spot/tuning.json)

@@ -44,6 +44,24 @@ with sync_playwright() as p:
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
         lv=doc.locator('#apalancamiento')
         assert lv.is_visible()
+        mo=lv.locator("#mensual")
+        assert mo.is_visible() and "10 / 22" in mo.inner_text()
+        if width in (320,1280):
+            for idx in (1,0):
+                mo.locator("label").nth(idx).click()
+                active=mo.locator(".mo-high" if idx else ".mo-normal")
+                assert active.is_visible()
+                for part in (".mo-old",".mo-rules"):
+                    active.locator(part+" summary").click()
+                    assert doc.evaluate("document.body.scrollWidth<=innerWidth+1"),width
+                assert active.locator(".mo-line:visible").count()==26
+                assert active.locator(".mo-rule:visible").count()==10
+                active.locator(".mo-daily summary").click()
+                assert active.locator(".mo-daily .mo-line:visible").count()==25
+                assert doc.evaluate("document.body.scrollWidth<=innerWidth+1"),width
+                active.locator(".mo-daily summary").click()
+                for part in (".mo-old",".mo-rules"):
+                    active.locator(part+" summary").click()
         assert 'US$ 100 virtuales · 2× por defecto' in lv.locator('#v7').inner_text()
         assert lv.locator('#v7 .lv-default').is_visible()
         assert lv.locator('.lv-scenario:visible').count()==1
@@ -119,6 +137,10 @@ with sync_playwright() as p:
         assert paper['account']['policy']=='2'
         assert paper['account']['trades']+paper['account']['denied']==lv['complete']
         assert all(q['x']==2 for q in paper['plans'])
+    if not lv['missing'] and not paper['account']['forced']:
+        assert abs(sum(r['net'] for r in paper['monthly'])-paper['account']['profit'])<1e-6
+        assert paper['daily']['account']['trades']<=paper['account']['trades']
+    print('Monthly data',len(paper['monthly']))
     print('V7',paper['status'],paper['x'],paper['initial'])
     assert not errors,errors
     b.close()

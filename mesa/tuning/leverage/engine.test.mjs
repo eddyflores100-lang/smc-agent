@@ -74,6 +74,8 @@ test('seven genuine live quotes, delayed settlement and missing marks',async()=>
   const r=await get(t+2190)
   assert.equal(r.complete,1)
   assert.equal(r.paper.status,'settled')
+  assert.equal(r.paper.monthly.length,1)
+  near(r.paper.monthly[0].net,r.paper.account.profit)
   near(r.paper.account.profit,r.scenarios[2].profit/10)
   assert.equal(r.paper.plans.length,0)
   assert.equal(r.scenarios.length,9)
@@ -83,6 +85,7 @@ test('seven genuine live quotes, delayed settlement and missing marks',async()=>
   assert.deepEqual([b.missing,b.scenarios.length],[1,0])
   assert.equal(b.paper.account,null)
   assert.equal(b.paper.status,'missing')
+  assert.deepEqual(b.paper.monthly,[])
 })
 
 test('volatility budget caps at 2x, includes only known outcomes and reduces size after losses',()=>{

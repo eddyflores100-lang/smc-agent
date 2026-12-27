@@ -1,3 +1,4 @@
+import {monthly} from './month-evidence.mjs'
 import {experiments} from './native-evidence.mjs'
 import {defaults} from './native.mjs'
 import {terms} from './engine.mjs'
@@ -28,6 +29,14 @@ function choices(id,opts,legend){
   return `<fieldset><legend>${legend}</legend>${opts.map((x,i)=>`<label><input type="radio" name="${id}" value="${i}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</fieldset>`
 }
 export const leverageCSS=`
+.mo{margin:12px 0 18px}.mo-line,.mo-rule{display:grid;gap:5px;grid-template-columns:1.15fr .9fr 1.15fr 1fr;font-size:14px;align-items:center;text-align:right;border-bottom:1px solid #294045;padding:7px 0;font-variant-numeric:tabular-nums}
+.mo-rule{grid-template-columns:1.65fr .85fr 1fr 1fr}
+.mo-head{font-size:12px;color:#b1c3c3}.mo-line span:first-child,.mo-rule span:first-child{text-align:left}
+.mo summary{color:#f5cd7a;padding:11px 0;font-size:14px}
+.mo-high,.mo:has([name=monthlyCost][value="1"]:checked) .mo-normal{display:none}
+.mo:has([name=monthlyCost][value="1"]:checked) .mo-high{display:block}
+@media(max-width:480px){.mo-line,.mo-rule{font-size:12px;gap:3px}.mo-head{font-size:11px}}
+
 #v7{padding-bottom:16px;border-bottom:1px solid #355056;margin-bottom:18px}
 .lv h3{margin-bottom:10px}.lv-default{border-left:3px solid #f5cd7a;font-weight:650}
 .lv-default small{font-weight:400}.lv summary{cursor:pointer}.lv-experiment{margin:12px 0;font-size:14px}.lv-experiment summary{color:#f5cd7a}
@@ -84,8 +93,49 @@ function tracking(report){
     ${p.plans.map(q=>`<p>Señal pendiente · ${q.x}× · Entrada prevista ${new Date(q.entry*1000).toISOString().slice(0,16).replace('T',' ')} UTC</p>`).join('')}
     ${report.complete?`<details><summary>Comparar el seguimiento con otros tamaños</summary>${list(report.scenarios.map(scale))}<p>Variante experimental con salidas anticipadas · ${usd(p.candidate.profit)}</p></details>`:''}`
 }
+const compact=n=>(n>0?'+':'')+nf.format(n)+' %'
+const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
+const label=m=>names[Number(m.slice(-2))-1]+' '+m.slice(0,4)
+const partial=m=>['2026-10','2026-12'].includes(m)
+const titleRule={base:'Boty 2×',lock:'Pausa al ganar 1 %',brake:'Pausa al perder 1 %',short:'Salir a 15 minutos',tight:'Diferencial ≤ 1 pb',daily:'Una al día',cool:'Pausa diaria tras perder',trail:'Proteger la mitad',relative:'Diferencial relativo'}
+function monthLine(r,historical=false){
+  const flag=historical&&partial(r.month)
+  return `<div class="mo-line"><span>${label(r.month)}${flag?' *':''}</span><span>${r.trades}</span><span class="${r.pct<0?'neg':'pos'}">${compact(r.pct)}</span><span>${usd(r.net)}</span></div>`
+}
+const monthHead='<div class="mo-line mo-head"><span>Mes UTC</span><span>Compras</span><span>Retorno</span><span>Neto</span></div>'
+function monthSheet(group){
+  const rows=group.rows,full=rows.filter(r=>!partial(r.month)),sorted=full.map(r=>r.pct).sort((a,b)=>a-b)
+  const median=(sorted[10]+sorted[11])/2
+  return `<div class="lv-facts">
+    ${tag(sorted.filter(v=>v>0).length+' / 22','Meses positivos')}${tag(compact(median),'Mediana mensual')}
+    ${tag(compact(sorted.at(-1)),'Mejor mes')}${tag(compact(sorted[0]),'Peor mes')}
+    </div>
+    ${monthHead}${rows.slice(-6).reverse().map(r=>monthLine(r,true)).join('')}
+    <details class="mo-old"><summary>Ver los 18 meses anteriores</summary>
+    ${monthHead}${rows.slice(0,-6).reverse().map(r=>monthLine(r,true)).join('')}</details>
+    <p>* Octubre llega hasta el día 19 y diciembre hasta el 18. Ambos se excluyen del resumen de meses completos. Noviembre inicia una segunda prueba con US$ 100.</p>
+    <details class="mo-daily"><summary>Primera compra del día · Ver mes a mes</summary>
+    <p>Segunda cuenta simulada. Solo acepta la primera señal apta de cada día UTC. Mejoró el saldo en la primera prueba y perdió más en la segunda. Se mantiene en paralelo.</p>
+    ${monthHead}${group.daily.slice().reverse().map(r=>monthLine(r,true)).join('')}</details>
+    <details class="mo-rules"><summary>Comparar ocho reglas con Boty</summary>
+    <p>Los meses positivos se cuentan sobre 22 completos. El neto de cada prueba incluye también su mes parcial. Cada regla se probó por separado.</p>
+    <div class="mo-rule mo-head"><span>Regla</span><span>Meses +</span><span>Prueba 1</span><span>Prueba 2</span></div>
+    ${group.rules.map(([rule,count,one,two])=>`<div class="mo-rule"><span>${titleRule[rule]}</span><span>${count}</span><span>${usd(one)}</span><span>${usd(two)}</span></div>`).join('')}
+    <p>La primera prueba abarca enero de 2025 a octubre de 2026. La segunda incluye noviembre y parte de diciembre de 2026. Son ensayos históricos exploratorios.</p></details>`
+}
+function monthlyPanel(p){
+  return `<section class="study lv mo" id="mensual"><h3>Rentabilidad mensual · 2×</h3>
+    <p>Simulación de compras de oro con US$ 100. Cada porcentaje usa el saldo al inicio del mes y descuenta costes estimados.</p>
+    ${choices('monthlyCost',['Base','Costes dobles'],'Historial de Dukascopy')}
+    <div class="mo-normal">${monthSheet(monthly.standard)}</div><div class="mo-high">${monthSheet(monthly.expensive)}</div>
+    <p class="note"><strong>Seguimiento de Swissquote · 120 días</strong></p>
+    ${!p||p.status==='missing'||p.account?.forced?'<p>Desglose mensual no disponible.</p>':p.monthly?.length?monthHead+p.monthly.slice().reverse().map(r=>monthLine(r)).join('')+'<p>Solo meses con cierres observados. La ventana puede incluir meses parciales.</p>':'<p>Aún no hay cierres para calcular el rendimiento mensual.</p>'}
+    ${p?.daily?`<p>Prueba de una compra al día · ${p.daily.account.trades} cierres · ${p.daily.account.trades?usd(p.daily.account.profit):'sin resultado aún'} · ${p.daily.plans.length} pendientes</p>`:''}
+    </section>` 
+}
 export function leveragePanel(report){
   return `<section id="apalancamiento"><h2>Boty V7 · Apalancamiento simulado</h2>
+    ${monthlyPanel(report?.paper)}
     <div class="study lv">
     <div id="v7"><h3>US$ 100 virtuales · 2× por defecto</h3>
     <p>Boty simula cada compra de V5 con el doble del saldo disponible. Empieza con una posición de US$ 200 y recalcula el tamaño después de cada cierre. El apalancamiento amplifica también las pérdidas.</p>

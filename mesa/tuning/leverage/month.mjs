@@ -58,3 +58,26 @@ export function calendar(paths,first,last,rule='base',params=defaults){
   if(Math.abs(balance-all.balance)>1e-7)throw Error('Calendar mismatch')
   return {rule,rows,balance,dd:all.ddPct,trades:all.trades,wins:all.wins}
 }
+
+// A rolling account may begin mid-month. No zeroes are inferred before the first observed close.
+export function monthlyLive(paths,blocked=false){
+  if(blocked||!paths.length)return []
+  const first=month(paths[0].slot+2100),last=month(paths.at(-1).slot+2100)
+  return calendar(paths,first,last).rows.filter(r=>r.trades)
+}
+
+// Secondary paper account only. Even a pending first signal occupies the UTC day.
+export function dailyTrial(paths,waiting,blocked=false){
+  if(blocked)return null
+  const days=new Set()
+  function first(s){
+    const day=Math.floor(s.slot/86400)
+    if(days.has(day)||s.action==='skip')return false
+    days.add(day)
+    return true
+  }
+  const kept=paths.filter(first)
+  const account=simulate(kept,'2',defaults)
+  const plans=account.balance>0?waiting.filter(first).map(s=>s.slot):[]
+  return {account,plans,monthly:monthlyLive(kept,account.forced>0)}
+}
