@@ -1,5 +1,5 @@
 // Exploratory pre-signal filters, intentionally separate from the +5 confirmation experiment.
-export const priorModes=['base','daily','rise5','rise30','first5','first30']
+export const priorModes=['base','daily','rise5','rise30','first5','first30','flat5','flat30']
 export function priorSubset(paths,mode){
   if(!priorModes.includes(mode))throw Error('Invalid mode')
   const selected=[]
@@ -13,7 +13,8 @@ export function priorSubset(paths,mode){
     if(mode!=='base'&&mode!=='daily'){
       const before=mode.endsWith('5')?p.prev5:p.prev30
       if(![before,p.signal].every(q=>Number.isFinite(q?.ask)&&Number.isFinite(q?.bid)&&q.ask>q.bid&&q.bid>0))throw Error('No valid observation')
-      if(p.signal.ask+p.signal.bid<=before.ask+before.bid)continue
+      const rose=p.signal.ask+p.signal.bid>before.ask+before.bid
+      if(mode.startsWith('flat')?rose:!rose)continue
     }
     selected.push(p)
   }

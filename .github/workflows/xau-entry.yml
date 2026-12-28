@@ -6,6 +6,7 @@ on:
     paths:
       - 'mesa/tuning/leverage/engine.mjs'
       - 'mesa/tuning/leverage/entry.mjs'
+      - 'mesa/tuning/leverage/prior.mjs'
       - 'mesa/tuning/leverage/native.mjs'
       - 'mesa/tuning/leverage/entry-run.mjs'
       - 'mesa/tuning/leverage/history.py'

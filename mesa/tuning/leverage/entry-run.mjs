@@ -65,6 +65,8 @@ for(const [key,[l,h]] of Object.entries(spans)){
     const metrics=prior[mode]=block(priorSubset(data,mode),'base',months)
     console.log('PRIOR9',key,mode,JSON.stringify(metrics,(_,v)=>typeof v==='number'?+v.toFixed(7):v))
   }
+  assert.equal(prior.rise5.n+prior.flat5.n,prior.base.n)
+  assert.equal(prior.rise30.n+prior.flat30.n,prior.base.n)
   assert.equal(group.confirm.n+group.dip.n,group.base.n)
   assert.equal(group.base.n,group.delay.n)
 }
