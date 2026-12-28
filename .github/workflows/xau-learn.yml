@@ -33,3 +33,13 @@ jobs:
         run: node learn10/dataset.mjs
       - name: Fit before 2024 and calibrate in 2024
         run: python -u learn10/fit.py
+      - name: Verify Python parity and evaluate future windows
+        run: node learn10/evaluate.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: training-summary
+          path: |
+            mesa/tuning/learn10/weights.mjs
+            mesa/tuning/results10.json
+          retention-days: 7
+          if-no-files-found: error
