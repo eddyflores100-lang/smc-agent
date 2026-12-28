@@ -9,7 +9,7 @@ def check_forecast(doc,width):
     assert 'temporalmente no disponible' not in v10.inner_text()
     if width in (320,360,390,1280):
         groups=v10.locator(':scope > details')
-        assert groups.count()==4
+        assert groups.count()==5
         for block in groups.all():
             block.locator(':scope > summary').click()
             assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width

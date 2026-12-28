@@ -1,4 +1,5 @@
 // Read previously timed decisions and the original quotes. No provider, brokerage or order calls.
+import {confidence,direction} from './select.mjs'
 import {inputs,target} from './features.mjs'
 import {forecast,residual,filters,historyDays,strategies} from './predict.mjs'
 import {pool,losses} from './pool.mjs'
@@ -110,7 +111,7 @@ export async function report10(db,at){
   const record=head?.payload?JSON.parse(head.payload):null
   const live={last,points:last!==null&&at-last<=390?consecutive(last,tape,at):0,
     latest:head?.slot??null,issued:head?.issued??null,valid:!!record,v9:!!head?.v9,
-    current:!!record&&last!==null&&at-last<=390&&at-head.slot<1800,forecast:record?{n:record.n,mix:record.mix,up:record.up.online,win:record.win.online,
+    current:!!record&&last!==null&&at-last<=390&&at-head.slot<1800,forecast:record?{n:record.n,select55:direction(record.up.online),mix:record.mix,up:record.up.online,win:record.win.online,
       special:head.v9?record.special:null,indicators:record.indicators,netFilter:!!head.v9&&record.allow.probability,committee:!!head.v9&&record.allow.committee}:null}
   const counts={gap:0,pending:0,missing:0},closed=[],both=[],selected=[]
   for(const r of raw){
@@ -129,7 +130,7 @@ export async function report10(db,at){
     }
   }
   return {mode:'paper',version:model.version,from,at,live,checked:raw.length,closed:closed.length,...counts,
-    scores:scores(closed,['basic','fixed','online','mix']),paired:scores(both,['online','cross']),
+    confidence:confidence(closed),scores:scores(closed,['basic','fixed','online','mix']),paired:scores(both,['online','cross']),
     signals:{online:metrics(selected,'win','online'),special:metrics(selected,'win','special')},
     purchases:await portfolios(db,at-120*day,at)}
 }

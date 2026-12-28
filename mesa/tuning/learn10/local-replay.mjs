@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {inputs,target} from './features.mjs'
 import {quoteOK} from '../features.mjs'
 import {relative,cross} from './cross.mjs'
+import {confidence} from './select.mjs'
 import {scores} from './metrics.mjs'
 import {forecast,residual} from './predict.mjs'
 const rows=readFileSync(process.argv[2],'utf8').trim().split('\n').map(line=>JSON.parse(line))
@@ -31,4 +32,4 @@ for(const row of rows){
 }
 const extra=results.filter(v=>v.active)
 console.log(JSON.stringify({from:rows[0].slot,to:rows.at(-1).slot,raw:rows.length,checked:results.length,paired:results.filter(v=>v.paired).length,
-  gaps,pending,all:scores(results),cross:scores(extra,['online','cross'])},null,2))
+  gaps,pending,confidence:confidence(results),all:scores(results),cross:scores(extra,['online','cross'])},null,2))

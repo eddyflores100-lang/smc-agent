@@ -1,3 +1,4 @@
+import {selection} from './selection.mjs'
 import {research as e} from './evidence.mjs'
 const count=n=>n.toLocaleString('es-EC')
 const num=(v,d=2)=>v==null?'—':v.toFixed(d).replace('.',',').replace('-','−')
@@ -43,6 +44,7 @@ function snapshot(r){
     const signal=s.v9?('V9 simula una compra. El filtro neto la '+(f.netFilter?'acepta.':'descarta.')+' La votación la '+(f.committee?'acepta.':'descarta.')):'V9 no seleccionó esta ventana para compra.'
     result=`<strong>Pronóstico del ${when(s.latest)} · Quito</strong>
       <p>Subida del precio medio <strong>${pct(f.up)}</strong> · Beneficio neto de compra <strong>${pct(f.win)}</strong></p>
+      <p>Variante del 55 % · ${f.select55===null?'Se abstiene por baja confianza.':f.select55?'Estima una subida.':'Estima un precio igual o menor.'}</p>
       <p>${signal} Entrada virtual a los 5 minutos y salida a los 35. ${stamp}</p>`
   }
   return `<div class="ten-info">${result}</div>
@@ -83,6 +85,18 @@ function months(){
     }).join('')}
     ${line('Positivos',green('v9')+' / 22',green('probability')+' / 22',green('committee')+' / 22')}
     <p>Las cifras se redondean al final. El apalancamiento amplifica también las pérdidas.</p>
+  </details>`
+}
+function selectionPanel(r){
+  const rows=list=>list.map(v=>line(pct(v.cut),v.n?v.hits+' / '+v.n:'—',accuracy(v),pct(v.coverage))).join('')
+  return `<details><summary>Aciertos cuando Boty se abstiene</summary>
+    <p>Se exige una probabilidad mínima a la dirección elegida, sea subida o precio igual o inferior. Al 55 %, por ejemplo, se omiten probabilidades de subida entre el 45 % y el 55 %. La cobertura indica qué fracción de las ventanas recibe pronóstico.</p>
+    <h3>Periodo largo · ${count(selection.long[0].n)} ventanas</h3>
+    ${title('Umbral','Aciertos','Tasa','Cobertura')}${rows(selection.long)}
+    <h3>Tramo reciente · ${count(selection.recent[0].n)} ventanas</h3>
+    ${title('Umbral','Aciertos','Tasa','Cobertura')}${rows(selection.recent)}
+    <p>Al exigir el 55 % en el periodo largo, Boty acertó 275 de 487 frente a 273 del modelo básico en esas mismas ventanas. En la prueba separada de Swissquote, ese umbral dejó fuera los 137 casos. Un grupo pequeño puede exagerar la precisión. Estos umbrales se evalúan por separado y no autorizan compras.</p>
+    ${r?.closed?`<h3>Desde la activación · últimos 30 días</h3>${title('Umbral','Aciertos','Tasa','Cobertura')}${rows(r.confidence)}`:''}
   </details>`
 }
 function comparison(){
@@ -133,6 +147,6 @@ export function panel10(r){
     </div>
     <p>El filtro descartó dos pérdidas en el periodo largo. En noviembre y hasta el 18 de diciembre igualó a V9 con ${money(e.recent_trades.probability.profit)} en seis compras. La votación ganó más en el periodo largo y solo ${money(e.recent_trades.committee.profit)} en el reciente.</p>
     <p>V9 se mantiene como referencia. Falta confirmar la mejora con datos nuevos.</p>
-    ${comparison()}${months()}${indicators()}
+    ${comparison()}${months()}${selectionPanel(r)}${indicators()}
   </section>`
 }

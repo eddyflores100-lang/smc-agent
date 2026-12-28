@@ -47,6 +47,27 @@ test('Do not display stale forecasts, hypothetical gains as realized cash, or ar
   const panel=panel10(r)
   assert(!/NaN|undefined|Infinity|Pronóstico del/.test(panel))
   for(const value of ['51,79 %','14 / 22','13 / 22','En simulación','0 / 49','+$12,19','+$11,87','+$0,19'])assert(panel.includes(value))
-  assert.equal((panel.match(/<details>/g)??[]).length,4)
+  assert.equal((panel.match(/<details>/g)??[]).length,5)
   assert(panel10(null).includes('temporalmente no disponible'))
+})
+import {direction,confidence,cutoffs} from './select.mjs'
+import {selection} from './selection.mjs'
+test('No confidence inflation from omitted cases. Boundaries are inclusive and neutral cases are explicit',()=>{
+  assert.equal(direction(.45),0);assert.equal(direction(.55),1)
+  assert.equal(direction(.50),null);assert.equal(direction(.5499),null)
+  assert.throws(()=>direction(NaN));assert.throws(()=>direction(.5,.80))
+  const vals=confidence([.49,.55,.61,.39].map((v,i)=>({up:{online:v,basic:.5},y:{up:i%2}})))
+  assert.equal(vals[0].n,4);assert.equal(vals[2].n,3)
+  assert.equal(vals[2].coverage,.75);assert.equal(vals[4].coverage,.5)
+  for(const k of ['long','recent']){
+    const r=selection[k]
+    assert.equal(r[0].n,e[k+'_up'].online.n)
+    assert.equal(r[0].hits,e[k+'_up'].online.hits)
+    assert.deepEqual(r.map(v=>v.cut),cutoffs)
+    for(const [i,v] of r.entries()){
+      assert(v.hits<=v.n&&v.yes<=v.n&&v.basic<=v.n)
+      assert(v.n<=r[i?i-1:0].n)
+      assert(Math.abs(v.coverage-v.n/r[0].n)<1e-8)
+    }
+  }
 })
