@@ -1,3 +1,4 @@
+import {pool,losses} from './pool.mjs'
 import {specialist} from './specialist.mjs'
 import {createReadStream,readFileSync,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
@@ -26,8 +27,9 @@ for await(const line of createInterface({input:createReadStream('examples.jsonl'
     continue
   }
   const f=forecast(t,x,past),allow=filters(x,f)
-  const values={}
-  for(const k of ['up','win'])values[k]={...f[k],constant:model[k].rate}
+  const values={},blend=pool(t,f,past)
+  allow.mix=blend.win.p>=model.win.p25
+  for(const k of ['up','win'])values[k]={...f[k],mix:blend[k].p,constant:model[k].rate}
   if(path){
     const adjusted=specialist(t,values.win.online,signals)
     values.win.special=adjusted.p
@@ -35,7 +37,7 @@ for await(const line of createInterface({input:createReadStream('examples.jsonl'
     signals.push({slot:t,win:y.win-values.win.online})
   }
   // Store residuals only after prediction. forecast also checks the full maturity lag.
-  past.push(residual(t,f,y))
+  past.push({...residual(t,f,y),loss:losses(f,y)})
   if(past.length>memory+2)past.shift()
   if(t>=utc(2026,10,20)&&t<utc(2026,11))continue
   evaluated.push({t,y,path,allow,...values})
@@ -82,17 +84,31 @@ for(const [key,lo,hi] of [['fit',utc(2025),utc(2026)],['later',utc(2026),utc(202
   const rows=evaluated.filter(r=>r.t>=lo&&r.t<hi)
   const candidates=rows.filter(r=>r.path)
   const results=output[key]={}
-  const all=scores(rows,['constant','basic','fixed','online'])
+  const all=scores(rows,['constant','basic','fixed','online','mix'])
   for(const k of ['up','win']){
-    const intervals={online:paired(rows,k,'online','basic'),fixed:paired(rows,k,'fixed','basic'),adapt:paired(rows,k,'online','fixed')}
+    const intervals={mix:paired(rows,k,'mix','basic'),online:paired(rows,k,'online','basic'),fixed:paired(rows,k,'fixed','basic'),adapt:paired(rows,k,'online','fixed')}
     results[k]={...all[k],intervals}
     print(key+'_'+k,results[k])
   }
-  results.v9scores=scores(candidates)
+  results.v9scores=scores(candidates,['basic','fixed','online','mix'])
   results.v9scores.win.special=metrics(candidates,'win','special')
   print(key+'_v9scores',results.v9scores)
-  const trades=results.trades=Object.fromEntries([...strategies,'special'].map(rule=>[rule,summarize(candidates.filter(v=>v.allow[rule]).map(v=>v.path))]))
+  const trades=results.trades=Object.fromEntries([...strategies,'special','mix'].map(rule=>[rule,summarize(candidates.filter(v=>v.allow[rule]).map(v=>v.path))]))
   print(key+'_trades',trades)
+  if(key==='long'||key==='recent'){
+    const months=key==='long'?Array.from({length:22},(_,i)=>new Date(Date.UTC(2025,i,1)).toISOString().slice(0,7)):['2026-11','2026-12']
+    const raw=results.months={}
+    for(const rule of Object.keys(trades)){
+      const curve=months.map(m=>{
+        const paths=candidates.filter(r=>r.allow[rule]&&new Date((r.t+2100)*1000).toISOString().startsWith(m)).map(v=>v.path)
+        return simulate(paths,'2',defaults).profit
+      })
+      assert(Math.abs(curve.reduce((q,p)=>q*(1+p/100),100)-100-trades[rule].profit)<1e-6)
+      raw[rule]=curve
+      if(rule==='v9')curve.forEach((v,i)=>assert(Math.abs(v-prior[key].flat5.calendar[i])<1e-6))
+    }
+    print(key+'_months',raw)
+  }
   const ref=prior[key].flat5
   assert.equal(ref.n,trades.v9.n)
   assert.equal(ref.wins,trades.v9.wins)
