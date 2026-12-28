@@ -1,6 +1,21 @@
 """Read-only smoke check for the public XAU comparison. No account requests."""
-import shutil
+import shutil,json,sys,subprocess
+from pathlib import Path
 from playwright.sync_api import sync_playwright
+
+def check_forecast(doc,width):
+    v10=doc.locator('#v10')
+    assert v10.is_visible() and '51,79 %' in v10.inner_text() and '+$12,19' in v10.inner_text()
+    assert 'temporalmente no disponible' not in v10.inner_text()
+    if width in (320,360,390,1280):
+        groups=v10.locator(':scope > details')
+        assert groups.count()==4
+        for block in groups.all():
+            block.locator(':scope > summary').click()
+            assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+            assert block.evaluate('(el)=>Array.from(el.querySelectorAll(".ten-line span")).every(s=>s.scrollWidth<=s.clientWidth+1)'),width
+            block.locator(':scope > summary').click()
+        print('Verified V10',width)
 
 ORIGIN='https://smc.utalabs.tech'
 with sync_playwright() as p:
@@ -9,6 +24,18 @@ with sync_playwright() as p:
     doc=b.new_page(locale='es-EC')
     doc.on('pageerror',lambda err:errors.append(str(err)))
     doc.on('request',lambda r:errors.append('broker') if '/broker' in r.url else None)
+    if '--preview' in sys.argv:
+        pages=json.loads(subprocess.check_output(['node',str(Path(__file__).parent/'learn10/preview.mjs')]))
+        for idx,content in enumerate(pages):
+            doc.set_content(content)
+            assert ['Sin precio reciente','Reuniendo historial','Pronóstico del'][idx] in doc.locator('#v10').inner_text()
+            for width in (320,360,390,430,810,1280):
+                doc.set_viewport_size({'width':width,'height':905})
+                check_forecast(doc,width)
+        assert not errors,errors
+        print('Verified preview states',len(pages))
+        b.close()
+        sys.exit(0)
     status=doc.goto(ORIGIN+'/mesa/spot?modo=pro',wait_until='domcontentloaded',timeout=30000)
     assert status.ok
     assert doc.locator('a[href="/mesa/spot/tuning"]').count()==1
@@ -42,6 +69,7 @@ with sync_playwright() as p:
         assert doc.locator('#aprendizaje').is_visible()
         assert doc.locator('#aprendizaje .pill').count()==4
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
+        check_forecast(doc,width)
         lv=doc.locator('#apalancamiento')
         assert lv.is_visible()
         v9=lv.locator('#v9')
@@ -146,6 +174,22 @@ with sync_playwright() as p:
     assert v['baseline']['issued']+v['unpaired']==buys['after']['issued']
     assert all(b['action']=='warmup' for b in v['bands'] if b['n']<8)
     print('Learning',v['baseline']['n'],v['adaptive']['n'],v['warmup'],v['weekly'] is not None)
+    prob=result['probability']
+    assert prob['mode']=='paper' and prob['version']=='xau-prob-10'
+    assert prob['checked']==sum(prob[k] for k in ['closed','gap','missing','pending'])
+    assert 0<=prob['live']['points']<=49
+    for key in ['up','win']:
+        for values in prob['scores'][key].values():
+            assert values['n']==prob['closed'] and 0<=values['hits']<=prob['closed']
+            if values['n']:
+                assert 0<=values['brier']<=1
+    paper10=prob['purchases']
+    assert paper10['selected']==paper10['closed']+paper10['missing']+paper10['pending']
+    if paper10['accounts']:
+        assert paper10['accounts']['v9']['trades']==paper10['closed']
+        assert not paper10['missing']
+    assert 'payload' not in str(prob) and 'bids' not in str(prob)
+    print('V10 live',prob['checked'],prob['closed'],prob['live']['points'])
     lv=result['leverage']
     assert lv['version']=='xau-leverage-6'
     assert lv['selected']==lv['pending']+lv['complete']+lv['missing']

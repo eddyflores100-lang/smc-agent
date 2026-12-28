@@ -60,3 +60,13 @@ CREATE TABLE IF NOT EXISTS xau_review_v5(
  checked INTEGER NOT NULL CHECK(checked>=saturday AND checked<saturday+54000),
  payload TEXT NOT NULL
 );
+
+-- V10 stores one immutable observation per eligible half-hour, even without a purchase.
+CREATE TABLE IF NOT EXISTS xau_forecast_v10(
+ slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+ issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+ points INTEGER NOT NULL CHECK(points BETWEEN 0 AND 49),
+ v9 INTEGER NOT NULL CHECK(v9 IN (0,1)),
+ payload TEXT CHECK(payload IS NULL OR json_valid(payload)),
+ CHECK((payload IS NULL AND v9=0) OR (points=49 AND payload IS NOT NULL))
+);

@@ -1,3 +1,4 @@
+import {record10,report10} from './learn10/monitor.mjs'
 import {leverageReport} from './leverage/monitor.mjs'
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
 import {recordAdaptive,weekend,saturday,learningReport} from './adapt/monitor.mjs'
@@ -82,6 +83,10 @@ export async function capture(db,event,clock=now){
     try{await recordAdaptive(db,t,issued,clock,settle)}
     catch{console.error('Adaptive simulation unavailable')}
   }
+  if(due.some(m=>m.minutes===30)){
+    try{await record10(db,t,issued,quotes,inputsAt,clock)}
+    catch{console.error('V10 probability storage unavailable')}
+  }
   return statements.length
 }
 const read=`SELECT f.model,f.slot,f.issued,f.minutes,f.lag,f.state,f.side,f.p,
@@ -160,5 +165,8 @@ export async function reportShadow(db,at=now()){
   let leverage=null
   try{leverage=await leverageReport(db,from,at)}
   catch{console.error('Margin simulation unavailable')}
-  return {at,from,comparison,buys,controls,learning,leverage,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let probability=null
+  try{probability=await report10(db,at)}
+  catch{console.error('V10 probability report unavailable')}
+  return {at,from,probability,comparison,buys,controls,learning,leverage,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

@@ -2,7 +2,7 @@ name: XAU · public comparison check
 on:
   workflow_dispatch:
   push:
-    branches: [research/xau-tuning-20261226, main]
+    branches: [research/xau-tuning-20261226, research/boty-v10-verified-20261227, main]
     paths: ['mesa/tuning/published.py', '.github/workflows/verify-xau.yml']
 permissions:
   contents: read
@@ -17,8 +17,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node --test mesa/tuning/test.mjs mesa/tuning/shadow.test.mjs mesa/tuning/followup/session.test.mjs mesa/tuning/leverage/*.test.mjs
+      - run: node --test mesa/tuning/test.mjs mesa/tuning/shadow.test.mjs mesa/tuning/followup/session.test.mjs mesa/tuning/leverage/*.test.mjs mesa/tuning/learn10/*.test.mjs
       - run: |
           python3 -m venv "$RUNNER_TEMP/inspect"
           "$RUNNER_TEMP/inspect/bin/pip" install -q playwright==1.55.0
-          "$RUNNER_TEMP/inspect/bin/python" -u mesa/tuning/published.py
+          "$RUNNER_TEMP/inspect/bin/python" -u mesa/tuning/published.py --preview
+      - if: github.ref != 'refs/heads/research/boty-v10-verified-20261227'
+        run: '"$RUNNER_TEMP/inspect/bin/python" -u mesa/tuning/published.py'
