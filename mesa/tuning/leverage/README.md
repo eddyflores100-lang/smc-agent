@@ -1,3 +1,36 @@
+# Boty V9 · Precio antes de la señal
+
+[Comparación pública](https://smc.utalabs.tech/mesa/spot/tuning#v9) · [Prueba de espera](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52203102056) · [Precios previos](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52203403210) · [Comprobación de los grupos complementarios](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52203554855)
+
+**Uso experimental.** V7 conserva las entradas de referencia y V8 sigue en observación. V9 compara el precio medio del oro en el instante de la señal con el de cinco minutos antes. Conserva las compras aceptadas por V5 solo cuando el precio no subió en ese intervalo. La compra simulada se hace al precio vendedor cinco minutos después de la señal y la salida al comprador al minuto 35. Cada tramo parte de US$ 100 con 2× y capitalización. La medición usa diferencial, un punto básico adicional por operación y financiación hipotética anual del 8 % sobre el nominal. Con costes dobles se usan dos puntos y el 16 %.
+
+| Prueba | Compras positivas | Neto | Neto con costes dobles | Sin la mejor compra | Caída máxima |
+|---|---:|---:|---:|---:|---:|
+| V7, enero 2025 a 19 oct. 2026 | 114/217 | +7,90 | +3,12 | +4,58 | 6,40 % |
+| V9, mismo período | 59/108 | +11,87 | +9,38 | +8,43 | 2,57 % |
+| V7, 1 nov. a 18 dic. 2026 | 6/15 | −0,71 | −1,02 | −1,33 | 1,98 % |
+| V9, mismo período | 3/6 | +0,42 | +0,29 | −0,20 | 1,38 % |
+
+El cambio mensual se calcula sobre el saldo al inicio de cada mes UTC. V9 tuvo 14 meses positivos de 22 completos y una mediana de +0,14 %, frente a 10 y −0,08 % para V7. Octubre y diciembre de 2026 se muestran aparte como parciales. El resultado medio por compra del tramo largo pasó de 3,64 a 10,99 centavos. La prueba sin la mejor compra retira su factor de capitalización sin volver a seleccionar operaciones. La caída incluye las posiciones abiertas con precios por minuto.
+
+## Cómo se llegó al filtro
+
+1. Se mantuvo la salida al minuto 35. Cinco alternativas entraron al minuto 10. Una conservó todas las señales. Las otras exigieron subida, ausencia de subida, movimiento de hasta 0,05 % o diferencial relativo no mayor al de la señal. La confirmación se observa al minuto 5. No se usa su cotización como precio de entrada.
+2. Se seleccionó con 2025 exigiendo al menos 40 % de las operaciones, tantos meses positivos como V7 o más, mayor neto, caída no mayor y ganancias con costes dobles y sin la mejor compra. Solo la subida pasó esos criterios. No superó el neto de V7 en los dos tramos posteriores de 2026.
+3. Se estudiaron movimientos de 5 y 30 minutos anteriores a la señal, con todas las entradas o solo la primera de cada día UTC. Después de observar pérdidas en las compras precedidas por una subida, se evaluaron los grupos complementarios. V9 procede de ese análisis exploratorio. Los dos tramos eran conocidos al elegirlo. **No constituyen validación independiente.** La prueba reciente contiene solo seis compras y es sensible a una sola operación.
+
+## Seguimiento y reproducción
+
+La comparación de Swissquote se reconstruye desde el 28 de diciembre de 2026 a las 02:00 UTC, 27 de diciembre a las 21:00 en Quito, en la ventana móvil de 120 días de la API `leverage.entry`. Las cuatro cuentas son V7, espera, confirmación tras subida y V9. El informe incluye los resultados de las señales omitidas en una cuenta separada. No se envían órdenes. Los valores pendientes se excluyen. Los datos incompletos o problemas de margen suspenden la comparación. La frecuencia de cinco minutos puede omitir extremos. El saldo vuelve a empezar al desplazarse la ventana.
+
+La [tarea de reproducción](../../../.github/workflows/xau-entry.yml) comprueba los precios y reconstruye las señales. Ejecutar desde mesa/tuning con Node 22 o superior para verificar los módulos.
+
+```sh
+node --test test.mjs shadow.test.mjs followup/session.test.mjs leverage/*.test.mjs
+```
+
+---
+
 # Boty V8 · Evaluación de compras repetidas
 
 [Panel](https://smc.utalabs.tech/mesa/spot/tuning#v8) · [Reproducción de las compras](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52159906658) · [Prueba anual](https://github.com/eddyflores100-lang/smc-agent/actions/runs/52159790944)

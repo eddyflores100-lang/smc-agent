@@ -44,6 +44,20 @@ with sync_playwright() as p:
         assert 'Filtro adaptativo' in doc.locator('#aprendizaje').inner_text()
         lv=doc.locator('#apalancamiento')
         assert lv.is_visible()
+        v9=lv.locator('#v9')
+        assert v9.is_visible() and '14 de 22' in v9.inner_text()
+        if width in (320,1280):
+            for item in v9.locator(':scope > details').all():
+                item.locator(':scope > summary').click()
+                assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+                for sub in item.locator('details').all():
+                    sub.locator('summary').click()
+                    assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+                    sub.locator('summary').click()
+                item.locator(':scope > summary').click()
+            assert v9.locator('.paired').count()==24
+            assert v9.locator('.v9-rule').count()==14
+            print('Verified V9',width)
         v8=lv.locator('#v8')
         assert v8.is_visible() and '12 de 22' in v8.inner_text()
         assert v8.locator('.v8-rule').count()==5
@@ -137,6 +151,15 @@ with sync_playwright() as p:
     assert lv['selected']==lv['pending']+lv['complete']+lv['missing']
     assert len(lv['scenarios'])==(9 if lv['complete'] and not lv['missing'] else 0)
     print('Leverage',lv['selected'],lv['complete'],lv['missing'])
+    entry=lv['entry']
+    assert entry['version']=='xau-entry-9' and entry['mode']=='paper'
+    assert entry['state'] in ('scheduled','pending','waiting','tracking','missing','halted')
+    if entry['accounts']:
+        acct=entry['accounts']
+        assert acct['base']['trades']==acct['delay']['trades']==entry['closed']
+        assert acct['flat5']['trades']+entry['omitted']['total']==entry['closed']
+        assert 'bids' not in str(entry)
+    print('Entry V9',entry['state'],entry['closed'],len(entry['pending']))
     feedback=lv['feedback']
     assert feedback['mode']=='paper' and feedback['version']=='xau-feedback-8'
     assert feedback['state'] in ('scheduled','waiting','tracking','missing','halted')

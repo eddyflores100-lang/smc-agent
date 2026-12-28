@@ -1,3 +1,4 @@
+import {entries,prior} from './entry-evidence.mjs'
 import {benchmarks,timing} from './feedback-evidence.mjs'
 import {monthly} from './month-evidence.mjs'
 import {experiments} from './native-evidence.mjs'
@@ -30,7 +31,10 @@ function choices(id,opts,legend){
   return `<fieldset><legend>${legend}</legend>${opts.map((x,i)=>`<label><input type="radio" name="${id}" value="${i}" ${i===0?'checked':''}><span>${x}</span></label>`).join('')}</fieldset>`
 }
 export const leverageCSS=`
-#v8{margin-bottom:16px}
+#v8,#v9{margin-bottom:16px}
+#v9 .paired{padding:7px 0;border-bottom:1px solid #294045}
+#v9 .v8-info>summary{padding:9px 0}
+@media(max-width:480px){#v9 .paired{font-size:11px;grid-template-columns:1.35fr 1fr 1fr 1fr}}
 .v8-call{background:#0b191c;border-left:3px solid #eec97e;padding:12px 14px;margin:14px 0;border-radius:6px}
 .v8-call strong{color:#f5cd7a;font-size:19px}
 .v8-grid{display:grid;grid-template-columns:1.4fr .9fr 1fr 1fr;align-items:center;gap:5px;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
@@ -180,8 +184,71 @@ function panel8(f){
       <p>La revisión requiere tres meses completos con actividad, 30 cierres por cuenta y cinco decisiones distintas. Se compara el neto, los meses positivos, la caída y el resultado con costes dobles. Sin cambios automáticos de estrategia ni órdenes reales.</p>
     </div></section>`
 }
+const namesPrior={flat5:'V9',base:'V7',daily:'Una diaria',rise5:'Subió 5 min',rise30:'Subió 30 min',flat30:'Sin alza 30 min',first5:'Primera 5 min',first30:'Primera 30 min'}
+const names9={base:'V7',delay:'Esperar',confirm:'Subida',dip:'Sin subida',quiet:'Poco cambio',cost:'Diferencial'}
+const cents=n=>n==null?'—':nf.format(100*n)+' ¢'
+function row9(k,data,label){
+  const a=data.long[k],b=data.recent[k]
+  const facts=r=>`<div class="lv-facts">
+    ${tag(r.wins+' / '+r.n,'Con ganancia')}${tag(cents(r.n?r.profit/r.n:null),'Media por compra')}
+    ${tag(nf.format(r.dd)+' %','Caída máxima')}${tag(usd(r.stress),'Costes dobles')}
+    ${tag(usd(r.noBest),'Sin la mejor compra')}${tag(compact(r.worst),'Peor mes completo')}</div>`
+  const signed=n=>`<span class="${n<0?'neg':'pos'}">${n>0?'+':''}${usd(n)}</span>`
+  return `<details class="v8-rule v9-rule"><summary class="v8-grid"><strong>${label}</strong>
+    <span>${a.green+b.green}/22</span>${signed(a.profit)}${signed(b.profit)}</summary>
+    <p>Tramo largo · 2025 y 2026</p>${facts(a)}
+    <p>Tramo reciente · Noviembre y diciembre de 2026</p>${facts(b)}
+    <p>Con US$ 100 iniciales por separado, el neto de 2025 fue ${usd(data.fit[k].profit)} y el de enero al 19 de octubre de 2026 fue ${usd(data.later[k].profit)}.</p></details>`
+}
+function live9(e){
+  if(!e)return 'Comparación no disponible.'
+  const msg={scheduled:'Inicio previsto el 27 de diciembre de 2026 a las 21:00 de Quito.',waiting:'Aún no hay señales nuevas.',pending:'Esperando el cierre de las primeras señales.',missing:'Faltan cotizaciones válidas. Se suspende el cálculo para las cuatro cuentas.',halted:'Comparación suspendida por un evento de margen.',tracking:'Resultados de señales cerradas.'}
+  return `<p>${msg[e.state]}</p>
+    ${e.accounts&&e.closed?Object.entries(e.accounts).map(([k,r])=>`<p>${namesPrior[k]??names9[k]} · ${r.trades} compras · ${r.trades?usd(r.profit)+' netos · '+cents(r.mean)+' por compra':'sin compras aceptadas'}</p>`).join(''):''}
+    ${e.omitted?.total?`<p>V9 omitió ${e.omitted.total} señales. De ellas, ${e.omitted.profitable} habrían dado ganancia. Al simularlas por separado con US$ 100, el resultado fue ${usd(e.omitted.net)}.</p>`:''}
+    ${e.pending.length?`<p>Señales sin cierre · ${e.pending.length} en total, ${e.pending.filter(q=>q.state==='checking').length} por confirmar en la prueba de espera. V9 aceptó ${e.pending.filter(q=>q.flat5).length} de las pendientes.</p>`:''}`
+}
+const head9='<div class="v8-grid v8-label"><span>Entrada</span><span>Meses +</span><span>Largo</span><span>Reciente</span></div>'
+function paired9(){
+  const monthly=k=>[...prior.long[k].calendar,...prior.recent[k].calendar]
+  const a=monthly('base'),b=monthly('flat5')
+  return a.map((v,i)=>{
+    const key=new Date(Date.UTC(2025,i,1)).toISOString().slice(0,7)
+    const delta=b[i]-v
+    return `<div class="v8-grid paired"><span>${label(key)}${partial(key)?' *':''}</span><span>${compact(v)}</span>
+      <span class="${b[i]<0?'neg':'pos'}">${compact(b[i])}</span><span>${delta>0?'+':''}${nf.format(delta)}</span></div>`
+  }).reverse().join('')
+}
+function panel9(e){
+  return `<section class="study lv" id="v9">
+    <h3>Boty V9 · Filtro de entrada</h3>
+    <p>US$ 100 virtuales · Exposición 2× · Sin órdenes reales</p>
+    <div class="v8-call"><strong>14 de 22 meses positivos en la simulación</strong>
+      <p>V9 conserva la señal si el precio medio del oro se mantuvo o bajó durante los cinco minutos previos. Compra cinco minutos después de la señal y vende al minuto 35, igual que V7.</p>
+    </div>
+    <div class="lv-facts">${tag('+0,14 %','Mediana mensual')}${tag('−1,08 %','Peor mes completo')}${tag('10,99 ¢','Media por compra · largo')}${tag('2,57 %','Caída máxima · largo')}</div>
+    <p>Cada tramo parte de US$ 100. El largo abarca enero de 2025 al 19 de octubre de 2026. El reciente va del 1 de noviembre al 18 de diciembre de 2026. Los importes son ganancias o pérdidas acumuladas.</p>
+    ${head9}${['flat5','base','daily'].map(k=>row9(k,prior,namesPrior[k])).join('')}
+    <p>El filtro se eligió tras examinar el historial. En el tramo reciente solo hubo seis compras. Sin la mejor, el resultado pasa de +US$ 0,42 a −US$ 0,20. V7 sigue como referencia.</p>
+    <details class="v8-info v9-month"><summary>Comparar los 24 meses</summary>
+    <p>El cambio se expresa en puntos porcentuales. Los meses con asterisco son parciales y se excluyen de la mediana y el recuento.</p>
+    <div class="v8-grid v8-label"><span>Mes UTC</span><span>V7</span><span>V9</span><span>Cambio</span></div>
+    ${paired9()}</details>
+    <details class="v8-info v9-other"><summary>Otras pruebas antes de la señal</summary>
+    <p>Se mide el cambio en los 5 o 30 minutos anteriores. Primera solo acepta la primera señal del día UTC cuando el precio subió en ese intervalo.</p>
+    ${head9}${Object.keys(namesPrior).slice(3).map(k=>row9(k,prior,namesPrior[k])).join('')}</details>
+    <details class="v8-info v9-wait"><summary>Pruebas con cinco minutos extra de espera</summary>
+    ${head9}${Object.keys(names9).map(k=>row9(k,entries,names9[k])).join('')}
+
+    <p>V7 compra al minuto 5. Esperar compra al minuto 10 con todas las señales. Las demás reglas observan al minuto 5 y compran al 10 solo si cumplen su condición. Todas cierran al minuto 35 y descuentan costes.</p>
+    <p>Subida exige que el precio medio supere al de la señal. Sin subida toma el resto. Poco cambio admite variaciones de hasta ±0,05 %. Diferencial exige que la distancia relativa entre compra y venta no aumente.</p>
+    <p>De las entradas con espera, solo Subida superó los criterios de 2025. En 2026 no superó el neto de V7. Las pruebas son exploratorias y emplean períodos ya estudiados.</p></details>
+    <div class="note"><strong>Seguimiento de nuevas señales · Swissquote</strong>${live9(e)}</div>
+  </section>`
+}
 export function leveragePanel(report){
   return `<section id="apalancamiento"><h2>Simulación de oro · US$ 100</h2>
+    ${panel9(report?.entry)}
     ${panel8(report?.feedback)}
     ${monthlyPanel(report?.paper)}
     <div class="study lv">

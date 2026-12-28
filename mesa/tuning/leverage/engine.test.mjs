@@ -64,6 +64,8 @@ test('seven genuine live quotes, delayed settlement and missing marks',async()=>
     sql.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?,?)').run(s,s,s+1,100+k,100.01+k)
   }
   const get=a=>leverageReport(db,t,a)
+  sql.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?,?)').run(t-300,t-300,t-299,100.01,100.02)
+  sql.prepare('INSERT INTO spot_h1_ticks VALUES(?,?,?,?,?)').run(t,t,t+1,100,100.01)
   assert.equal((await get(t+2189)).pending,1)
   const start=(await get(t+4)).paper
   assert.equal(start.account.balance,100)
@@ -73,6 +75,13 @@ test('seven genuine live quotes, delayed settlement and missing marks',async()=>
   assert.equal(start.status,'pending')
   const r=await get(t+2190)
   assert.equal(r.complete,1)
+  assert.equal(r.entry.accounts.confirm.trades,1)
+  assert.equal(r.entry.accounts.flat5.trades,1)
+  near(r.entry.accounts.base.profit,r.paper.account.profit)
+  sql.prepare('DELETE FROM spot_h1_ticks WHERE slot=?').run(t)
+  const noSignal=await get(t+2190)
+  assert.equal(noSignal.entry.state,'missing')
+  assert.equal(noSignal.paper.status,'settled')
   assert.equal(r.paper.status,'settled')
   assert.equal(r.paper.monthly.length,1)
   near(r.paper.monthly[0].net,r.paper.account.profit)
