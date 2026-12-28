@@ -37,7 +37,10 @@ match(retry(week,weeks[0]),retry(month,next(r for r in months if r['month']=='20
 tail=pd.concat([retry(week,w) for w in weeks[1:]])
 days=pd.bdate_range('2026-11-02','2026-12-18',tz='UTC')
 assert tail.groupby(tail.index.normalize()).size().reindex(days,fill_value=0).min()>=500
-write(tail[tail.index>=pd.Timestamp('2026-10-21',tz='UTC')],'2026-11plus')
-with open('minute.csv','wb') as out:
+separate='--separate' in sys.argv
+write(tail if separate else tail[tail.index>=pd.Timestamp('2026-10-21',tz='UTC')],'2026-11plus')
+if separate:
+    (folder/'2026-11plus.csv').rename('more.csv')
+with open('main.csv' if separate else 'minute.csv','wb') as out:
     for p in sorted(folder.glob('*.csv')):
         with p.open('rb') as inp:shutil.copyfileobj(inp,out)
