@@ -23,7 +23,8 @@ export function budget(s,finished){
 }
 export function simulate(signals,policy,params=terms){
   if(!policies.includes(policy))throw Error('Invalid policy')
-  const {initial,marginRate,closeRatio,costBP,annualRate}=params
+  const {initial,marginRate,closeRatio,costBP,annualRate,duration=30}=params
+  if(duration!==30&&(duration!==25||policy!=='2'))throw Error('Invalid duration')
   if(![initial,marginRate,closeRatio,costBP,annualRate].every(Number.isFinite)||initial<=0||
      marginRate<=0||marginRate>1||closeRatio<=0||closeRatio>1||costBP<0||annualRate<0)throw Error('Invalid terms')
   let balance=initial,peak=initial,dd=0,ddPct=0,worst=0,maxMargin=0,minFree=Infinity,minLevel=Infinity
@@ -38,12 +39,12 @@ export function simulate(signals,policy,params=terms){
     const exposure=policy==='fixed'?initial:balance*m
     const required=exposure*marginRate
     if(balance<=0||required>balance+1e-8){denied++;continue}
-    if(!Number.isFinite(s.ask)||s.ask<=0||!Array.isArray(s.bids)||![31,7].includes(s.bids.length)||
-      !s.bids.every(p=>Number.isFinite(p)&&p>0)||s.bids[0]>=s.ask)throw Error('Incomplete or invalid quote path')
+    if(!Number.isFinite(s.ask)||s.ask<=0||!Array.isArray(s.bids)||![duration+1,duration/5+1].includes(s.bids.length)||
+      !Array.from(s.bids).every(p=>Number.isFinite(p)&&p>0)||s.bids[0]>=s.ask)throw Error('Incomplete or invalid quote path')
     const fee=exposure*costBP/10000
     let equity=balance,charge=0,minutes=0
     for(let i=0;i<s.bids.length;i++){
-      minutes=i*30/(s.bids.length-1)
+      minutes=i*duration/(s.bids.length-1)
       charge=exposure*annualRate*minutes/(365*1440)
       equity=balance+exposure*(s.bids[i]/s.ask-1)-fee-charge
       peak=Math.max(peak,equity)

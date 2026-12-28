@@ -1,0 +1,46 @@
+name: XAU V9 delayed entry validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/xau-entry-20261227]
+    paths:
+      - 'mesa/tuning/leverage/engine.mjs'
+      - 'mesa/tuning/leverage/entry.mjs'
+      - 'mesa/tuning/leverage/native.mjs'
+      - 'mesa/tuning/leverage/entry-run.mjs'
+      - 'mesa/tuning/leverage/history.py'
+      - '.github/workflows/xau-entry.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        period: [long, extension]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5
+      - name: Verify V5 and mark each open position every minute
+        working-directory: mesa/tuning
+        run: |
+          python -u leverage/history.py ${{ matrix.period }}
+          node rows.mjs quotes > train.csv
+          node adapt/replay.mjs train.csv ${{ matrix.period }} model > /dev/null
+          node leverage/entry-run.mjs ${{ matrix.period }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entry-${{ matrix.period }}
+          path: mesa/tuning/out.json
+          if-no-files-found: error
+          retention-days: 7
