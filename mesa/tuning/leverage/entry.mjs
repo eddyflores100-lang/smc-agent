@@ -27,3 +27,17 @@ export function selected(paths,mode){
 export const terms9=(mode,stress=false)=>({...defaults,duration:mode==='base'?30:25,
   costBP:stress?2:1,annualRate:stress ? .16 : .08})
 export const assess=(paths,mode,stress=false)=>simulate(selected(paths,mode),'2',terms9(mode,stress))
+
+// Select once from 2025 only. Never replace the reference automatically.
+export function nominate(fit){
+  const b=fit.base
+  return modes.filter(k=>k!=='base'&&fit[k].n>=.40*b.n&&fit[k].green>=b.green&&
+      fit[k].profit>b.profit&&fit[k].stress>0&&fit[k].noBest>0&&fit[k].dd<=b.dd)
+    .sort((a,c)=>fit[c].green-fit[a].green||fit[c].stress-fit[a].stress)[0]??null
+}
+export function screen(groups){
+  const candidate=nominate(groups.fit)
+  const passes=g=>candidate!==null&&g[candidate].profit>Math.max(0,g.base.profit)&&g[candidate].stress>0&&
+    g[candidate].dd<=g.base.dd&&g[candidate].green>=g.base.green
+  return {candidate,later:passes(groups.later),recent:passes(groups.recent)}
+}

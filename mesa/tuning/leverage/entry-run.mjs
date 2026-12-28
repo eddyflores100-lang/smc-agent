@@ -15,7 +15,7 @@ for(const line of readFileSync('model.csv','utf8').trim().split('\n').slice(1)){
   history.push({slot,bp:+r+1})
   if(extra&&slot<Date.UTC(2026,10,1)/1000||a==='skip')continue
   const times=Array.from({length:31},(_,i)=>slot+300+i*60)
-  need.add(slot);for(const t of times)need.add(t)
+  need.add(slot-300);need.add(slot-1800);need.add(slot);for(const t of times)need.add(t)
   entries.push({slot,...v,times,net:+r})
 }
 const tape=new Map()
@@ -26,13 +26,14 @@ for await(const line of createInterface({input:createReadStream('minute.csv')}))
 const paths=entries.map(e=>{
   const ask=tape.get(e.times[0]).ask,bids=e.times.map(t=>tape.get(t)?.bid)
   assert(Math.abs((bids.at(-1)/ask-1)*10000-1-e.net)<1e-7)
-  return {slot:e.slot,action:e.action,n:e.n,score:e.score,ask,bids,signal:tape.get(e.slot),check:tape.get(e.times[0]),later:tape.get(e.times[5]).ask}
+  return {slot:e.slot,action:e.action,n:e.n,score:e.score,ask,bids,signal:tape.get(e.slot),prev5:tape.get(e.slot-300),prev30:tape.get(e.slot-1800),check:tape.get(e.times[0]),later:tape.get(e.times[5]).ask}
 })
 const check=simulate(paths,'fixed',{...terms,annualRate:0})
 assert.equal(check.trades,ref.n)
 assert(Math.abs(check.profit-ref.totalBP/10)<1e-6)
 import {defaults} from './native.mjs'
 import {selected,terms9,modes} from './entry.mjs'
+import {priorSubset,priorModes} from './prior.mjs'
 import {month} from './month.mjs'
 import {benchmarks} from './feedback-evidence.mjs'
 function block(data,mode,months){
@@ -58,6 +59,11 @@ for(const [key,[l,h]] of Object.entries(spans)){
   for(const mode of modes){
     const metrics=group[mode]=block(data,mode,months)
     console.log('ENTRY9',key,mode,JSON.stringify(metrics,(_,v)=>typeof v==='number'?+v.toFixed(7):v))
+  }
+  const prior=output[key+'Prior']={}
+  for(const mode of priorModes){
+    const metrics=prior[mode]=block(priorSubset(data,mode),'base',months)
+    console.log('PRIOR9',key,mode,JSON.stringify(metrics,(_,v)=>typeof v==='number'?+v.toFixed(7):v))
   }
   assert.equal(group.confirm.n+group.dip.n,group.base.n)
   assert.equal(group.base.n,group.delay.n)
