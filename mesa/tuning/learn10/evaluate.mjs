@@ -1,15 +1,16 @@
+import {specialist} from './specialist.mjs'
 import {createReadStream,readFileSync,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import assert from 'node:assert/strict'
 import model from './weights.mjs'
 import {forecast,frozen,residual,filters,strategies,memory} from './predict.mjs'
-import {scores} from './metrics.mjs'
+import {scores,metrics} from './metrics.mjs'
 import {simulate} from '../leverage/engine.mjs'
 import {defaults} from '../leverage/native.mjs'
 import {prior} from '../leverage/entry-evidence.mjs'
 const utc=(year,m=1,d=1)=>Date.UTC(year,m-1,d)/1000
 const parity=new Map(readFileSync('parity.csv','utf8').trim().split('\n').map(l=>{const [t,...v]=l.split(',').map(Number);return [t,v]}))
-const output={},evaluated=[],past=[]
+const output={},evaluated=[],past=[],signals=[]
 let error=0,checked=0,last=0,errors=0
 const print=(label,body)=>console.log('STATS10',label,JSON.stringify(body,(_,v)=>typeof v==='number'?+v.toFixed(9):v))
 for await(const line of createInterface({input:createReadStream('examples.jsonl')})){
@@ -27,6 +28,12 @@ for await(const line of createInterface({input:createReadStream('examples.jsonl'
   const f=forecast(t,x,past),allow=filters(x,f)
   const values={}
   for(const k of ['up','win'])values[k]={...f[k],constant:model[k].rate}
+  if(path){
+    const adjusted=specialist(t,values.win.online,signals)
+    values.win.special=adjusted.p
+    allow.special=adjusted.p>=model.win.p25
+    signals.push({slot:t,win:y.win-values.win.online})
+  }
   // Store residuals only after prediction. forecast also checks the full maturity lag.
   past.push(residual(t,f,y))
   if(past.length>memory+2)past.shift()
@@ -82,8 +89,9 @@ for(const [key,lo,hi] of [['fit',utc(2025),utc(2026)],['later',utc(2026),utc(202
     print(key+'_'+k,results[k])
   }
   results.v9scores=scores(candidates)
+  results.v9scores.win.special=metrics(candidates,'win','special')
   print(key+'_v9scores',results.v9scores)
-  const trades=results.trades=Object.fromEntries(strategies.map(rule=>[rule,summarize(candidates.filter(v=>v.allow[rule]).map(v=>v.path))]))
+  const trades=results.trades=Object.fromEntries([...strategies,'special'].map(rule=>[rule,summarize(candidates.filter(v=>v.allow[rule]).map(v=>v.path))]))
   print(key+'_trades',trades)
   const ref=prior[key].flat5
   assert.equal(ref.n,trades.v9.n)

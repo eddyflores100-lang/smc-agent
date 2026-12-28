@@ -35,11 +35,14 @@ jobs:
         run: python -u learn10/fit.py
       - name: Verify Python parity and evaluate future windows
         run: node learn10/evaluate.mjs
+      - name: Isolate each indicator group on the same windows
+        run: python -u learn10/audit.py
       - uses: actions/upload-artifact@v4
         with:
           name: training-summary
           path: |
             mesa/tuning/learn10/weights.mjs
             mesa/tuning/results10.json
+            mesa/tuning/groups10.json
           retention-days: 7
           if-no-files-found: error
