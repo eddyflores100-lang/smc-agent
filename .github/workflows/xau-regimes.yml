@@ -1,0 +1,41 @@
+name: XAU V11 rolling comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/boty-regimes-20261229]
+    paths: ['mesa/tuning/learn11/**','.github/workflows/xau-regimes.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    defaults:
+      run:
+        working-directory: mesa/tuning
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 requests==2.32.5 scikit-learn==1.5.2 scipy==1.13.1
+      - name: Verify pinned prices
+        run: python -u timing/history.py --separate
+      - name: Reconstruct signals and labels
+        run: node learn10/dataset.mjs --temporal
+      - name: Refit all competing models on historical observations only
+        run: node learn11/study.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xau-v11-results
+          path: mesa/tuning/out11.json
+          retention-days: 7
+          if-no-files-found: error

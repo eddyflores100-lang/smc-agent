@@ -6,6 +6,7 @@ import {inputs,target} from './features.mjs'
 import {predict} from '../adapt/model.mjs'
 import {decision} from '../profit/buy.mjs'
 import {session} from '../followup/session.mjs'
+const temporal=process.argv.includes("--temporal")
 const utc=(year,m=1,d=1)=>Date.UTC(year,m-1,d)/1000
 const split=utc(2026,10,20),start=utc(2025)
 const out=createWriteStream('examples.jsonl')
@@ -43,7 +44,8 @@ async function read(file,extra){
         path={slot:at,action:'take',ask:entry.ask,bids}
         count++
       }
-      if(!out.write(JSON.stringify({t:at,x,y,path})+'\n'))await once(out,'drain')
+      const changes=temporal?tape.slice(37).map((q,i)=>Math.log((q.ask+q.bid)/(tape[36+i].ask+tape[36+i].bid))*1e4):undefined
+      if(!out.write(JSON.stringify({t:at,x,y,path,changes})+'\n'))await once(out,'drain')
     }
   }
   console.log('Windows',file,total,'missing labels',gaps,'eligible V9',count)
