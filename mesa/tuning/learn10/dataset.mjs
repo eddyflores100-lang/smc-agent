@@ -8,6 +8,7 @@ import {decision} from '../profit/buy.mjs'
 import {session} from '../followup/session.mjs'
 const expanded=process.argv.includes("--expanded")
 const later=process.argv.includes("--later")
+const outcomes=process.argv.includes('--outcomes')
 const temporal=process.argv.includes("--temporal")
 const utc=(year,m=1,d=1)=>Date.UTC(year,m-1,d)/1000
 const split=utc(2026,10,20),start=utc(2025)
@@ -47,7 +48,10 @@ async function read(file,extra){
         count++
       }
       const changes=temporal?tape.slice(37).map((q,i)=>Math.log((q.ask+q.bid)/(tape[36+i].ask+tape[36+i].bid))*1e4):undefined
-      if(!out.write(JSON.stringify({t:at,x,y,path,changes})+'\n'))await once(out,'drain')
+      const quotePair=q=>q?[q.bid,q.ask]:null
+      const past=outcomes?tape.map(quotePair):undefined
+      const future=outcomes?Array.from({length:31},(_,i)=>quotePair(m.get(at+300+60*i))):undefined
+      if(!out.write(JSON.stringify({t:at,x,y,path,changes,past,future})+'\n'))await once(out,'drain')
     }
   }
   console.log('Windows',file,total,'missing labels',gaps,'eligible V9',count)
