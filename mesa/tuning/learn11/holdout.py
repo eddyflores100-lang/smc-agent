@@ -6,11 +6,12 @@ import requests
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
 import archive
-archive.TICK_REV='bfdbaf04f34d410b1458dbb5249a9af3f23d5623'
+last_revision='bfdbaf04f34d410b1458dbb5249a9af3f23d5623'
 weeks=list(csv.DictReader((root/'weeks.csv').read_text().splitlines()))[1:]
 weeks.append(dict(week='52',bytes=2333401,sha='40204be9473d8f028baf496f7c7929afde8fa5a6',rows=287208))
 frames=[]
 for row in weeks:
+    if int(row['week'])==52:archive.TICK_REV=last_revision
     for i in range(4):
         try:
             frames.append(archive.week(row))
