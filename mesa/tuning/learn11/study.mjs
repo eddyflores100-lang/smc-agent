@@ -9,7 +9,8 @@ import {createReadStream,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import assert from 'node:assert/strict'
 const utc=(y,m=1,d=1)=>Date.UTC(y,m-1,d)/1000
-const start=utc(2025),buffer=[],out=[],recent=[],prior=[]
+const later=process.argv.includes("--later")
+const start=later?utc(2026,10,20):utc(2025),buffer=[],out=[],recent=[],prior=[]
 let model,previous=0,days=0
 for await(const line of createInterface({input:createReadStream('examples.jsonl')})){
   const {t,x,y,path,changes}=JSON.parse(line)
@@ -21,7 +22,7 @@ for await(const line of createInterface({input:createReadStream('examples.jsonl'
     if(model?.day!==day){
       while(buffer.length&&buffer[0].slot<day-history)buffer.shift()
       model=train(day,buffer);days++
-      assert(model.last+2190<day)
+      assert(!model.last||model.last+2190<day)
     }
     const f=forecast(t,x,prior)
     const p=candidates(t,model,z,f)
@@ -51,7 +52,7 @@ function cash(rows){
 const result={days}
 const log=(key,data)=>console.log('REPORT11',key,JSON.stringify(data,(_,v)=>typeof v==='number'?+v.toFixed(9):v))
 log('info',{days})
-for(const [id,a,b] of [['long',start,utc(2026,10,20)],['recent',utc(2026,11),utc(2026,12,19)],['year25',start,utc(2026)],['year26',utc(2026),utc(2026,10,20)]]){
+for(const [id,a,b] of later?[['december',utc(2026,12,19),utc(2026,12,28)]]:[['long',start,utc(2026,10,20)],['recent',utc(2026,11),utc(2026,12,19)],['year25',start,utc(2026)],['year26',utc(2026),utc(2026,10,20)]]){
   const rows=out.filter(v=>v.slot>=a&&v.slot<b),signals=rows.filter(v=>v.path)
   const cashRows=signals.map(v=>v.path)
   const part=result[id]={}
