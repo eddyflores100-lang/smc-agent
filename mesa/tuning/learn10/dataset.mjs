@@ -6,6 +6,7 @@ import {inputs,target} from './features.mjs'
 import {predict} from '../adapt/model.mjs'
 import {decision} from '../profit/buy.mjs'
 import {session} from '../followup/session.mjs'
+const expanded=process.argv.includes("--expanded")
 const later=process.argv.includes("--later")
 const temporal=process.argv.includes("--temporal")
 const utc=(year,m=1,d=1)=>Date.UTC(year,m-1,d)/1000
@@ -13,7 +14,7 @@ const split=utc(2026,10,20),start=utc(2025)
 const out=createWriteStream('examples.jsonl')
 async function read(file,extra){
   const seed=extra?JSON.parse(readFileSync(new URL('../adapt/seed.json',import.meta.url))):[]
-  const lo=extra?split:utc(2020),hi=extra?utc(2026,12,later?28:19):split
+  const lo=extra?split:utc(2020),hi=extra?utc(2026,12,later||expanded?28:19):split
   const m=new Map()
   let t,previous=-Infinity,count=0,gaps=0,total=0
   for await(const line of createInterface({input:createReadStream(file)})){

@@ -1,3 +1,4 @@
+import {safeguard} from './bias.mjs'
 import {features11,train,candidates,epoch,history} from './models.mjs'
 import {judge,compare,progress,names} from './gate.mjs'
 import {forecast,residual,memory} from '../learn10/predict.mjs'
@@ -9,6 +10,7 @@ import {createReadStream,writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import assert from 'node:assert/strict'
 const utc=(y,m=1,d=1)=>Date.UTC(y,m-1,d)/1000
+const expanded=process.argv.includes('--expanded')
 const later=process.argv.includes("--later")
 const start=later?utc(2026,10,20):utc(2025),buffer=[],out=[],recent=[],prior=[]
 let model,previous=0,days=0
@@ -28,7 +30,7 @@ for await(const line of createInterface({input:createReadStream('examples.jsonl'
     const p=candidates(t,model,z,f)
     const guard=judge(t,p,recent)
     p.control=guard.choice
-    const row={slot:t,y,path,p,leader:guard.up.leader,mode:z.regime,net:guard.win.leader}
+    const row={slot:t,y,path,p,shield:safeguard(t,recent,p.v10).eligible,leader:guard.up.leader,mode:z.regime,net:guard.win.leader}
     recent.push(row);prior.push(residual(t,f,y))
     if(recent.length>125)recent.shift()
     if(prior.length>memory+2)prior.shift()
@@ -52,7 +54,7 @@ function cash(rows){
 const result={days}
 const log=(key,data)=>console.log('REPORT11',key,JSON.stringify(data,(_,v)=>typeof v==='number'?+v.toFixed(9):v))
 log('info',{days})
-for(const [id,a,b] of later?[['december',utc(2026,12,19),utc(2026,12,28)]]:[['long',start,utc(2026,10,20)],['recent',utc(2026,11),utc(2026,12,19)],['year25',start,utc(2026)],['year26',utc(2026),utc(2026,10,20)]]){
+for(const [id,a,b] of later?[['december',utc(2026,12,19),utc(2026,12,28)]]:[['long',start,utc(2026,10,20)],['recent',utc(2026,11),utc(2026,12,19)],...(expanded?[['december',utc(2026,12,19),utc(2026,12,28)]]:[]),['year25',start,utc(2026)],['year26',utc(2026),utc(2026,10,20)]]){
   const rows=out.filter(v=>v.slot>=a&&v.slot<b),signals=rows.filter(v=>v.path)
   const cashRows=signals.map(v=>v.path)
   const part=result[id]={}
@@ -83,5 +85,9 @@ for(const [id,a,b] of later?[['december',utc(2026,12,19),utc(2026,12,28)]]:[['lo
     assert.equal(account.v10.n,ref.n);assert(Math.abs(account.v10.profit-ref.profit)<1e-7)
   }
   log(id+'_cash',account)
+  part.guard={accepted:compare(rows.filter(v=>v.shield),'up','v10'),
+    abstained:compare(rows.filter(v=>!v.shield),'up','v10'),
+    cash:cash(signals.filter(v=>v.shield&&v.p.v10.win>=weights.win.p25).map(v=>v.path))}
+  log(id+'_guard',part.guard)
 }
 writeFileSync('out11.json',JSON.stringify(result))
