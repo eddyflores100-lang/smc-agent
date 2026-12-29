@@ -1,3 +1,4 @@
+import {panel11,css11} from './learn11/panel.mjs'
 import {panel10,css10} from './learn10/panel.mjs'
 import {leveragePanel,leverageCSS} from './leverage/panel.mjs'
 import {reportShadow} from './shadow.mjs'
@@ -134,9 +135,11 @@ export function html(report){
   td:nth-child(2):before{content:"Aciertos"}td:nth-child(3):before{content:"Tasa"}td:nth-child(4):before{content:"Dirección constante"}td:nth-child(5):before{content:"Cobertura"}}
   ${leverageCSS}
   ${css10}
+  ${css11}
   </style></head><body><main><nav><a href="/mesa/spot?modo=pro">← Volver al oro</a><small>AliceLabs · Boty / XAU/USD</small></nav>
   <div class="kicker">SIMULACIÓN · ORO AL CONTADO</div><h1>Pruebas de Boty</h1>
   <p>El modelo principal sigue activo. Estas pruebas registran pronósticos por separado y no envían órdenes.</p>
+  ${panel11(report.experiment)}
   ${panel10(report.probability)}
   ${leveragePanel(report.leverage)}
   <section id="aprendizaje"><h2>Aprendizaje por horario</h2>

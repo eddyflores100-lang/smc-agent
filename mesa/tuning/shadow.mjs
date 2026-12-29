@@ -1,3 +1,4 @@
+import {ensureFit,record11,report11} from './learn11/monitor.mjs'
 import {record10,report10} from './learn10/monitor.mjs'
 import {leverageReport} from './leverage/monitor.mjs'
 // Prospective simulation only. The collector provides all prices. No data-provider calls.
@@ -32,7 +33,12 @@ export function choose(m,t,tape,when){
 }
 export async function capture(db,event,clock=now){
   const t=collectorSlot(event?.scheduledTime),start=clock()
-  if(t===null||t%1800||event.cron!=='*/5 * * * *'||start<t||start>t+90)return 0
+  if(t===null||event.cron!=='*/5 * * * *'||start<t||start>t+90)return 0
+  // Pre-warm models outside the prediction path, including sessions after a holiday.
+  if(t%1800){
+    if(t%3600===300)try{await ensureFit(db,t,clock)}catch{console.error('V11 daily training unavailable')}
+    return 0
+  }
   if(saturday(t)!==null){
     await weekend(db,t,start,settle)
     return 0
@@ -86,6 +92,8 @@ export async function capture(db,event,clock=now){
   if(due.some(m=>m.minutes===30)){
     try{await record10(db,t,issued,quotes,inputsAt,clock)}
     catch{console.error('V10 probability storage unavailable')}
+    try{await record11(db,t,issued,quotes,inputsAt,clock)}
+    catch{console.error('V11 comparison unavailable')}
   }
   return statements.length
 }
@@ -168,5 +176,8 @@ export async function reportShadow(db,at=now()){
   let probability=null
   try{probability=await report10(db,at)}
   catch{console.error('V10 probability report unavailable')}
-  return {at,from,probability,comparison,buys,controls,learning,leverage,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
+  let experiment=null
+  try{experiment=await report11(db,at)}
+  catch{console.error('V11 report unavailable')}
+  return {at,from,experiment,probability,comparison,buys,controls,learning,leverage,rows:specs.map((m,i)=>stats(m,results[i].results,at))}
 }

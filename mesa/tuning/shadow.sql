@@ -70,3 +70,22 @@ CREATE TABLE IF NOT EXISTS xau_forecast_v10(
  payload TEXT CHECK(payload IS NULL OR json_valid(payload)),
  CHECK((payload IS NULL AND v9=0) OR (points=49 AND payload IS NOT NULL))
 );
+
+-- V11 daily coefficient snapshots and matched, immutable research forecasts only.
+CREATE TABLE IF NOT EXISTS xau_model_v11(
+ day INTEGER PRIMARY KEY CHECK(day%86400=0),
+ trained INTEGER NOT NULL CHECK(trained>=day AND trained<day+86400),
+ n INTEGER NOT NULL CHECK(n>=0 AND n<=480),
+ last INTEGER CHECK(last IS NULL OR last+2190<day),
+ body TEXT NOT NULL CHECK(json_valid(body)),
+ CHECK((n=0 AND last IS NULL) OR (n>0 AND last IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS xau_forecast_v11(
+ slot INTEGER PRIMARY KEY CHECK(slot%1800=0),
+ issued INTEGER NOT NULL CHECK(issued BETWEEN slot AND slot+90),
+ base_issued INTEGER NOT NULL CHECK(base_issued BETWEEN slot AND issued),
+ day INTEGER NOT NULL CHECK(day%86400=0 AND slot>=day AND slot<day+86400),
+ mode TEXT NOT NULL CHECK(mode IN ('bull','bear','range')),
+ payload TEXT NOT NULL CHECK(json_valid(payload)),
+ FOREIGN KEY(day) REFERENCES xau_model_v11(day)
+);

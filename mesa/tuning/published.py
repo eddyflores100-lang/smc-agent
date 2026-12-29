@@ -4,6 +4,18 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 def check_forecast(doc,width):
+    v11=doc.locator('#v11')
+    assert v11.is_visible() and '76 %' in v11.inner_text() and 'V11' in v11.inner_text()
+    assert 'No se pudo leer' not in v11.inner_text()
+    if width in (320,360,390,430,810,1280):
+        groups=v11.locator(':scope > details')
+        assert groups.count()==3
+        for item in groups.all():
+            item.locator(':scope > summary').click()
+            assert doc.evaluate('document.body.scrollWidth<=innerWidth+1'),width
+            assert item.evaluate('(el)=>Array.from(el.querySelectorAll(".el-row span")).every(s=>s.scrollWidth<=s.clientWidth+1)'),width
+            item.locator(':scope > summary').click()
+        print('Verified V11',width)
     v10=doc.locator('#v10')
     assert v10.is_visible() and '51,79 %' in v10.inner_text() and '+$12,19' in v10.inner_text()
     assert 'temporalmente no disponible' not in v10.inner_text()
@@ -174,6 +186,15 @@ with sync_playwright() as p:
     assert v['baseline']['issued']+v['unpaired']==buys['after']['issued']
     assert all(b['action']=='warmup' for b in v['bands'] if b['n']<8)
     print('Learning',v['baseline']['n'],v['adaptive']['n'],v['warmup'],v['weekly'] is not None)
+    study=result['experiment']
+    assert study['mode']=='paper' and study['version']=='xau-11'
+    assert study['checked']==study['closed']+study['pending']+study['missing']
+    assert study['reference']['n']<=120 and study['closed']==study['scores']['control']['up']['n']
+    assert not any(k in str(study) for k in ['"layer"',"'layer'","'body'","'bids'","'payload'"])
+    if study['model']:
+        model=study['model']
+        assert model['n']==0 or model['last']+2190<model['day']
+    print('V11 served',study['reference'],study['model'],study['closed'])
     prob=result['probability']
     assert prob['mode']=='paper' and prob['version']=='xau-prob-10'
     assert prob['checked']==sum(prob[k] for k in ['closed','gap','missing','pending'])
